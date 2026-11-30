@@ -81,8 +81,8 @@ export const Titto: React.FC = () => {
       <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.72) 0%, rgba(0,0,0,.45) 18%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.75) 100%)" }} />
       {/* frase fixa (gancho) */}
       <div style={{ position: "absolute", left: 120, width: 840, top: 238, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, fontSize: 80, lineHeight: 1.02, letterSpacing: 1, textShadow: "0 4px 14px rgba(0,0,0,.8)" }}>
-        <div style={{ color: WHITE }}>ELE QUEBROU 7 VEZES</div>
-        <div style={{ color: GOLD }}>ANTES DE FICAR RICO</div>
+        <div style={{ color: WHITE }}>SEM FOCO E OBSESSÃO,</div>
+        <div style={{ color: GOLD }}>A VIDA NÃO MUDA.</div>
       </div>
       <Legenda t={t} />
       <div style={{ position: "absolute", left: 0, top: 1556, width: 1080, height: 96, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW }}>
