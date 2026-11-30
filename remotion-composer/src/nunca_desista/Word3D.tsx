@@ -49,7 +49,7 @@ const useWord = (font: any, lines: string[]) => useMemo(() => {
   return { gs, w, h: hgt };
 }, [font, lines.join("|")]);
 
-const Scene: React.FC<{ t: number; a: Assets; lines: string[]; mode: "dive" | "calm"; dur: number }> = ({ t, a, lines, mode, dur }) => {
+const Scene: React.FC<{ t: number; a: Assets; lines: string[]; mode: "dive" | "calm"; dur: number; transparent?: boolean }> = ({ t, a, lines, mode, dur, transparent }) => {
   const { camera } = useThree();
   const word = useWord(a.font, lines);
   const faceTex = a.tex[Math.floor(t * 8) % a.tex.length];
@@ -98,7 +98,7 @@ const Scene: React.FC<{ t: number; a: Assets; lines: string[]; mode: "dive" | "c
 
   return (
     <>
-      <color attach="background" args={["#050303"]} />
+      {!transparent && <color attach="background" args={["#050303"]} />}
       <ambientLight intensity={0.6} />
       <directionalLight position={[5, 8, 10]} intensity={2.2} color="#fff1d6" />
       <directionalLight position={[-8, -4, 6]} intensity={1.2} color="#ff9a5a" />
@@ -109,15 +109,15 @@ const Scene: React.FC<{ t: number; a: Assets; lines: string[]; mode: "dive" | "c
   );
 };
 
-export const Word3D: React.FC<{ lines: string[]; frames: string; mode: "dive" | "calm"; dur: number }> = ({ lines, frames, mode, dur }) => {
+export const Word3D: React.FC<{ lines: string[]; frames: string; mode: "dive" | "calm"; dur: number; transparent?: boolean }> = ({ lines, frames, mode, dur, transparent }) => {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const a = useAssets(frames);
   const t = frame / fps;
   if (!a) return null;
   return (
-    <ThreeCanvas width={width} height={height} camera={{ fov: 50, position: [0, 0, 6] }} gl={{ antialias: true, preserveDrawingBuffer: true }}>
-      <Scene t={t} a={a} lines={lines} mode={mode} dur={dur} />
+    <ThreeCanvas width={width} height={height} camera={{ fov: 50, position: [0, 0, 6] }} gl={{ antialias: true, preserveDrawingBuffer: true, alpha: true }}>
+      <Scene t={t} a={a} lines={lines} mode={mode} dur={dur} transparent={transparent} />
     </ThreeCanvas>
   );
 };

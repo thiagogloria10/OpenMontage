@@ -30,15 +30,19 @@ const useFonts = () => {
   }, [h]);
 };
 
-const Bloco3D: React.FC<{ s: [number, number]; lines: string[]; frames: string; mode: "dive" | "calm"; t: number }> = ({ s, lines, frames, mode, t }) => {
+const Bloco3D: React.FC<{ s: [number, number]; lines: string[]; frames: string; mode: "dive" | "calm"; t: number; bg: string; bgFrom?: number }> = ({ s, lines, frames, mode, t, bg, bgFrom = 0 }) => {
   const lt = t - s[0];
   return (
     <Sequence from={Math.round(s[0] * FPS)} durationInFrames={Math.round(s[1] * FPS)}>
       <AbsoluteFill style={{ background: "#050303" }}>
-        <Word3D lines={lines} frames={frames} mode={mode} dur={s[1]} />
-        <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.75) 100%)" }} />
-        <AbsoluteFill style={{ background: "#ffb070", mixBlendMode: "soft-light", opacity: 0.3 }} />
-        <AbsoluteFill style={{ background: "#000", opacity: 1 - er(lt, 0, 0.35) + er(lt, s[1] - 0.2, s[1]) }} />
+        {/* v4: imagens passando no fundo, embaçadas e escurecidas, para destacar a frase */}
+        <OffthreadVideo src={staticFile(`${D}/${bg}`)} startFrom={Math.round(bgFrom * FPS)} muted style={{ width: 1080, height: 1920, objectFit: "cover", transform: "scale(1.12)", filter: "blur(22px) brightness(0.5) saturate(1.1)" }} />
+        <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,.35) 20%, rgba(0,0,0,.75) 100%)" }} />
+        <AbsoluteFill style={{ filter: "drop-shadow(0 0 6px rgba(0,0,0,.9)) drop-shadow(0 10px 24px rgba(0,0,0,.7))" }}>
+          <Word3D lines={lines} frames={frames} mode={mode} dur={s[1]} transparent />
+        </AbsoluteFill>
+        <AbsoluteFill style={{ background: "#ffb070", mixBlendMode: "soft-light", opacity: 0.25 }} />
+        <AbsoluteFill style={{ background: "#000", opacity: Math.min(1, (1 - er(lt, 0, 0.2)) * 0.6 + er(lt, s[1] - 0.15, s[1]) * 0.6) }} />
       </AbsoluteFill>
     </Sequence>
   );
@@ -64,12 +68,12 @@ export const Nunca: React.FC = () => {
   const t = frame / fps;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <Bloco3D s={S1} lines={["UM", "ACERTO."]} frames="acerto" mode="calm" t={t} />
+      <Bloco3D s={S1} lines={["UM", "ACERTO."]} frames="acerto" mode="calm" t={t} bg="acerto.mp4" />
       <VideoBloco s={S2} src="acerto.mp4" t={t} />
-      <Bloco3D s={S3} lines={["VÁRIAS", "TENTATIVAS."]} frames="tentativas" mode="calm" t={t} />
+      <Bloco3D s={S3} lines={["VÁRIAS", "TENTATIVAS."]} frames="tentativas" mode="calm" t={t} bg="tentativas_1x.mp4" />
       <VideoBloco s={S4} src="tentativas_1x.mp4" t={t} />
-      <Bloco3D s={S5} lines={["NÃO IMPORTA", "QUANTAS VEZES", "VOCÊ TENTE..."]} frames="tentativas" mode="calm" t={t} />
-      <Bloco3D s={S6} lines={["NUNCA", "DESISTA."]} frames="acerto" mode="calm" t={t} />
+      <Bloco3D s={S5} lines={["NÃO IMPORTA", "QUANTAS VEZES", "VOCÊ TENTE..."]} frames="tentativas" mode="calm" t={t} bg="tentativas_1x.mp4" bgFrom={6.8} />
+      <Bloco3D s={S6} lines={["NUNCA", "DESISTA."]} frames="acerto" mode="calm" t={t} bg="acerto.mp4" bgFrom={0.5} />
       {/* assinatura da marca (o vídeo todo) */}
       <div style={{ position: "absolute", left: 0, top: 1556, width: 1080, height: 96, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW }}>
         <Img src={staticFile(`${D}/avatar.png`)} style={{ width: 96, height: 96, borderRadius: "50%" }} />
