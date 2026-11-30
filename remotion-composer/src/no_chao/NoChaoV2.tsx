@@ -30,7 +30,7 @@ const Faixa: React.FC<{ t: number }> = ({ t }) => {
       {/* filetes brancos nas bordas */}
       <div style={{ position: "absolute", left: 0, right: 0, top: 8, height: 4, background: "rgba(255,255,255,.85)" }} />
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 8, height: 4, background: "rgba(255,255,255,.85)" }} />
-      <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: 84, letterSpacing: 3, color: WHITE, whiteSpace: "nowrap", transform: `translateX(${(1 - p) * 120}px) skewX(-8deg)`, opacity: p, textShadow: "0 3px 0 rgba(0,0,0,.25)" }}>{txt}</div>
+      <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: 72, letterSpacing: 3, color: WHITE, whiteSpace: "nowrap", transform: `translateX(${(1 - p) * 120}px) skewX(-8deg)`, opacity: p, textShadow: "0 3px 0 rgba(0,0,0,.25)" }}>{txt}</div>
     </div>
   );
 };
