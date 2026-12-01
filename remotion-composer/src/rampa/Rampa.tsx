@@ -34,26 +34,28 @@ const rasgado = (w: number, h: number, amp: number, seed: number, inset = 0) => 
   return "M" + pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" L") + " Z";
 };
 
+// v2: faixa estilo FITA DE ADVERTÊNCIA — tarjas listradas vermelho/escuro nas bordas, bloco vermelho sólido no centro
+// com borda branca fina, texto branco pesado em itálico, brilho que passa uma vez e a faixa "esticando" na entrada.
 const Faixa: React.FC<{ t: number }> = ({ t }) => {
-  const W = 1030, H = 170;
-  const papel = useMemo(() => rasgado(W, H, 16, 7, 0), []);
-  const vermelho = useMemo(() => rasgado(W, H, 14, 23, 9), []);
+  const H = 150, TOP = 846;
   const k = LEG.reduce((acc, [a], i) => (t >= a ? i : acc), 0);
   const [a, txt] = LEG[k];
-  const p = ease((t - a) / 0.25);
+  const estica = ease((t - a) / 0.35);
+  const txtIn = ease((t - a - 0.18) / 0.3);
+  const brilho = ((t - 0.6) % 4) / 0.9; // passa a cada 4 s
+  const listras = "repeating-linear-gradient(-45deg, #e3241c 0 26px, #1a1a1a 26px 52px)";
   return (
-    <div style={{ position: "absolute", left: 25, top: 836, width: W, height: H, transform: "rotate(-1.6deg)", filter: "drop-shadow(0 10px 18px rgba(0,0,0,.6))" }}>
-      <svg width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }}>
-        <defs>
-          <filter id="fibra"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" /><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .18 0" /><feComposite in2="SourceGraphic" operator="in" /></filter>
-          <linearGradient id="dobra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ff4a3d" /><stop offset=".5" stopColor={RED} /><stop offset="1" stopColor="#a4140f" /></linearGradient>
-        </defs>
-        <path d={papel} fill="#f3eee4" />
-        <path d={vermelho} fill="url(#dobra)" />
-        <path d={vermelho} fill="#000" filter="url(#fibra)" />
-      </svg>
-      <div style={{ position: "absolute", left: 0, top: 0, width: W, height: H, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: 68, letterSpacing: 3, color: "#fff", whiteSpace: "nowrap", transform: `translateY(${(1 - p) * 24}px) skewX(-6deg)`, opacity: p, textShadow: "0 3px 0 rgba(0,0,0,.28)" }}>{txt}</div>
+    <div style={{ position: "absolute", left: 0, top: TOP, width: 1080, height: H, transform: "rotate(-2deg)", filter: "drop-shadow(0 12px 22px rgba(0,0,0,.65))" }}>
+      {/* fita listrada (largura toda) */}
+      <div style={{ position: "absolute", left: -60, right: -60, top: 0, height: H, background: listras, transform: `scaleX(${estica})`, transformOrigin: "50% 50%",
+        borderTop: "5px solid #f4efe6", borderBottom: "5px solid #f4efe6" }} />
+      {/* bloco central sólido */}
+      <div style={{ position: "absolute", left: 120, width: 840, top: 14, height: H - 28, background: "linear-gradient(#f0352c, #c81710)", borderRadius: 6,
+        boxShadow: "inset 0 0 0 4px #f4efe6, 0 6px 0 #7d0d09", transform: `scale(${0.6 + 0.4 * estica})`, opacity: estica, overflow: "hidden",
+        display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ position: "absolute", top: 0, bottom: 0, width: 160, left: -200 + brilho * 1240, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.35), rgba(255,255,255,0))", transform: "skewX(-20deg)" }} />
+        <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: 78, letterSpacing: 2, color: "#fff", whiteSpace: "nowrap", fontStyle: "italic",
+          transform: `translateX(${(1 - txtIn) * 60}px) skewX(-8deg)`, opacity: txtIn, textShadow: "0 4px 0 rgba(90,6,3,.55)" }}>{txt}</div>
       </div>
     </div>
   );
