@@ -7,7 +7,7 @@ const D = "rampa";
 const BARLOW = "'Barlow Condensed', sans-serif";
 const RED = "#d21f1a";
 export const TOTAL_RAMPA = 16.8;
-const LEG: [number, string][] = [[0, "PRESSA NÃO É CORAGEM."]];
+const LEG: [number, string][] = [[0, "É O MEDO QUE FAZ A GENTE CAIR."]];
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = clamp01(x); return 1 - Math.pow(1 - x, 3); };
@@ -84,7 +84,7 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
         </defs>
         <path d="M0 26 Q 580 8 1160 22 L 1160 154 Q 580 170 0 150 Z" fill="url(#pg)" filter="url(#tinta)" />
       </svg>
-      <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 208, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(72)}</div>
+      <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 208, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(60)}</div>
     </div>
   );
 };
