@@ -43,8 +43,8 @@ export const ESTILO: Est = "F"; // v15: papel rasgado com MEDO dourado // v4: es
 const Faixa: React.FC<{ t: number; estilo?: Est }> = ({ t, estilo = ESTILO }) => {
   const k = LEG.reduce((acc, [a], i) => (t >= a ? i : acc), 0);
   const [a, txt] = LEG[k];
-  const estica = 1; // quadro 0 já com a faixa inteira (análise da Rampa v15)
-  const txtIn = 1; // texto completo desde o quadro 0
+  const estica = ease((t - a) / 0.35); // faixa abrindo (Thiago prefere)
+  const txtIn = ease((t - a - 0.18) / 0.3);
   const brilho = ((t - 0.6) % 4) / 0.9;
   const texto = (size: number) => (
     <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: size, letterSpacing: 2, color: "#fff", WebkitTextStroke: "7px #111", paintOrder: "stroke fill", whiteSpace: "pre", textAlign: "center", lineHeight: 1.0, fontStyle: "italic",
@@ -107,25 +107,14 @@ const Faixa: React.FC<{ t: number; estilo?: Est }> = ({ t, estilo = ESTILO }) =>
     );
   }
   if (estilo === "F") {
-    // v2 DINÂMICA: completa desde o quadro 0; flutua devagar, balança, brilho passando no papel,
-    // "pancada" (escala) nas falas fortes e LIMITE pulsando em dourado.
-    const BATIDAS = [5.6, 7.0, 15.15];
-    const pancada = BATIDAS.reduce((m, b) => { const d = t - b; return d >= 0 && d < 0.45 ? Math.max(m, Math.sin((d / 0.45) * Math.PI) * (1 - d / 0.45)) : m; }, 0);
-    const flut = Math.sin(t * 1.7) * 7;
-    const giro = -2 + Math.sin(t * 1.1) * 0.7;
-    const esc = 1 + pancada * 0.07 + Math.sin(t * 2.3) * 0.006;
-    const varre = ((t + 1.2) % 3.2) / 1.1; // brilho a cada 3,2 s
-    const pulso = 0.5 + 0.5 * Math.sin(t * 3.4);
-    const ouro = `rgb(${Math.round(201 + 20 * pulso)},${Math.round(146 + 22 * pulso)},${Math.round(46 + 10 * pulso)})`;
+    // papel rasgado off-white de ponta a ponta, texto preto, MEDO em vermelho
     return (
-      <div style={{ position: "absolute", left: -40, width: 1160, top: 250, height: 216, transform: `translateY(${flut}px) rotate(${giro}deg) scale(${esc})`, filter: "drop-shadow(0 8px 12px rgba(0,0,0,.7)) drop-shadow(0 22px 40px rgba(0,0,0,.75))" }}>
-        <svg width="1160" height="216" style={{ position: "absolute", inset: 0 }}>
-          <defs><clipPath id="papel"><path d={rasgado(1160, 216, 16, 7)} /></clipPath>
-            <linearGradient id="luz" x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".55" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient></defs>
+      <div style={{ position: "absolute", left: -40, width: 1160, top: 818, height: 216, transform: "rotate(-2deg)", filter: "drop-shadow(0 8px 12px rgba(0,0,0,.7)) drop-shadow(0 22px 40px rgba(0,0,0,.75))" }}>
+        <svg width="1160" height="216" style={{ position: "absolute", inset: 0, transform: `scaleX(${estica})`, transformOrigin: "50% 50%" }}>
           <path d={rasgado(1160, 216, 16, 7)} fill="#efe9de" />
-          <g clipPath="url(#papel)"><rect x={-300 + varre * 1700} y="-40" width="220" height="300" fill="url(#luz)" transform={`skewX(-20)`} /></g>
+          <path d={rasgado(1160, 216, 16, 7, 6)} fill="none" stroke="rgba(0,0,0,.06)" strokeWidth="2" />
         </svg>
-        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 216, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(76, DESTAQUE, ouro, { color: "#141414" })}</div>
+        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 216, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(76, DESTAQUE, "#c9922e", { color: "#141414" })}</div>
       </div>
     );
   }
@@ -167,8 +156,15 @@ export const Rampa: React.FC<{ estilo?: Est }> = ({ estilo }) => {
   const t = frame / fps;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      {/* v2: vídeo em tela cheia (sem a foto embaixo) */}
-      <OffthreadVideo src={staticFile(`${D}/video_cheio.mp4`)} muted style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920 }} />
+      {/* embaixo: uma foto só (a queda congelada), com zoom bem lento */}
+      <div style={{ position: "absolute", left: 0, top: 1000, width: 1080, height: 920, overflow: "hidden" }}>
+        <Img src={staticFile(`${D}/foto.png`)} style={{ width: 1080, height: 920, transform: `scale(${1 + t * 0.004})`, transformOrigin: "50% 45%" }} />
+        <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 25%, rgba(0,0,0,0) 55%, rgba(0,0,0,.7) 100%)" }} />
+      </div>
+      {/* em cima: o vídeo inteiro */}
+      <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 880, overflow: "hidden" }}>
+        <OffthreadVideo src={staticFile(`${D}/video.mp4`)} muted style={{ width: 1080, height: 880 }} />
+      </div>
       <Faixa t={t} estilo={estilo} />
       <div style={{ position: "absolute", left: 0, top: 1556, width: 1080, height: 96, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW, filter: "drop-shadow(0 2px 8px rgba(0,0,0,.85))" }}>
         <Img src={staticFile(`${D}/avatar.png`)} style={{ width: 96, height: 96, borderRadius: "50%" }} />
