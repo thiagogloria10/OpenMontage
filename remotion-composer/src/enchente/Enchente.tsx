@@ -52,7 +52,7 @@ export const Enchente: React.FC = () => {
   const t = frame / fps;
   const [x, y] = pos(t);
   const px = CX + x * S, py = CY + y * S;
-  const anel = ease(t / 0.35) * (1 - ease((t - 9.5) / 0.35)); // v4: mesmo tempo do círculo vermelho original (0–9,8 s)
+  const anel = ease((t - 0.35) / 0.3) * (1 - ease((t - 9.5) / 0.35)); // v4: mesmo tempo do círculo vermelho original (0–9,8 s)
   const pulso = 1 + 0.08 * Math.sin(t * 5);
   const multidao = ease((t - 1.2) / 0.4) * (1 - ease((t - 9.4) / 0.4));
   const fim = ease((t - TROCA) / 0.35);
@@ -63,9 +63,8 @@ export const Enchente: React.FC = () => {
         {/* escurece de leve fora do carro (foco no "você") */}
         <AbsoluteFill style={{ background: `radial-gradient(circle at ${px - CX}px ${py - CY}px, rgba(0,0,0,0) 90px, rgba(0,0,0,${0.28 * anel}) 360px)` }} />
       </div>
-      {/* anel dourado + etiqueta VOCÊ acompanhando o carro */}
-      <div style={{ position: "absolute", left: px - 52, top: py - 52, width: 104, height: 104, borderRadius: 52, border: `7px solid ${GOLD}`, boxShadow: "0 0 0 2px rgba(0,0,0,.55), 0 0 18px rgba(232,176,75,.6)", opacity: anel, transform: `scale(${pulso * (0.6 + 0.4 * anel)})` }} />
-      <div style={{ position: "absolute", left: px, top: py - 112, transform: "translateX(-50%)", opacity: anel }}>
+      {/* v8: o círculo e as setas são os do vídeo original, pintados de dourado (dourar.py); aqui só a etiqueta VOCÊ em cima */}
+      <div style={{ position: "absolute", left: px, top: py - 150, transform: "translateX(-50%)", opacity: anel }}>
         <Etiqueta txt="VOCÊ" cor="#111" fundo={GOLD} size={44} />
       </div>
       {/* etiqueta da multidão (canto de baixo à esquerda do vídeo) */}
