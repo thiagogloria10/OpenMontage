@@ -7,8 +7,8 @@ const D = "nao_e_assim";
 const BARLOW = "'Barlow Condensed', sans-serif";
 const RED = "#d21f1a";
 export const TOTAL_RAMPA = 16.17;
-const LEG: [number, string][] = [[0, "O QUE TE DISSERAM\nNÃO É O SEU LIMITE."]];
-const DESTAQUE = "LIMITE"; // palavra pintada de dourado (estilos E e F)
+const LEG: [number, string][] = [[0, "O IMPOSSÍVEL É SÓ\nQUESTÃO DE OPINIÃO."]];
+const DESTAQUE = "OPINIÃO"; // palavra pintada de dourado (estilos E e F)
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = clamp01(x); return 1 - Math.pow(1 - x, 3); };
