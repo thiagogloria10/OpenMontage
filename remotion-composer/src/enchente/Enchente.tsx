@@ -8,8 +8,9 @@ import { AbsoluteFill, Img, OffthreadVideo, continueRender, delayRender, staticF
 const D = "enchente";
 const BARLOW = "'Barlow Condensed', sans-serif";
 const GOLD = "#e8b04b", WHITE = "#f4f1ea";
-export const TOTAL_EN = 14.2;
-const TROCA = 10.6;
+export const TOTAL_EN = 30.2;
+const TROCA = 23.0; // v2: troca a frase quando ele sai da última água
+const ANEL_FIM = 3.6; // v2: anel VOCÊ só no começo
 // posição do carro no quadro do vídeo (1080×728), tirada do círculo vermelho original + quadros depois
 const TRK: [number, number, number][] = [
   [0, 590, 315], [0.8, 605, 319], [1.5, 643, 332], [2.1, 675, 343], [2.8, 684, 346], [3.5, 684, 346], [4.1, 683, 345], [4.8, 682, 347],
@@ -47,9 +48,9 @@ export const Enchente: React.FC = () => {
   const t = frame / fps;
   const [x, y] = pos(t);
   const px = CX + x * S, py = CY + y * S;
-  const anel = ease(t / 0.35);
+  const anel = ease(t / 0.35) * (1 - ease((t - ANEL_FIM) / 0.4));
   const pulso = 1 + 0.08 * Math.sin(t * 5);
-  const multidao = ease((t - 1.2) / 0.4) * (1 - ease((t - 9.4) / 0.4));
+  const multidao = ease((t - 1.0) / 0.4) * (1 - ease((t - ANEL_FIM) / 0.4));
   const fim = ease((t - TROCA) / 0.35);
   return (
     <AbsoluteFill style={{ background: "#000" }}>
