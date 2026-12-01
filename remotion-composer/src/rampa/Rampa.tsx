@@ -37,8 +37,9 @@ const rasgado = (w: number, h: number, amp: number, seed: number, inset = 0) => 
 // v3: mesma animação da v2 (estica + texto desliza + brilho); 3 designs para escolher (ESTILO):
 // "A" = faixa inclinada com sombra preta deslocada (estilo manchete); "B" = faixa vermelha lisa de ponta a ponta com
 // filetes brancos finos; "C" = pincelada vermelha (borda irregular de tinta).
-export const ESTILO: "A" | "B" | "C" = "C"; // v4: escolhida a pincelada grossa
-const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = ESTILO }) => {
+type Est = "A" | "B" | "C" | "D" | "E" | "F" | "G";
+export const ESTILO: Est = "C"; // v4: escolhida a pincelada grossa
+const Faixa: React.FC<{ t: number; estilo?: Est }> = ({ t, estilo = ESTILO }) => {
   const k = LEG.reduce((acc, [a], i) => (t >= a ? i : acc), 0);
   const [a, txt] = LEG[k];
   const estica = ease((t - a) / 0.35);
@@ -74,6 +75,64 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
       </div>
     );
   }
+  // opções novas (escolha 01/12): D fita adesiva, E advertência, F papel rasgado, G pincelada dupla
+  const rico = (size: number, hi: string, hiCor: string, base: React.CSSProperties) => (
+    <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: size, letterSpacing: 2, whiteSpace: "pre", textAlign: "center", lineHeight: 1.0, fontStyle: "italic",
+      transform: `translateX(${(1 - txtIn) * 60}px) skewX(-8deg)`, opacity: txtIn, position: "relative", ...base }}>
+      {txt.split(hi).map((parte, i, arr) => <React.Fragment key={i}>{parte}{i < arr.length - 1 ? <span style={{ color: hiCor }}>{hi}</span> : null}</React.Fragment>)}
+    </div>
+  );
+  if (estilo === "D") {
+    // fita adesiva vermelha: pontas serrilhadas, levemente translúcida, listras finas de textura
+    const zz = (lado: "e" | "d") => Array.from({ length: 11 }, (_, i) => { const y = (i / 10) * 100; const x = i % 2 ? 2.2 : 0; return lado === "e" ? `${x}% ${y}%` : `${100 - x}% ${100 - y}%`; }).join(",");
+    return (
+      <div style={{ position: "absolute", left: 60, width: 960, top: 820, height: 212, transform: `rotate(-3deg) scaleX(${estica})`, filter: "drop-shadow(0 8px 12px rgba(0,0,0,.7)) drop-shadow(0 20px 36px rgba(0,0,0,.6))" }}>
+        <div style={{ position: "absolute", inset: 0, clipPath: `polygon(${zz("e")},${zz("d")})`, background: "repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 2px, rgba(0,0,0,0) 2px 7px), linear-gradient(#c0101a, #8e0610)", opacity: 0.95 }} />
+        <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 26, background: "linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,0))", clipPath: `polygon(${zz("e")},${zz("d")})` }} />
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(72)}</div>
+      </div>
+    );
+  }
+  if (estilo === "E") {
+    // advertência: faixa preta com bordas de listras diagonais vermelho/preto; MEDO em vermelho
+    const listra = { position: "absolute" as const, left: 0, right: 0, height: 22, background: "repeating-linear-gradient(-45deg, #b00712 0 22px, #0b0b0b 22px 44px)" };
+    return (
+      <div style={{ position: "absolute", left: -40, width: 1160, top: 812, height: 228, transform: "rotate(-2deg)", filter: "drop-shadow(0 8px 12px rgba(0,0,0,.75)) drop-shadow(0 22px 40px rgba(0,0,0,.8))" }}>
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(#1c1c1c, #070707)", transform: `scaleX(${estica})`, overflow: "hidden" }}>
+          <div style={{ ...listra, top: 0 }} /><div style={{ ...listra, bottom: 0 }} />
+        </div>
+        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 228, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(74, "MEDO", "#e3121e", { color: "#fff" })}</div>
+      </div>
+    );
+  }
+  if (estilo === "F") {
+    // papel rasgado off-white de ponta a ponta, texto preto, MEDO em vermelho
+    return (
+      <div style={{ position: "absolute", left: -40, width: 1160, top: 818, height: 216, transform: "rotate(-2deg)", filter: "drop-shadow(0 8px 12px rgba(0,0,0,.7)) drop-shadow(0 22px 40px rgba(0,0,0,.75))" }}>
+        <svg width="1160" height="216" style={{ position: "absolute", inset: 0, transform: `scaleX(${estica})`, transformOrigin: "50% 50%" }}>
+          <path d={rasgado(1160, 216, 16, 7)} fill="#efe9de" />
+          <path d={rasgado(1160, 216, 16, 7, 6)} fill="none" stroke="rgba(0,0,0,.06)" strokeWidth="2" />
+        </svg>
+        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 216, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(76, "MEDO", "#b00712", { color: "#141414" })}</div>
+      </div>
+    );
+  }
+  if (estilo === "G") {
+    // pincelada dupla: uma preta atrás, deslocada, e a vermelha na frente; texto branco com contorno
+    const pinc = (fill: string, id: string, seed: number) => (
+      <svg width="1160" height="208" viewBox="0 0 1160 176" preserveAspectRatio="none" style={{ position: "absolute", inset: 0 }}>
+        <defs><filter id={id} x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.03 0.35" numOctaves="3" seed={seed} /><feDisplacementMap in="SourceGraphic" scale="24" /></filter></defs>
+        <path d="M0 26 Q 580 8 1160 22 L 1160 154 Q 580 170 0 150 Z" fill={fill} filter={`url(#${id})`} />
+      </svg>
+    );
+    return (
+      <div style={{ position: "absolute", left: -40, width: 1160, top: 822, height: 208, transform: "rotate(-2deg)", filter: "drop-shadow(0 8px 14px rgba(0,0,0,.6))" }}>
+        <div style={{ position: "absolute", inset: 0, transform: `translate(14px, 18px) rotate(2.5deg) scaleX(${estica})` }}>{pinc("#0a0a0a", "tintaP", 11)}</div>
+        <div style={{ position: "absolute", inset: 0, transform: `scaleX(${estica})` }}>{pinc("#9a0510", "tintaV", 3)}</div>
+        <div style={{ position: "absolute", left: 160, width: 760, top: 0, height: 208, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(72)}</div>
+      </div>
+    );
+  }
   // C (v4): pincelada GROSSA de ponta a ponta (tamanho da B, formato da C)
   return (
     <div style={{ position: "absolute", left: -40, width: 1160, top: 822, height: 208, transform: "rotate(-2deg)", filter: "drop-shadow(0 8px 12px rgba(0,0,0,.75)) drop-shadow(0 22px 40px rgba(0,0,0,.85)) drop-shadow(0 -6px 18px rgba(0,0,0,.5))" }}>
@@ -89,7 +148,7 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
   );
 };
 
-export const Rampa: React.FC<{ estilo?: "A" | "B" | "C" }> = ({ estilo }) => {
+export const Rampa: React.FC<{ estilo?: Est }> = ({ estilo }) => {
   useFonts();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
