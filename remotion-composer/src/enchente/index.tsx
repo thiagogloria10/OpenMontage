@@ -1,8 +1,12 @@
 import React from "react";
 import { Composition, registerRoot } from "remotion";
 import { Enchente, TOTAL_EN } from "./Enchente";
+import { EnchenteV9, TOTAL_V9 } from "./EnchenteV9";
 
 const Root: React.FC = () => (
-  <Composition id="Enchente" component={Enchente} durationInFrames={Math.ceil(TOTAL_EN * 30)} fps={30} width={1080} height={1920} />
+  <>
+    <Composition id="Enchente" component={Enchente} durationInFrames={Math.ceil(TOTAL_EN * 30)} fps={30} width={1080} height={1920} />
+    <Composition id="EnchenteV9" component={EnchenteV9} durationInFrames={Math.round(TOTAL_V9 * 30)} fps={30} width={1080} height={1920} />
+  </>
 );
 registerRoot(Root);
