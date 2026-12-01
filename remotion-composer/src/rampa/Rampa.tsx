@@ -45,8 +45,8 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
   const txtIn = ease((t - a - 0.18) / 0.3);
   const brilho = ((t - 0.6) % 4) / 0.9;
   const texto = (size: number) => (
-    <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: size, letterSpacing: 2, color: "#fff", whiteSpace: "pre", textAlign: "center", lineHeight: 1.0, fontStyle: "italic",
-      transform: `translateX(${(1 - txtIn) * 60}px) skewX(-8deg)`, opacity: txtIn, textShadow: "0 3px 0 rgba(80,5,3,.45)", position: "relative" }}>{txt}</div>
+    <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: size, letterSpacing: 2, color: "#111", whiteSpace: "pre", textAlign: "center", lineHeight: 1.0, fontStyle: "italic",
+      transform: `translateX(${(1 - txtIn) * 60}px) skewX(-8deg)`, opacity: txtIn, textShadow: "0 2px 0 rgba(255,236,190,.35)", position: "relative" }}>{txt}</div>
   );
   const shine = <div style={{ position: "absolute", top: 0, bottom: 0, width: 160, left: -200 + brilho * 1240, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.3), rgba(255,255,255,0))", transform: "skewX(-20deg)" }} />;
   if (estilo === "A") {
@@ -80,7 +80,7 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
       <svg width="1160" height="208" viewBox="0 0 1160 176" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, transform: `scaleX(${estica})`, transformOrigin: "50% 50%" }}>
         <defs>
           <filter id="tinta" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.03 0.35" numOctaves="3" seed="3" /><feDisplacementMap in="SourceGraphic" scale="22" /></filter>
-          <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a8070f" /><stop offset=".55" stopColor="#8a0303" /><stop offset="1" stopColor="#5e0000" /></linearGradient>
+          <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f4c766" /><stop offset=".55" stopColor="#e8b04b" /><stop offset="1" stopColor="#b9842c" /></linearGradient>
         </defs>
         <path d="M0 26 Q 580 8 1160 22 L 1160 154 Q 580 170 0 150 Z" fill="url(#pg)" filter="url(#tinta)" />
       </svg>
