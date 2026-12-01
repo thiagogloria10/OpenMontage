@@ -78,14 +78,14 @@ export const Corte: React.FC = () => {
       <AbsoluteFill style={{ transform: `scale(${z})` }}>
         <OffthreadVideo src={staticFile(`${D}/base_vertical.mp4`)} style={{ width: 1080, height: 1920 }} />
       </AbsoluteFill>
-      <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.72) 0%, rgba(0,0,0,.45) 18%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.75) 100%)" }} />
+      <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.88) 0%, rgba(0,0,0,.66) 15%, rgba(0,0,0,.3) 23%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 55%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.75) 100%)" }} />
       {/* frase fixa (gancho) */}
       <div style={{ position: "absolute", left: 120, width: 840, top: 238, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, fontSize: 80, lineHeight: 1.02, letterSpacing: 1, textShadow: "0 4px 14px rgba(0,0,0,.8)" }}>
         <div style={{ color: WHITE }}>SEJA O BURRO</div>
         <div style={{ color: GOLD }}>ENTRE OS INTELIGENTES.</div>
       </div>
       <Legenda t={t} />
-      <div style={{ position: "absolute", left: 0, top: 1556, width: 1080, height: 96, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW }}>
+      <div style={{ position: "absolute", left: 0, top: 1400, width: 1080, height: 96, filter: "drop-shadow(0 2px 8px rgba(0,0,0,.85))", display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW }}>
         <Img src={staticFile(`${D}/avatar.png`)} style={{ width: 96, height: 96, borderRadius: "50%" }} />
         <div style={{ display: "flex", flexDirection: "column" }}>
           <span style={{ fontWeight: 700, fontSize: 44, lineHeight: "48px", letterSpacing: 1, opacity: 0.92 }}>Foco no essencial</span>
