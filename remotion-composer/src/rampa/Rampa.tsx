@@ -45,8 +45,8 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
   const txtIn = ease((t - a - 0.18) / 0.3);
   const brilho = ((t - 0.6) % 4) / 0.9;
   const texto = (size: number) => (
-    <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: size, letterSpacing: 2, color: "#111", whiteSpace: "pre", textAlign: "center", lineHeight: 1.0, fontStyle: "italic",
-      transform: `translateX(${(1 - txtIn) * 60}px) skewX(-8deg)`, opacity: txtIn, textShadow: "0 2px 0 rgba(255,236,190,.35)", position: "relative" }}>{txt}</div>
+    <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: size, letterSpacing: 2, color: "#fff", WebkitTextStroke: "7px #111", paintOrder: "stroke fill", whiteSpace: "pre", textAlign: "center", lineHeight: 1.0, fontStyle: "italic",
+      transform: `translateX(${(1 - txtIn) * 60}px) skewX(-8deg)`, opacity: txtIn, textShadow: "0 4px 0 #111", position: "relative" }}>{txt}</div>
   );
   const shine = <div style={{ position: "absolute", top: 0, bottom: 0, width: 160, left: -200 + brilho * 1240, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.3), rgba(255,255,255,0))", transform: "skewX(-20deg)" }} />;
   if (estilo === "A") {
