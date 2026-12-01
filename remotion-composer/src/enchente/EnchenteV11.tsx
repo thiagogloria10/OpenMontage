@@ -43,8 +43,8 @@ export const EnchenteV11: React.FC = () => {
   const comCirculo = t < CIRCULO_FIM;
   const sc = win.reduce((s, w) => s + w.sc, 0) / win.length;
   const topo = comCirculo ? cy - 90 * sc - 72 : cy - 150;
-  const tri = ease((t - CIRCULO_FIM) / 0.3);
-  const lab = comCirculo ? ease((t - 0.35) / 0.3) : 1;
+  const tri = 0; // v12: sem triângulo
+  const lab = ease((t - 0.35) / 0.3) * (1 - ease((t - (CIRCULO_FIM - 0.3)) / 0.3)); // v12: VOCÊ sai junto com o círculo
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <div style={{ position: "absolute", left: 0, top: SQ, width: 1080, height: 1080, overflow: "hidden" }}>
