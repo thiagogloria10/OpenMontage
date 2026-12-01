@@ -7,7 +7,7 @@ const D = "rampa";
 const BARLOW = "'Barlow Condensed', sans-serif";
 const RED = "#d21f1a";
 export const TOTAL_RAMPA = 16.8;
-const LEG: [number, string][] = [[0, "É O MEDO QUE FAZ A GENTE CAIR."]];
+const LEG: [number, string][] = [[0, "É O MEDO QUE FAZ\nA GENTE CAIR."]];
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = clamp01(x); return 1 - Math.pow(1 - x, 3); };
@@ -45,7 +45,7 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
   const txtIn = ease((t - a - 0.18) / 0.3);
   const brilho = ((t - 0.6) % 4) / 0.9;
   const texto = (size: number) => (
-    <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: size, letterSpacing: 2, color: "#fff", whiteSpace: "nowrap", fontStyle: "italic",
+    <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: size, letterSpacing: 2, color: "#fff", whiteSpace: "pre", textAlign: "center", lineHeight: 1.0, fontStyle: "italic",
       transform: `translateX(${(1 - txtIn) * 60}px) skewX(-8deg)`, opacity: txtIn, textShadow: "0 3px 0 rgba(80,5,3,.45)", position: "relative" }}>{txt}</div>
   );
   const shine = <div style={{ position: "absolute", top: 0, bottom: 0, width: 160, left: -200 + brilho * 1240, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.3), rgba(255,255,255,0))", transform: "skewX(-20deg)" }} />;
@@ -84,7 +84,7 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
         </defs>
         <path d="M0 26 Q 580 8 1160 22 L 1160 154 Q 580 170 0 150 Z" fill="url(#pg)" filter="url(#tinta)" />
       </svg>
-      <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 208, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(60)}</div>
+      <div style={{ position: "absolute", left: 160, width: 760, top: 0, height: 208, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(72)}</div>
     </div>
   );
 };
