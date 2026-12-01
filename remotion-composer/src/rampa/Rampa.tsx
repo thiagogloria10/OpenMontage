@@ -8,6 +8,7 @@ const BARLOW = "'Barlow Condensed', sans-serif";
 const RED = "#d21f1a";
 export const TOTAL_RAMPA = 16.8;
 const LEG: [number, string][] = [[0, "É O MEDO QUE FAZ\nA GENTE CAIR."]];
+const DESTAQUE = "MEDO"; // palavra pintada de dourado (estilos E e F)
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const ease = (x: number) => { x = clamp01(x); return 1 - Math.pow(1 - x, 3); };
@@ -101,7 +102,7 @@ const Faixa: React.FC<{ t: number; estilo?: Est }> = ({ t, estilo = ESTILO }) =>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(#1c1c1c, #070707)", transform: `scaleX(${estica})`, overflow: "hidden" }}>
           <div style={{ ...listra, top: 0 }} /><div style={{ ...listra, bottom: 0 }} />
         </div>
-        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 228, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(74, "MEDO", "#e8b04b", { color: "#fff" })}</div>
+        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 228, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(74, DESTAQUE, "#e8b04b", { color: "#fff" })}</div>
       </div>
     );
   }
@@ -113,7 +114,7 @@ const Faixa: React.FC<{ t: number; estilo?: Est }> = ({ t, estilo = ESTILO }) =>
           <path d={rasgado(1160, 216, 16, 7)} fill="#efe9de" />
           <path d={rasgado(1160, 216, 16, 7, 6)} fill="none" stroke="rgba(0,0,0,.06)" strokeWidth="2" />
         </svg>
-        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 216, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(76, "MEDO", "#c9922e", { color: "#141414" })}</div>
+        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 216, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(76, DESTAQUE, "#c9922e", { color: "#141414" })}</div>
       </div>
     );
   }
