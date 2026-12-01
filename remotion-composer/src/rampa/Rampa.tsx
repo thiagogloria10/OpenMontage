@@ -76,15 +76,15 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
   }
   // C (v4): pincelada GROSSA de ponta a ponta (tamanho da B, formato da C)
   return (
-    <div style={{ position: "absolute", left: -40, width: 1160, top: 838, height: 176, transform: "rotate(-2deg)", filter: "drop-shadow(0 4px 8px rgba(0,0,0,.22))" }}>
-      <svg width="1160" height="176" viewBox="0 0 1160 176" style={{ position: "absolute", inset: 0, transform: `scaleX(${estica})`, transformOrigin: "50% 50%" }}>
+    <div style={{ position: "absolute", left: -40, width: 1160, top: 822, height: 208, transform: "rotate(-2deg)", filter: "drop-shadow(0 4px 8px rgba(0,0,0,.22))" }}>
+      <svg width="1160" height="208" viewBox="0 0 1160 176" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, transform: `scaleX(${estica})`, transformOrigin: "50% 50%" }}>
         <defs>
           <filter id="tinta" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.03 0.35" numOctaves="3" seed="3" /><feDisplacementMap in="SourceGraphic" scale="22" /></filter>
-          <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e5101e" /><stop offset="1" stopColor="#b00714" /></linearGradient>
+          <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a8070f" /><stop offset=".55" stopColor="#8a0303" /><stop offset="1" stopColor="#5e0000" /></linearGradient>
         </defs>
         <path d="M0 26 Q 580 8 1160 22 L 1160 154 Q 580 170 0 150 Z" fill="url(#pg)" filter="url(#tinta)" />
       </svg>
-      <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 176, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(74)}</div>
+      <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 208, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(80)}</div>
     </div>
   );
 };
