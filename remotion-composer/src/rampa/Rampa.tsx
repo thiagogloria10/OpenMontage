@@ -54,7 +54,7 @@ const Faixa: React.FC<{ t: number }> = ({ t }) => {
         boxShadow: "inset 0 0 0 4px #f4efe6, 0 6px 0 #7d0d09", transform: `scale(${0.6 + 0.4 * estica})`, opacity: estica, overflow: "hidden",
         display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ position: "absolute", top: 0, bottom: 0, width: 160, left: -200 + brilho * 1240, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.35), rgba(255,255,255,0))", transform: "skewX(-20deg)" }} />
-        <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: 78, letterSpacing: 2, color: "#fff", whiteSpace: "nowrap", fontStyle: "italic",
+        <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: 68, letterSpacing: 2, color: "#fff", whiteSpace: "nowrap", fontStyle: "italic",
           transform: `translateX(${(1 - txtIn) * 60}px) skewX(-8deg)`, opacity: txtIn, textShadow: "0 4px 0 rgba(90,6,3,.55)" }}>{txt}</div>
       </div>
     </div>
