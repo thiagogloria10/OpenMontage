@@ -76,7 +76,7 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
   }
   // C (v4): pincelada GROSSA de ponta a ponta (tamanho da B, formato da C)
   return (
-    <div style={{ position: "absolute", left: -40, width: 1160, top: 822, height: 208, transform: "rotate(-2deg)", filter: "drop-shadow(0 6px 10px rgba(0,0,0,.45)) drop-shadow(0 16px 30px rgba(0,0,0,.55))" }}>
+    <div style={{ position: "absolute", left: -40, width: 1160, top: 822, height: 208, transform: "rotate(-2deg)", filter: "drop-shadow(0 8px 12px rgba(0,0,0,.75)) drop-shadow(0 22px 40px rgba(0,0,0,.85)) drop-shadow(0 -6px 18px rgba(0,0,0,.5))" }}>
       <svg width="1160" height="208" viewBox="0 0 1160 176" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, transform: `scaleX(${estica})`, transformOrigin: "50% 50%" }}>
         <defs>
           <filter id="tinta" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.03 0.35" numOctaves="3" seed="3" /><feDisplacementMap in="SourceGraphic" scale="22" /></filter>
