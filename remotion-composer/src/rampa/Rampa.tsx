@@ -38,7 +38,7 @@ const rasgado = (w: number, h: number, amp: number, seed: number, inset = 0) => 
 // "A" = faixa inclinada com sombra preta deslocada (estilo manchete); "B" = faixa vermelha lisa de ponta a ponta com
 // filetes brancos finos; "C" = pincelada vermelha (borda irregular de tinta).
 type Est = "A" | "B" | "C" | "D" | "E" | "F" | "G";
-export const ESTILO: Est = "C"; // v4: escolhida a pincelada grossa
+export const ESTILO: Est = "F"; // v15: papel rasgado com MEDO dourado // v4: escolhida a pincelada grossa
 const Faixa: React.FC<{ t: number; estilo?: Est }> = ({ t, estilo = ESTILO }) => {
   const k = LEG.reduce((acc, [a], i) => (t >= a ? i : acc), 0);
   const [a, txt] = LEG[k];
@@ -101,7 +101,7 @@ const Faixa: React.FC<{ t: number; estilo?: Est }> = ({ t, estilo = ESTILO }) =>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(#1c1c1c, #070707)", transform: `scaleX(${estica})`, overflow: "hidden" }}>
           <div style={{ ...listra, top: 0 }} /><div style={{ ...listra, bottom: 0 }} />
         </div>
-        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 228, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(74, "MEDO", "#e3121e", { color: "#fff" })}</div>
+        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 228, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(74, "MEDO", "#e8b04b", { color: "#fff" })}</div>
       </div>
     );
   }
@@ -113,7 +113,7 @@ const Faixa: React.FC<{ t: number; estilo?: Est }> = ({ t, estilo = ESTILO }) =>
           <path d={rasgado(1160, 216, 16, 7)} fill="#efe9de" />
           <path d={rasgado(1160, 216, 16, 7, 6)} fill="none" stroke="rgba(0,0,0,.06)" strokeWidth="2" />
         </svg>
-        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 216, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(76, "MEDO", "#b00712", { color: "#141414" })}</div>
+        <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 216, display: "flex", alignItems: "center", justifyContent: "center" }}>{rico(76, "MEDO", "#c9922e", { color: "#141414" })}</div>
       </div>
     );
   }
