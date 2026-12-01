@@ -52,7 +52,7 @@ export const Enchente: React.FC = () => {
   const t = frame / fps;
   const [x, y] = pos(t);
   const px = CX + x * S, py = CY + y * S;
-  const anel = ease(t / 0.35); // v3: anel o vídeo todo, como na v1
+  const anel = ease(t / 0.35) * (1 - ease((t - 9.5) / 0.35)); // v4: mesmo tempo do círculo vermelho original (0–9,8 s)
   const pulso = 1 + 0.08 * Math.sin(t * 5);
   const multidao = ease((t - 1.2) / 0.4) * (1 - ease((t - 9.4) / 0.4));
   const fim = ease((t - TROCA) / 0.35);
