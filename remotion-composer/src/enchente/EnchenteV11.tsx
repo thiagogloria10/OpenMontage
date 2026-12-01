@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AbsoluteFill, OffthreadVideo, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, OffthreadVideo, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import dados from "../../public/enchente/quadro_v11.json";
 
 // v9 — 11,8 s, quadrado 1080 na largura toda (y 440–1520) acompanhando o carro; sem o círculo deles (apagado);
@@ -22,7 +22,8 @@ const useFonts = () => {
   const [h] = useState(() => delayRender("fontes"));
   useEffect(() => {
     const f7 = new FontFace("Barlow Condensed", `url(${staticFile(`${D}/barlow-condensed-latin-700-normal.woff2`)})`, { weight: "700" });
-    f7.load().then((f) => { document.fonts.add(f); continueRender(h); }).catch(() => continueRender(h));
+    const f6 = new FontFace("Barlow Condensed", `url(${staticFile(`${D}/barlow-condensed-latin-600-normal.woff2`)})`, { weight: "600" });
+    Promise.all([f7.load(), f6.load()]).then((fs) => { fs.forEach((f) => document.fonts.add(f)); continueRender(h); }).catch(() => continueRender(h));
   }, [h]);
 };
 
@@ -49,7 +50,7 @@ export const EnchenteV11: React.FC = () => {
     <AbsoluteFill style={{ background: "#000" }}>
       <div style={{ position: "absolute", left: 0, top: SQ, width: 1080, height: 1080, overflow: "hidden" }}>
         <OffthreadVideo src={staticFile(`${D}/base_v11.mp4`)} muted style={{ width: 1080, height: 1080 }} />
-        <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 86%, rgba(0,0,0,.35) 100%)" }} />
+        <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 66%, rgba(0,0,0,.55) 84%, rgba(0,0,0,1) 100%)" }} />
       </div>
       {/* marcador próprio: etiqueta VOCÊ + triângulo fino apontando para o carro */}
       <div style={{ position: "absolute", left: lx, top: topo, opacity: lab, transform: `translateX(-50%) scale(${pop})`, display: "flex", flexDirection: "column", alignItems: "center", filter: "drop-shadow(0 4px 10px rgba(0,0,0,.6))" }}>
@@ -72,6 +73,14 @@ export const EnchenteV11: React.FC = () => {
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, opacity: fim, transform: `translateY(${(1 - fim) * 16}px)` }}>
           <div style={{ color: WHITE, whiteSpace: "nowrap" }}>OU VOCÊ ATRAVESSA,</div>
           <div style={{ color: GOLD, whiteSpace: "nowrap" }}>OU FICA PRA TRÁS.</div>
+        </div>
+      </div>
+      {/* v13: assinatura da marca */}
+      <div style={{ position: "absolute", left: 0, top: 1556, width: 1080, height: 96, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW }}>
+        <Img src={staticFile(`${D}/avatar.png`)} style={{ width: 96, height: 96, borderRadius: "50%" }} />
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <span style={{ fontWeight: 700, fontSize: 44, lineHeight: "48px", letterSpacing: 1, opacity: 0.92 }}>Foco no essencial</span>
+          <span style={{ fontWeight: 600, fontSize: 32, lineHeight: "38px", letterSpacing: 1.5, opacity: 0.55 }}>@foco_noessencial</span>
         </div>
       </div>
     </AbsoluteFill>
