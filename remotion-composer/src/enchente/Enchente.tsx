@@ -81,7 +81,7 @@ export const Enchente: React.FC = () => {
         </div>
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, opacity: fim, transform: `translateY(${(1 - fim) * 18}px)` }}>
           <div style={{ color: WHITE, whiteSpace: "nowrap" }}>OU VOCÊ ATRAVESSA,</div>
-          <div style={{ color: GOLD, whiteSpace: "nowrap" }}>OU FICA ASSISTINDO.</div>
+          <div style={{ color: GOLD, whiteSpace: "nowrap" }}>OU FICA PRA TRÁS.</div>
         </div>
       </div>
       <div style={{ position: "absolute", left: 0, top: 1556, width: 1080, height: 96, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW }}>
