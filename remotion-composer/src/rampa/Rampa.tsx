@@ -84,7 +84,7 @@ const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = 
         </defs>
         <path d="M0 26 Q 580 8 1160 22 L 1160 154 Q 580 170 0 150 Z" fill="url(#pg)" filter="url(#tinta)" />
       </svg>
-      <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 208, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(80)}</div>
+      <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 208, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(72)}</div>
     </div>
   );
 };
