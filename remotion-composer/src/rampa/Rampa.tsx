@@ -34,34 +34,62 @@ const rasgado = (w: number, h: number, amp: number, seed: number, inset = 0) => 
   return "M" + pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" L") + " Z";
 };
 
-// v2: faixa estilo FITA DE ADVERTÊNCIA — tarjas listradas vermelho/escuro nas bordas, bloco vermelho sólido no centro
-// com borda branca fina, texto branco pesado em itálico, brilho que passa uma vez e a faixa "esticando" na entrada.
-const Faixa: React.FC<{ t: number }> = ({ t }) => {
-  const H = 150, TOP = 846;
+// v3: mesma animação da v2 (estica + texto desliza + brilho); 3 designs para escolher (ESTILO):
+// "A" = faixa inclinada com sombra preta deslocada (estilo manchete); "B" = faixa vermelha lisa de ponta a ponta com
+// filetes brancos finos; "C" = pincelada vermelha (borda irregular de tinta).
+export const ESTILO: "A" | "B" | "C" = "C"; // v4: escolhida a pincelada grossa
+const Faixa: React.FC<{ t: number; estilo?: "A" | "B" | "C" }> = ({ t, estilo = ESTILO }) => {
   const k = LEG.reduce((acc, [a], i) => (t >= a ? i : acc), 0);
   const [a, txt] = LEG[k];
   const estica = ease((t - a) / 0.35);
   const txtIn = ease((t - a - 0.18) / 0.3);
-  const brilho = ((t - 0.6) % 4) / 0.9; // passa a cada 4 s
-  const listras = "repeating-linear-gradient(-45deg, #e3241c 0 26px, #1a1a1a 26px 52px)";
-  return (
-    <div style={{ position: "absolute", left: 0, top: TOP, width: 1080, height: H, transform: "rotate(-2deg)", filter: "drop-shadow(0 12px 22px rgba(0,0,0,.65))" }}>
-      {/* fita listrada (largura toda) */}
-      <div style={{ position: "absolute", left: -60, right: -60, top: 0, height: H, background: listras, transform: `scaleX(${estica})`, transformOrigin: "50% 50%",
-        borderTop: "5px solid #f4efe6", borderBottom: "5px solid #f4efe6" }} />
-      {/* bloco central sólido */}
-      <div style={{ position: "absolute", left: 120, width: 840, top: 14, height: H - 28, background: "linear-gradient(#f0352c, #c81710)", borderRadius: 6,
-        boxShadow: "inset 0 0 0 4px #f4efe6, 0 6px 0 #7d0d09", transform: `scale(${0.6 + 0.4 * estica})`, opacity: estica, overflow: "hidden",
-        display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div style={{ position: "absolute", top: 0, bottom: 0, width: 160, left: -200 + brilho * 1240, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.35), rgba(255,255,255,0))", transform: "skewX(-20deg)" }} />
-        <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: 68, letterSpacing: 2, color: "#fff", whiteSpace: "nowrap", fontStyle: "italic",
-          transform: `translateX(${(1 - txtIn) * 60}px) skewX(-8deg)`, opacity: txtIn, textShadow: "0 4px 0 rgba(90,6,3,.55)" }}>{txt}</div>
+  const brilho = ((t - 0.6) % 4) / 0.9;
+  const texto = (size: number) => (
+    <div style={{ fontFamily: BARLOW, fontWeight: 700, fontSize: size, letterSpacing: 2, color: "#fff", whiteSpace: "nowrap", fontStyle: "italic",
+      transform: `translateX(${(1 - txtIn) * 60}px) skewX(-8deg)`, opacity: txtIn, textShadow: "0 3px 0 rgba(80,5,3,.45)", position: "relative" }}>{txt}</div>
+  );
+  const shine = <div style={{ position: "absolute", top: 0, bottom: 0, width: 160, left: -200 + brilho * 1240, background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.3), rgba(255,255,255,0))", transform: "skewX(-20deg)" }} />;
+  if (estilo === "A") {
+    const box = (bg: string, dx: number, dy: number, extra: React.CSSProperties = {}) => (
+      <div style={{ position: "absolute", left: 110 + dx, width: 860, top: dy, height: 132, background: bg, transform: `skewX(-12deg) scaleX(${estica})`, transformOrigin: "50% 50%", ...extra }} />
+    );
+    return (
+      <div style={{ position: "absolute", left: 0, top: 856, width: 1080, height: 150, transform: "rotate(-2deg)" }}>
+        {box("#0b0b0b", 14, 14)}
+        {box("linear-gradient(#ef3a2f, #c5160f)", 0, 0, { boxShadow: "inset 0 3px 0 rgba(255,255,255,.35)", overflow: "hidden" })}
+        <div style={{ position: "absolute", left: 110, width: 860, top: 0, height: 132, overflow: "hidden", transform: "skewX(-12deg)", opacity: estica }}>{shine}</div>
+        <div style={{ position: "absolute", left: 110, width: 860, top: 0, height: 132, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(70)}</div>
       </div>
+    );
+  }
+  if (estilo === "B") {
+    return (
+      <div style={{ position: "absolute", left: -40, width: 1160, top: 860, height: 128, transform: "rotate(-2deg)", filter: "drop-shadow(0 10px 20px rgba(0,0,0,.55))" }}>
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(#e8322a, #b8140e)", transform: `scaleX(${estica})`, overflow: "hidden" }}>
+          <div style={{ position: "absolute", left: 0, right: 0, top: 10, height: 3, background: "rgba(255,255,255,.9)" }} />
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: 10, height: 3, background: "rgba(255,255,255,.9)" }} />
+          {shine}
+        </div>
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(70)}</div>
+      </div>
+    );
+  }
+  // C (v4): pincelada GROSSA de ponta a ponta (tamanho da B, formato da C)
+  return (
+    <div style={{ position: "absolute", left: -40, width: 1160, top: 838, height: 176, transform: "rotate(-2deg)", filter: "drop-shadow(0 10px 18px rgba(0,0,0,.55))" }}>
+      <svg width="1160" height="176" viewBox="0 0 1160 176" style={{ position: "absolute", inset: 0, transform: `scaleX(${estica})`, transformOrigin: "50% 50%" }}>
+        <defs>
+          <filter id="tinta" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.03 0.35" numOctaves="3" seed="3" /><feDisplacementMap in="SourceGraphic" scale="22" /></filter>
+          <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ef3b30" /><stop offset="1" stopColor="#bb140d" /></linearGradient>
+        </defs>
+        <path d="M0 26 Q 580 8 1160 22 L 1160 154 Q 580 170 0 150 Z" fill="url(#pg)" filter="url(#tinta)" />
+      </svg>
+      <div style={{ position: "absolute", left: 160, width: 840, top: 0, height: 176, display: "flex", alignItems: "center", justifyContent: "center" }}>{texto(74)}</div>
     </div>
   );
 };
 
-export const Rampa: React.FC = () => {
+export const Rampa: React.FC<{ estilo?: "A" | "B" | "C" }> = ({ estilo }) => {
   useFonts();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -77,7 +105,7 @@ export const Rampa: React.FC = () => {
       <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 880, overflow: "hidden" }}>
         <OffthreadVideo src={staticFile(`${D}/video.mp4`)} muted style={{ width: 1080, height: 880 }} />
       </div>
-      <Faixa t={t} />
+      <Faixa t={t} estilo={estilo} />
       <div style={{ position: "absolute", left: 0, top: 1556, width: 1080, height: 96, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW, filter: "drop-shadow(0 2px 8px rgba(0,0,0,.85))" }}>
         <Img src={staticFile(`${D}/avatar.png`)} style={{ width: 96, height: 96, borderRadius: "50%" }} />
         <div style={{ display: "flex", flexDirection: "column" }}>
