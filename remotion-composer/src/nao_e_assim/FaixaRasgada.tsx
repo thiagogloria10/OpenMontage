@@ -6,7 +6,7 @@ import { AbsoluteFill, Img, OffthreadVideo, continueRender, delayRender, staticF
 const D = "nao_e_assim";
 const BARLOW = "'Barlow Condensed', sans-serif";
 const RED = "#d21f1a";
-export const TOTAL_RAMPA = 16.17;
+export const TOTAL_RAMPA = 15.97;
 const LEG: [number, string][] = [[0, "O IMPOSSÍVEL É SÓ\nQUESTÃO DE OPINIÃO."]];
 const DESTAQUE = "OPINIÃO"; // palavra pintada de dourado (estilos E e F)
 
