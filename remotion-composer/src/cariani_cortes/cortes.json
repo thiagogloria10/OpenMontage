@@ -70,7 +70,7 @@
   "chave": [
    "tempo",
    "jogo",
-   "merda",
+   "m***a",
    "curso",
    "mentiroso",
    "youtube",
@@ -81,7 +81,8 @@
    "ruim",
    "motivação",
    "muda"
-  ]
+  ],
+  "tam": 80
  },
  "c6": {
   "l1": "RESULTADO ANORMAL EXIGE",
@@ -126,5 +127,77 @@
    "atingido"
   ],
   "tam": 73
+ },
+ "t1": {
+  "l1": "O VENCEDOR É UM",
+  "l2": "PERDEDOR INSISTENTE.",
+  "chave": [
+   "vencedor",
+   "perdedor",
+   "insistente",
+   "cair",
+   "milhão",
+   "levantar",
+   "insistir",
+   "preço",
+   "cabeçada",
+   "errar",
+   "disposto",
+   "zero",
+   "sólida",
+   "errou",
+   "quebrou",
+   "sofreu",
+   "consistente"
+  ],
+  "tam": 80
+ },
+ "t3": {
+  "l1": "EU NÃO ACHO.",
+  "l2": "EU TENHO CERTEZA.",
+  "chave": [
+   "certeza",
+   "capaz",
+   "autossabotagem",
+   "consigo",
+   "bom",
+   "sorte",
+   "volta",
+   "sabendo",
+   "ovo",
+   "chefe",
+   "cozinha",
+   "línguas",
+   "ciente",
+   "novo",
+   "cabeça",
+   "erguida",
+   "tranquilamente"
+  ],
+  "tam": 80
+ },
+ "t5": {
+  "l1": "CHEGAR ACIMA DA MÉDIA",
+  "l2": "É SOLITÁRIO.",
+  "chave": [
+   "sucesso",
+   "acima",
+   "média",
+   "solitário",
+   "egoísta",
+   "velocidade",
+   "intensidade",
+   "decisão",
+   "filho",
+   "família",
+   "100%",
+   "claro",
+   "caminho",
+   "construir",
+   "beneficiar",
+   "arrependo",
+   "tempo"
+  ],
+  "tam": 80
  }
 }
