@@ -153,7 +153,7 @@
    "consistente"
   ],
   "tam": 80,
-  "legY": 1400,
+  "legY": 1240,
   "sigY": 1580
  },
  "t3": {
@@ -179,7 +179,7 @@
    "tranquilamente"
   ],
   "tam": 80,
-  "legY": 1400,
+  "legY": 1240,
   "sigY": 1580
  },
  "t5": {
@@ -200,12 +200,10 @@
    "claro",
    "caminho",
    "construir",
-   "beneficiar",
-   "arrependo",
-   "tempo"
+   "beneficiar"
   ],
   "tam": 80,
-  "legY": 1400,
+  "legY": 1240,
   "sigY": 1580
  }
 }
