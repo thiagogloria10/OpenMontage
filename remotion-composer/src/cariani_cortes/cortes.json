@@ -62,7 +62,8 @@
    "dormir",
    "balada",
    "prioridades"
-  ]
+  ],
+  "tam": 80
  },
  "c5": {
   "l1": "ALÉM DE RECLAMAR,",
@@ -103,7 +104,8 @@
    "reunião",
    "encerrar",
    "fácil"
-  ]
+  ],
+  "tam": 80
  },
  "c7": {
   "l1": "QUANDO VOCÊ TEM PROPÓSITO,",
@@ -150,7 +152,9 @@
    "sofreu",
    "consistente"
   ],
-  "tam": 80
+  "tam": 80,
+  "legY": 1400,
+  "sigY": 1580
  },
  "t3": {
   "l1": "EU NÃO ACHO.",
@@ -174,7 +178,9 @@
    "erguida",
    "tranquilamente"
   ],
-  "tam": 80
+  "tam": 80,
+  "legY": 1400,
+  "sigY": 1580
  },
  "t5": {
   "l1": "CHEGAR ACIMA DA MÉDIA",
@@ -198,6 +204,8 @@
    "arrependo",
    "tempo"
   ],
-  "tam": 80
+  "tam": 80,
+  "legY": 1400,
+  "sigY": 1580
  }
 }

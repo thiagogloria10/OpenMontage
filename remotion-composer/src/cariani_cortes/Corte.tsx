@@ -33,14 +33,14 @@ const useFonts = () => {
   }, [h]);
 };
 
-const Legenda: React.FC<{ t: number; PAGINAS: P[][]; CHAVE: string[] }> = ({ t, PAGINAS, CHAVE }) => {
+const Legenda: React.FC<{ t: number; PAGINAS: P[][]; CHAVE: string[]; legY: number }> = ({ t, PAGINAS, CHAVE, legY }) => {
   const k = PAGINAS.findIndex((pg, i) => t >= pg[0].s - 0.06 && (i === PAGINAS.length - 1 || t < PAGINAS[i + 1][0].s - 0.06));
   if (k < 0) return null;
   const pg = PAGINAS[k];
   const desde = t - (pg[0].s - 0.06);
   const entra = 0.85 + 0.15 * clamp01(desde / 0.08);
   return (
-    <div style={{ position: "absolute", left: 120, width: 840, top: 1150, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center",  transform: `scale(${entra})` }}>
+    <div style={{ position: "absolute", left: 120, width: 840, top: legY, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center",  transform: `scale(${entra})` }}>
       {pg.map((p, i) => {
         const ativo = t >= p.s - 0.03 && t < (pg[i + 1] ? pg[i + 1].s - 0.03 : p.e + 0.4);
         const dito = t >= p.s - 0.03;
@@ -59,7 +59,7 @@ const Legenda: React.FC<{ t: number; PAGINAS: P[][]; CHAVE: string[] }> = ({ t, 
   );
 };
 
-export const Corte: React.FC<{ dados: Dados; base: string; l1: string; l2: string; chave: string[]; tam?: number }> = ({ dados, base, l1, l2, chave, tam = 80 }) => {
+export const Corte: React.FC<{ dados: Dados; base: string; l1: string; l2: string; chave: string[]; tam?: number; legY?: number; sigY?: number }> = ({ dados, base, l1, l2, chave, tam = 80, legY = 1150, sigY = 1400 }) => {
   const PAGINAS = useMemo(() => paginas(dados.palavras), [dados]);
   const TRECHOS = dados.trechos;
   useFonts();
@@ -80,8 +80,8 @@ export const Corte: React.FC<{ dados: Dados; base: string; l1: string; l2: strin
         <div style={{ color: WHITE }}>{l1}</div>
         <div style={{ color: GOLD }}>{l2}</div>
       </div>
-      <Legenda t={t} PAGINAS={PAGINAS} CHAVE={chave} />
-      <div style={{ position: "absolute", left: 0, top: 1400, width: 1080, height: 96, filter: "drop-shadow(0 2px 8px rgba(0,0,0,.85))", display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW }}>
+      <Legenda t={t} PAGINAS={PAGINAS} CHAVE={chave} legY={legY} />
+      <div style={{ position: "absolute", left: 0, top: sigY, width: 1080, height: 96, filter: "drop-shadow(0 2px 8px rgba(0,0,0,.85))", display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW }}>
         <Img src={staticFile(`${D}/avatar.png`)} style={{ width: 96, height: 96, borderRadius: "50%" }} />
         <div style={{ display: "flex", flexDirection: "column" }}>
           <span style={{ fontWeight: 700, fontSize: 44, lineHeight: "48px", letterSpacing: 1, opacity: 0.92 }}>Foco no essencial</span>
