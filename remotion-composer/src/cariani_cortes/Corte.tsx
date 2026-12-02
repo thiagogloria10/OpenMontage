@@ -59,7 +59,7 @@ const Legenda: React.FC<{ t: number; PAGINAS: P[][]; CHAVE: string[] }> = ({ t, 
   );
 };
 
-export const Corte: React.FC<{ dados: Dados; base: string; l1: string; l2: string; chave: string[] }> = ({ dados, base, l1, l2, chave }) => {
+export const Corte: React.FC<{ dados: Dados; base: string; l1: string; l2: string; chave: string[]; tam?: number }> = ({ dados, base, l1, l2, chave, tam = 80 }) => {
   const PAGINAS = useMemo(() => paginas(dados.palavras), [dados]);
   const TRECHOS = dados.trechos;
   useFonts();
@@ -76,7 +76,7 @@ export const Corte: React.FC<{ dados: Dados; base: string; l1: string; l2: strin
       </AbsoluteFill>
       <AbsoluteFill style={{ background: "linear-gradient(rgba(0,0,0,.88) 0%, rgba(0,0,0,.66) 15%, rgba(0,0,0,.3) 23%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 55%, rgba(0,0,0,.45) 75%, rgba(0,0,0,.75) 100%)" }} />
       {/* frase fixa (gancho) */}
-      <div style={{ position: "absolute", left: 120, width: 840, top: 238, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, fontSize: 80, lineHeight: 1.02, letterSpacing: 1, textShadow: "0 4px 14px rgba(0,0,0,.8)" }}>
+      <div style={{ position: "absolute", left: 120, width: 840, top: 238, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, fontSize: tam, lineHeight: 1.02, letterSpacing: 1, whiteSpace: "nowrap", textShadow: "0 4px 14px rgba(0,0,0,.8)" }}>
         <div style={{ color: WHITE }}>{l1}</div>
         <div style={{ color: GOLD }}>{l2}</div>
       </div>
