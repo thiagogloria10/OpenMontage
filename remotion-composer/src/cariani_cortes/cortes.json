@@ -205,5 +205,81 @@
   "tam": 80,
   "legY": 1240,
   "sigY": 1580
+ },
+ "g1": {
+  "l1": "NÃO RECLAME, NÃO SE EXPLIQUE.",
+  "l2": "SÓ APAREÇA E DÊ O SEU MELHOR.",
+  "chave": [
+   "reclame",
+   "explique",
+   "apareça",
+   "melhor",
+   "melhor.",
+   "suficiente.",
+   "paz."
+  ],
+  "tam": 68,
+  "legY": 1240,
+  "sigY": 1580
+ },
+ "g5": {
+  "l1": "COMECE PELO QUE",
+  "l2": "SÓ DEPENDE DE VOCÊ.",
+  "chave": [
+   "desistência.",
+   "física.",
+   "agora.",
+   "executar.",
+   "focar."
+  ],
+  "tam": 80,
+  "legY": 1240,
+  "sigY": 1580
+ },
+ "g7": {
+  "l1": "A GUERRA É CONTRA O ONTEM,",
+  "l2": "NÃO CONTRA O OUTRO.",
+  "chave": [
+   "ontem",
+   "ontem.",
+   "outro.",
+   "sonhos",
+   "câmera",
+   "lenta",
+   "frente.",
+   "felicidade."
+  ],
+  "tam": 75,
+  "legY": 1240,
+  "sigY": 1580
+ },
+ "g8": {
+  "l1": "DISCIPLINA NÃO É ALEGRIA.",
+  "l2": "É COLHEITA.",
+  "chave": [
+   "disciplina.",
+   "disciplina",
+   "resultado.",
+   "certinho",
+   "alegria",
+   "fruto."
+  ],
+  "tam": 80,
+  "legY": 1240,
+  "sigY": 1580
+ },
+ "g9": {
+  "l1": "O SEGREDO NÃO É NÃO ERRAR.",
+  "l2": "É CONSERTAR RÁPIDO.",
+  "chave": [
+   "perfeita.",
+   "conserto.",
+   "erra",
+   "conserta.",
+   "consertar."
+  ],
+  "tam": 76,
+  "legY": 1240,
+  "sigY": 1580
  }
 }
