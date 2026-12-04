@@ -281,5 +281,65 @@
   "tam": 76,
   "legY": 1240,
   "sigY": 1580
+ },
+ "b4": {
+  "l1": "SÓ VOCÊ ENTENDE",
+  "l2": "O SEU SONHO.",
+  "chave": [
+   "elogio",
+   "apoio",
+   "vencer",
+   "sonho",
+   "antinatural",
+   "suportar",
+   "ninguém"
+  ],
+  "tam": 80,
+  "legY": 1240,
+  "sigY": 1580
+ },
+ "b1": {
+  "l1": "O TALENTO DEPENDE DO HUMOR.",
+  "l2": "A DISCIPLINA, NÃO.",
+  "chave": [
+   "talentoso",
+   "divertindo",
+   "gosto",
+   "entendo",
+   "garantia",
+   "frustração",
+   "sentimento",
+   "sonho",
+   "razão",
+   "triste",
+   "puto",
+   "fazer"
+  ],
+  "tam": 71,
+  "legY": 1240,
+  "sigY": 1580
+ },
+ "b2": {
+  "l1": "NÃO É SOBRE ESTAR FELIZ.",
+  "l2": "É SOBRE FAZER O QUE DEVE.",
+  "chave": [
+   "triste",
+   "puto",
+   "fazer",
+   "difícil",
+   "16",
+   "casa",
+   "lixão",
+   "feliz",
+   "devo",
+   "razão",
+   "parar",
+   "insônia",
+   "trabalhar",
+   "desvantagem"
+  ],
+  "tam": 80,
+  "legY": 1240,
+  "sigY": 1580
  }
 }

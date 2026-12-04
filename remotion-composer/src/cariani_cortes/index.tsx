@@ -1,6 +1,9 @@
 import React from "react";
 import { Composition, registerRoot } from "remotion";
 import { Corte } from "./Corte";
+import b1 from "./dados/b1.json";
+import b2 from "./dados/b2.json";
+import b4 from "./dados/b4.json";
 import c1 from "./dados/c1.json";
 import c2 from "./dados/c2.json";
 import c4 from "./dados/c4.json";
@@ -18,6 +21,9 @@ import t5 from "./dados/t5.json";
 
 const Root: React.FC = () => (
   <>
+    <Composition id="b1" component={Corte} durationInFrames={Math.ceil((b1 as any).total * 30)} fps={30} width={1080} height={1920} defaultProps={{ dados: b1 as any, base: "b1_base.mp4", l1: "O TALENTO DEPENDE DO HUMOR.", l2: "A DISCIPLINA, NÃO.", chave: ["talentoso", "divertindo", "gosto", "entendo", "garantia", "frustração", "sentimento", "sonho", "razão", "triste", "puto", "fazer"], tam: 71, legY: 1240, sigY: 1580 }} />
+    <Composition id="b2" component={Corte} durationInFrames={Math.ceil((b2 as any).total * 30)} fps={30} width={1080} height={1920} defaultProps={{ dados: b2 as any, base: "b2_base.mp4", l1: "NÃO É SOBRE ESTAR FELIZ.", l2: "É SOBRE FAZER O QUE DEVE.", chave: ["triste", "puto", "fazer", "difícil", "16", "casa", "lixão", "feliz", "devo", "razão", "parar", "insônia", "trabalhar", "desvantagem"], tam: 80, legY: 1240, sigY: 1580 }} />
+    <Composition id="b4" component={Corte} durationInFrames={Math.ceil((b4 as any).total * 30)} fps={30} width={1080} height={1920} defaultProps={{ dados: b4 as any, base: "b4_base.mp4", l1: "SÓ VOCÊ ENTENDE", l2: "O SEU SONHO.", chave: ["elogio", "apoio", "vencer", "sonho", "antinatural", "suportar", "ninguém"], tam: 80, legY: 1240, sigY: 1580 }} />
     <Composition id="c1" component={Corte} durationInFrames={Math.ceil((c1 as any).total * 30)} fps={30} width={1080} height={1920} defaultProps={{ dados: c1 as any, base: "c1_base.mp4", l1: "TODO MUNDO É", l2: "DISCIPLINADO.", chave: ["disciplinado", "disciplina", "escolha", "netflix", "nada", "fumante", "cigarro", "madrugada", "resultado", "câncer", "parabéns", "conforto", "desconforto", "difícil"], tam: 80, legY: 1150, sigY: 1400 }} />
     <Composition id="c2" component={Corte} durationInFrames={Math.ceil((c2 as any).total * 30)} fps={30} width={1080} height={1920} defaultProps={{ dados: c2 as any, base: "c2_base.mp4", l1: "MEDO NÃO É", l2: "COVARDIA.", chave: ["covardia", "medo", "qualidade", "levantar", "cedo", "coragem", "avançar", "acomodado", "medroso", "preparar", "cercar", "precaver", "planejar", "agir", "covarde", "médio", "fraco", "forte", "nunca", "grande", "acabou"], tam: 80, legY: 1150, sigY: 1400 }} />
     <Composition id="c4" component={Corte} durationInFrames={Math.ceil((c4 as any).total * 30)} fps={30} width={1080} height={1920} defaultProps={{ dados: c4 as any, base: "c4_base.mp4", l1: "SEU TEMPO É O SEU", l2: "MAIOR PATRIMÔNIO.", chave: ["tempo", "patrimônio", "controlo", "alimentação", "treinamento", "sono", "dinheiro", "entretenimento", "prioridade", "dormir", "balada", "prioridades"], tam: 80, legY: 1150, sigY: 1400 }} />
