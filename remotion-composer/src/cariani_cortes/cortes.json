@@ -428,25 +428,22 @@
   "sigY": 1580
  },
  "b8": {
-  "l1": "NINGUÉM VAI VIR TE AVISAR",
-  "l2": "QUAL É O SEU CAMINHO.",
+  "l1": "ESCOLHA O QUE TE DESAFIA.",
+  "l2": "É ISSO QUE TE FAZ CRESCER.",
   "chave": [
-   "fada",
-   "madrinha",
-   "destino",
-   "vir",
-   "caminho",
-   "certo",
    "desafiem",
    "crescer",
    "ensinar",
+   "vida",
    "mental",
    "pressão",
    "ego",
    "transfere",
    "faça",
    "perfeito",
-   "existe"
+   "existe",
+   "jiu-jitsu",
+   "resistência"
   ],
   "tam": 80,
   "legY": 1240,
