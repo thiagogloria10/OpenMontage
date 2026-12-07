@@ -271,7 +271,7 @@ const SocialIcon: React.FC<{ dim?: number; glow?: number }> = ({ dim = 0, glow =
 );
 // ------------------------------------------------------------------ cena única: o cartão de consulta (feito para salvar/printar)
 // tempos (s) da narração take2
-const TT = { lista: 0.7, cat: [2.74, 5.58, 7.56], txt: [3.52, 6.14, 8.14], ex: [4.42, 6.74, 8.64], ck: [5.32, 7.24, 8.95], decidiu: 9.36, abre: 9.82, salva: 10.64 };
+const TT = (TEMPOS as any).TT as { lista: number; cat: number[]; txt: number[]; ex: number[]; ck: number[]; decidiu: number; abre: number; salva: number };
 const ROWS = [
   { cat: "1 · PRIORIDADE", t: "NÃO PODE FICAR PRA AMANHÃ", ex: "ex.: enviar o orçamento até 11h", icon: "alvo" as const },
   { cat: "2 · CORTE", t: "O QUE VOCÊ NÃO VAI FAZER HOJE", ex: "ex.: nada de série antes das 20h", icon: "peso" as const },
