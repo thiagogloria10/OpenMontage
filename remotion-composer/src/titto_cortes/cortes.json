@@ -1,0 +1,83 @@
+{
+ "t1": {
+  "l1": "A DISCIPLINA MAIS DIFÍCIL",
+  "l2": "É A DE NÃO FAZER.",
+  "chave": [
+   "disciplina",
+   "difícil",
+   "fazer",
+   "overtraining",
+   "nada",
+   "amanhã",
+   "desenvolva",
+   "agora",
+   "ali",
+   "ócio",
+   "ociosidade",
+   "descansar"
+  ],
+  "tam": 80,
+  "legY": 1240,
+  "sigY": 1580
+ },
+ "t2": {
+  "l1": "QUEM DIZ SIM PRA TUDO",
+  "l2": "FAZ TUDO MAL FEITO.",
+  "chave": [
+   "não",
+   "sim",
+   "tudo",
+   "mal",
+   "feito",
+   "amigo",
+   "ninguém",
+   "poder",
+   "peso",
+   "frustrar",
+   "negócio",
+   "força",
+   "negócios"
+  ],
+  "tam": 80,
+  "legY": 1240,
+  "sigY": 1580
+ },
+ "t3": {
+  "l1": "NÃO TINHA PROPÓSITO BONITO.",
+  "l2": "SÓ NÃO QUERIA SER POBRE.",
+  "chave": [
+   "pobre",
+   "propósito",
+   "disney",
+   "purpurina",
+   "resiliência",
+   "gente",
+   "vida",
+   "mãe",
+   "perrengue",
+   "parar"
+  ],
+  "tam": 73,
+  "legY": 1240,
+  "sigY": 1580
+ },
+ "t4": {
+  "l1": "ANTES DE TER,",
+  "l2": "EU JÁ VISITAVA A CASA.",
+  "chave": [
+   "ferrari",
+   "deus",
+   "fiesta",
+   "roxo",
+   "lasanha",
+   "casa",
+   "piscina",
+   "acontecer",
+   "muro",
+   "vezes"
+  ],
+  "tam": 80,
+  "legY": 1240,
+  "sigY": 1580
+ }
+}
