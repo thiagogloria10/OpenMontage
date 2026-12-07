@@ -3,7 +3,7 @@ import { AbsoluteFill, Audio, Img, continueRender, delayRender, staticFile, useC
 import TEMPOS from "./tempos.json";
 
 // ==================================================================
-// "Não abra as redes sociais antes de decidir 3 coisas" — Plano explicado CURTO (14 s), cartão único para salvar/repostar
+// "Não abra as redes sociais antes de fazer essas 3 coisas" — Plano explicado CURTO (14 s), cartão único para salvar/repostar
 // (mesmo visual do "Sua energia tem horário": azul-marinho, cartões de vidro, boneco liso, legenda palavra por palavra).
 // Narração Fish "alex jovem" em leitura única (public/whatsapp_plano/narracao.wav); cenas 0,15 s antes de cada frase.
 // ==================================================================
@@ -13,7 +13,7 @@ const BG1 = "#0d1117", BG2 = "#161d29";
 const GOLD = "#e8b04b", GOLD2 = "#ffd27a", TEAL = "#4fb3bf", TEAL2 = "#2b6f78", RED = "#ef5a5a", WHITE = "#f4f1ea", MUTED = "#8a93a6";
 const GREEN = "#25D366";
 const BARLOW = "'Barlow Condensed', sans-serif";
-const HOOK = ["NÃO ABRA AS REDES SOCIAIS", "ANTES DE DECIDIR 3 COISAS."];
+const HOOK = ["NÃO ABRA AS REDES SOCIAIS", "ANTES DE FAZER ESSAS 3 COISAS."];
 
 type W = { w: string; s: number; e: number };
 const ST: number[] = TEMPOS.ST;
@@ -271,7 +271,7 @@ const SocialIcon: React.FC<{ dim?: number; glow?: number }> = ({ dim = 0, glow =
 );
 // ------------------------------------------------------------------ cena única: o cartão de consulta (feito para salvar/printar)
 // tempos (s) da narração take2
-const TT = { lista: 0.7, cat: [2.74, 5.72, 7.74], txt: [3.6, 6.3, 8.4], ex: [4.5, 6.9, 8.9], ck: [5.35, 7.4, 9.35], decidiu: 9.68, abre: 10.32, salva: 11.34 };
+const TT = { lista: 0.7, cat: [2.74, 5.58, 7.56], txt: [3.52, 6.14, 8.14], ex: [4.42, 6.74, 8.64], ck: [5.32, 7.24, 8.95], decidiu: 9.36, abre: 9.82, salva: 10.64 };
 const ROWS = [
   { cat: "1 · PRIORIDADE", t: "NÃO PODE FICAR PRA AMANHÃ", ex: "ex.: enviar o orçamento até 11h", icon: "alvo" as const },
   { cat: "2 · CORTE", t: "O QUE VOCÊ NÃO VAI FAZER HOJE", ex: "ex.: nada de série antes das 20h", icon: "peso" as const },
@@ -383,7 +383,7 @@ export const RedesCartao: React.FC = () => {
         <Defs />
         <g transform={`translate(540,830) scale(${z}) translate(-540,-830)`} opacity={1 - fade * 0.6}>{SCENES[s](lt)}</g>
       </svg>
-      <div style={{ position: "absolute", top: 232, left: 120, right: 120, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, fontSize: 64, lineHeight: 1.0, letterSpacing: 3 }}>
+      <div style={{ position: "absolute", top: 236, left: 120, right: 120, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, fontSize: 58, lineHeight: 1.05, letterSpacing: 2, whiteSpace: "nowrap" }}>
         <div style={{ color: WHITE }}>{HOOK[0]}</div>
         <div style={{ color: GOLD }}>{HOOK[1]}</div>
       </div>
