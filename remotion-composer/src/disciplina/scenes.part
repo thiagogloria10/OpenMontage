@@ -1,0 +1,257 @@
+
+// ------------------------------------------------------------------ peças novas (disciplina)
+const rk = (s: number, k: number) => ws(SC[s] + k) - ST[s];   // início da k-ésima palavra da cena s (tempo da cena)
+const Dumbbell: React.FC<{ x: number; y: number; s?: number; rot?: number; glow?: number }> = ({ x, y, s = 1, rot = 0, glow = 0 }) => (
+  <g transform={`translate(${x},${y}) rotate(${rot}) scale(${s})`}>
+    {glow > 0 && <ellipse rx={260} ry={120} fill={GOLD} opacity={0.3 * glow} filter="url(#glow)" />}
+    <rect x={-170} y={-14} width={340} height={28} rx={14} fill="#c9cfdb" />
+    {[-1, 1].map((sd) => (
+      <g key={sd}>
+        <rect x={sd > 0 ? 95 : -135} y={-80} width={40} height={160} rx={14} fill="url(#goldG)" />
+        <rect x={sd > 0 ? 140 : -170} y={-58} width={30} height={116} rx={12} fill="url(#goldG)" />
+        <rect x={sd > 0 ? 95 : -135} y={-80} width={40} height={30} rx={10} fill="#fff" opacity={0.18} />
+      </g>
+    ))}
+  </g>
+);
+const PauseBtn: React.FC<{ x: number; y: number; p: number; press?: number; glow?: number; t: number }> = ({ x, y, p, press = 0, glow = 0, t }) => {
+  if (p <= 0.001) return null;
+  const pulse = 1 + 0.03 * Math.sin(t * 5);
+  return (
+    <g transform={`translate(${x},${y}) scale(${lerp(0.4, 1, Math.min(1, p)) * pulse})`} opacity={clamp01(p * 1.5)}>
+      <circle r={190} fill={GOLD} opacity={0.18 + 0.3 * glow} filter="url(#glow)" />
+      <circle r={170} fill="#1c2436" stroke={GOLD} strokeWidth={10} filter="url(#soft)" />
+      <circle r={150} cy={press * 8} fill="url(#goldG)" />
+      <rect x={-52} y={-62 + press * 8} width={36} height={124} rx={12} fill={BG1} />
+      <rect x={16} y={-62 + press * 8} width={36} height={124} rx={12} fill={BG1} />
+    </g>
+  );
+};
+const Belt: React.FC<{ x: number; y: number; p: number; s?: number }> = ({ x, y, p, s = 1 }) => {
+  if (p <= 0.001) return null;
+  return (
+    <g transform={`translate(${x + (1 - Math.min(1, p)) * -700},${y}) scale(${s})`} opacity={clamp01(p * 1.5)}>
+      <rect x={-330} y={-26} width={660} height={52} rx={10} fill="#15181f" stroke="#ffffff" strokeOpacity={0.25} strokeWidth={3} />
+      <rect x={150} y={-26} width={110} height={52} fill={RED} />
+      {[170, 195, 220].map((bx) => <rect key={bx} x={bx} y={-26} width={8} height={52} fill="#fff" opacity={0.9} />)}
+      <path d="M-40,-46 L40,-46 L30,46 L-30,46 Z" fill="#20242d" stroke="#ffffff" strokeOpacity={0.3} strokeWidth={3} />
+      <path d="M-20,40 L-70,140 L-36,150 L0,46 Z M20,40 L66,140 L32,152 L0,46 Z" fill="#15181f" stroke="#ffffff" strokeOpacity={0.25} strokeWidth={3} />
+      <text x={0} y={112} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={0}>.</text>
+    </g>
+  );
+};
+const DAYS = ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"];
+const Week: React.FC<{ y: number; lt: number; t0: number; per: number; p: number }> = ({ y, lt, t0, per, p }) => {
+  if (p <= 0.001) return null;
+  return (
+    <g opacity={clamp01(p * 1.5)}>
+      {DAYS.map((d, i) => {
+        const k = spring(lt, t0 + i * per, 0.35);
+        const x = 180 + i * 120;
+        return (
+          <g key={d} transform={`translate(${x},${y})`}>
+            <rect x={-52} y={-80} width={104} height={160} rx={18} fill="#1c2436" stroke="#ffffff" strokeOpacity={0.18} strokeWidth={2} />
+            <text y={-42} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={32} fill={MUTED}>{d}</text>
+            {k > 0.01 && <g transform={`scale(${lerp(0.3, 1, Math.min(1, k))})`} opacity={clamp01(k * 2)}>
+              <Icon kind="peso" x={0} y={8} s={0.85} color={i > 4 ? RED : GOLD} />
+              <text y={58} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={24} fill={i > 4 ? RED : GOLD} letterSpacing={1}>TREINO</text>
+            </g>}
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+const Stamp: React.FC<{ x: number; y: number; txt: string; k: number; color?: string; size?: number; rot?: number }> = ({ x, y, txt, k, color = GOLD, size = 120, rot = -8 }) => {
+  if (k <= 0.001) return null;
+  const sc = lerp(2.2, 1, ease(Math.min(1, k / 0.6)));
+  const w = txt.length * size * 0.5 + size * 0.8;
+  return (
+    <g transform={`translate(${x},${y}) rotate(${rot}) scale(${sc})`} opacity={clamp01(k * 3)}>
+      <rect x={-w / 2} y={-size * 0.72} width={w} height={size * 1.44} rx={20} fill="none" stroke={color} strokeWidth={10} />
+      <text y={size * 0.36} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={size} fill={color} letterSpacing={6}>{txt}</text>
+    </g>
+  );
+};
+const DayCard: React.FC<{ x: number; y: number; title: string; p: number; s?: number; children?: React.ReactNode; hl?: number }> = ({ x, y, title, p, s = 1, children, hl = 0 }) => {
+  if (p <= 0.001) return null;
+  return (
+    <g transform={`translate(${x},${y}) scale(${s * lerp(0.6, 1, Math.min(1, p))})`} opacity={clamp01(p * 1.5)}>
+      {hl > 0 && <rect x={-250} y={-240} width={500} height={480} rx={40} fill={GOLD} opacity={0.3 * hl} filter="url(#glow)" />}
+      <rect x={-230} y={-220} width={460} height={440} rx={34} fill="#1c2436" stroke="#ffffff" strokeOpacity={0.2} strokeWidth={3} filter="url(#soft)" />
+      <path d="M-230,-120 V-186 a34,34 0 0 1 34,-34 H196 a34,34 0 0 1 34,34 V-120 Z" fill={hl > 0.5 ? GOLD : "#2b3550"} />
+      {[-120, 120].map((rx) => <rect key={rx} x={rx - 10} y={-244} width={20} height={50} rx={10} fill="#c9cfdb" />)}
+      <text y={-150} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={56} fill={hl > 0.5 ? BG1 : WHITE} letterSpacing={4}>{title}</text>
+      {children}
+    </g>
+  );
+};
+const Scale: React.FC<{ y: number; tilt: number; left: number; right: number; p: number; t: number; drop?: number }> = ({ y, tilt, left, right, p, t, drop = 1 }) => {
+  if (p <= 0.001) return null;
+  const a = (tilt * 14 * Math.PI) / 180; // positivo = esquerda desce
+  const arm = 260;
+  const L: V = [540 - arm * Math.cos(a), y + arm * Math.sin(a)];
+  const R: V = [540 + arm * Math.cos(a), y - arm * Math.sin(a)];
+  const pan = (c: V, label: string, n: number, gold: boolean, dropK: number) => (
+    <g>
+      <line x1={c[0]} y1={c[1]} x2={c[0] - 110} y2={c[1] + 170} stroke="#c9cfdb" strokeWidth={4} />
+      <line x1={c[0]} y1={c[1]} x2={c[0] + 110} y2={c[1] + 170} stroke="#c9cfdb" strokeWidth={4} />
+      <path d={`M${c[0] - 140},${c[1] + 170} h280 q-20,46 -140,46 q-120,0 -140,-46 z`} fill="#2b3550" stroke="#ffffff" strokeOpacity={0.25} strokeWidth={3} />
+      {Array.from({ length: n }).map((_, i) => {
+        const k = gold ? clamp01(dropK * 3 - i) : 1;
+        const fy = (1 - ease(k)) * -520;
+        return <g key={i} opacity={clamp01(k * 4)}><rect x={c[0] - 70 + (i % 2) * 10} y={c[1] + 120 - i * 52 + fy} width={140} height={48} rx={12} fill={gold ? "url(#goldG)" : "#7d8494"} stroke="#000" strokeOpacity={0.2} strokeWidth={2} /></g>;
+      })}
+      <text x={c[0]} y={c[1] + 280} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={48} fill={gold ? GOLD : WHITE} letterSpacing={2}>{label}</text>
+    </g>
+  );
+  return (
+    <g opacity={clamp01(p * 1.5)}>
+      <path d={`M520,${y} L560,${y} L590,${y + 330} L490,${y + 330} Z`} fill="#33405e" />
+      <rect x={430} y={y + 320} width={220} height={26} rx={12} fill="#2b3550" />
+      <line x1={L[0]} y1={L[1]} x2={R[0]} y2={R[1]} stroke="url(#goldG)" strokeWidth={16} strokeLinecap="round" />
+      <circle cx={540} cy={y} r={20} fill={GOLD2} />
+      {pan(L, "FAZER", left, false, 1)}
+      {pan(R, "NÃO FAZER", right, true, drop)}
+    </g>
+  );
+};
+const Strike: React.FC<{ x: number; y: number; w: number; k: number }> = ({ x, y, w, k }) => k <= 0 ? null : (
+  <line x1={x - w / 2} y1={y + 18} x2={x - w / 2 + w * clamp01(k)} y2={y - 18} stroke={RED} strokeWidth={12} strokeLinecap="round" />
+);
+const Pin: React.FC<{ x: number; y: number }> = ({ x, y }) => (
+  <g transform={`translate(${x},${y})`}><path d="M0,26 C-22,0 -26,-10 -26,-20 a26,26 0 0 1 52,0 c0,10 -4,20 -26,46 z" fill={GOLD} /><circle cy={-20} r={10} fill={BG1} /></g>
+);
+const Sofa: React.FC<{ x: number; y: number; s?: number }> = ({ x, y, s = 1 }) => (
+  <g transform={`translate(${x},${y}) scale(${s})`}>
+    <rect x={-150} y={-60} width={300} height={70} rx={26} fill="#3d5a7a" />
+    <rect x={-170} y={-10} width={340} height={70} rx={24} fill="#4a6b8f" />
+    <rect x={-190} y={-40} width={50} height={100} rx={20} fill="#3d5a7a" /><rect x={140} y={-40} width={50} height={100} rx={20} fill="#3d5a7a" />
+    <rect x={-150} y={60} width={16} height={26} rx={5} fill="#1b2235" /><rect x={134} y={60} width={16} height={26} rx={5} fill="#1b2235" />
+  </g>
+);
+
+// ------------------------------------------------------------------ cenas (lt = tempo dentro da cena, t = tempo global)
+const CY = 860;
+const SCENES: ((lt: number, t: number) => React.ReactNode)[] = [
+  // 0 — "Existe a disciplina do fazer." — halter subindo e descendo
+  (lt) => {
+    const up = Math.abs(Math.sin(lt * 4.2));
+    return <g><Dumbbell x={540} y={CY + 150 - up * 300} s={1.25} glow={0.6 + up * 0.4} />
+      <Pill x={540} y={CY + 290} txt="FAZER" color={GOLD} size={56} p={spring(lt, rk(0, 4) - 0.1, 0.4)} bg={GOLD} /></g>;
+  },
+  // 1 — "Existe uma disciplina mais difícil, a de não fazer." — o halter cai e aparece o botão de pausa
+  (lt, t) => {
+    const fall = er(lt, 0, 0.35);
+    const btn = spring(lt, rk(1, 4) - 0.2, 0.5);
+    return <g>
+      <g opacity={1 - er(lt, rk(1, 4) - 0.3, rk(1, 4))}><Dumbbell x={540} y={lerp(CY - 150, CY + 230, fall * fall)} s={1.25} rot={fall * 6} /></g>
+      <PauseBtn x={540} y={CY - 20} p={btn} t={t} />
+      <Pill x={540} y={CY + 250} txt="NÃO FAZER" color={GOLD} size={56} p={spring(lt, rk(1, 7) - 0.1, 0.4)} bg={GOLD} /></g>;
+  },
+  // 2 — "O meu parceiro de treino no jiu-jitsu me deu um toque, porque eu estava meio que no overtraining."
+  (lt) => {
+    const lvl = lerp(1, 0.08, er(lt, rk(2, 2), rk(2, 18) + 0.3));
+    const ot = spring(lt, rk(2, 18) - 0.1, 0.4);
+    return <g>
+      <Belt x={540} y={540} p={spring(lt, rk(2, 6) - 0.35, 0.5)} s={0.95} />
+      <Week y={CY + 20} lt={lt} t0={0.15} per={0.32} p={spring(lt, 0, 0.4)} />
+      <g transform={`translate(${430},${CY + 250}) scale(2)`}><Battery x={0} y={0} lvl={lvl} t={lt} p={spring(lt, 0.4, 0.4)} /></g>
+      {ot > 0.01 && <g transform={`translate(700,${CY + 250}) rotate(${Math.sin(lt * 40) * 3 * clamp01(1 - (lt - rk(2, 18)) / 0.6)})`}><Pill x={0} y={0} txt="OVERTRAINING" color={RED} size={44} p={ot} bg={RED} /></g>}
+    </g>;
+  },
+  // 3 — "Cara, eu preciso que você tenha a disciplina de não fazer nada amanhã."
+  (lt) => {
+    const nada = clamp01((lt - (rk(3, 11) - 0.05)) / 0.5);
+    return <g>
+      <Msg x={540} y={560} txt="O TOQUE DO PARCEIRO" p={spring(lt, 0.05, 0.4)} color={GOLD2} s={1.2} />
+      <DayCard x={540} y={CY + 110} title="AMANHÃ" p={spring(lt, 0.2, 0.45)} s={1.0} hl={er(lt, rk(3, 11), rk(3, 12))}>
+        {nada <= 0 && [0, 1, 2].map((i) => <rect key={i} x={-170} y={-70 + i * 70} width={340} height={40} rx={14} fill="#ffffff" opacity={0.06} />)}
+        <Stamp x={0} y={40} txt="NADA" k={nada} size={110} />
+      </DayCard>
+    </g>;
+  },
+  // 4 — "A disciplina de fazer eu sei que você tem. Eu preciso que você desenvolva a disciplina de não fazer." — balança
+  (lt, t) => {
+    const dK = er(lt, rk(4, 13) - 0.1, rk(4, 13) + 1.0);
+    const tilt = lerp(lerp(0, 1, er(lt, 0.2, 0.9)), 0, er(lt, rk(4, 13) + 0.3, rk(4, 18) + 0.3));
+    const okFazer = spring(lt, rk(4, 5) - 0.1, 0.4);
+    return <g>
+      <Scale y={CY - 230} tilt={tilt + Math.sin(t * 3) * 0.02} left={3} right={dK > 0 ? 3 : 0} p={spring(lt, 0, 0.45)} t={t} drop={dK} />
+      {okFazer > 0.01 && dK <= 0 && <g opacity={clamp01(okFazer * 1.5)}><Check x={240} y={CY - 340} k={clamp01(okFazer)} size={80} /></g>}
+    </g>;
+  },
+  // 5 — "Às vezes eu faço muita coisa que eu não tenho o que fazer. E não precisava ser agora. Não precisava ser ali."
+  (lt) => {
+    const labels = ["REUNIÃO", "E-MAIL", "ARRUMAR", "LIGAÇÃO", "PLANILHA", "RECADO"];
+    const ag = spring(lt, rk(5, 17) - 0.15, 0.4), al = spring(lt, rk(5, 21) - 0.15, 0.4);
+    return <g>
+      {labels.map((lb, i) => {
+        const p = spring(lt, rk(5, 3) + i * 0.3, 0.45);
+        return <TaskCard key={lb} x={i % 2 ? 735 : 345} y={590 + Math.floor(i / 2) * 150} label={lb} p={p} heavy={false} s={1.08} wobble={Math.sin(lt * 2 + i) * 1.5} color={MUTED} />;
+      })}
+      {ag > 0.01 && <g transform={`translate(330,1120) scale(${lerp(0.7, 1, Math.min(1, ag))})`} opacity={clamp01(ag * 1.5)}>
+        <rect x={-150} y={-50} width={300} height={100} rx={50} fill="#ffffff" fillOpacity={0.08} stroke="#ffffff" strokeOpacity={0.2} strokeWidth={3} />
+        <circle cx={-92} cy={0} r={26} fill="none" stroke={WHITE} strokeWidth={5} /><path d="M-92,-14 V0 L-82,8" stroke={WHITE} strokeWidth={5} fill="none" strokeLinecap="round" />
+        <text x={24} y={20} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={58} fill={WHITE} letterSpacing={2}>AGORA?</text>
+        <Strike x={0} y={0} w={300} k={(lt - rk(5, 17) - 0.2) / 0.3} />
+      </g>}
+      {al > 0.01 && <g transform={`translate(750,1120) scale(${lerp(0.7, 1, Math.min(1, al))})`} opacity={clamp01(al * 1.5)}>
+        <rect x={-130} y={-50} width={260} height={100} rx={50} fill="#ffffff" fillOpacity={0.08} stroke="#ffffff" strokeOpacity={0.2} strokeWidth={3} />
+        <Pin x={-70} y={0} /><text x={30} y={20} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={58} fill={WHITE} letterSpacing={2}>ALI?</text>
+        <Strike x={0} y={0} w={280} k={(lt - rk(5, 21) - 0.2) / 0.3} />
+      </g>}
+    </g>;
+  },
+  // 6 — "Era um dia que eu tinha para descansar." — o domingo de descanso vai sendo invadido por tarefas
+  (lt) => {
+    const inv = [0.55, 0.85, 1.15].map((d) => spring(lt, rk(6, 3) + d - 0.5, 0.4));
+    return <g>
+      <DayCard x={540} y={CY + 60} title="DOMINGO" p={spring(lt, 0.05, 0.45)} s={1.1}>
+        <Sofa x={0} y={30} s={0.85} />
+        <text y={170} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={50} fill={GOLD} letterSpacing={4}>DESCANSO</text>
+      </DayCard>
+      {["E-MAIL", "REUNIÃO", "LIGAÇÃO"].map((lb, i) => <TaskCard key={lb} x={[380, 700, 540][i]} y={[930, 1000, 1080][i]} label={lb} p={inv[i]} heavy={false} wobble={[-6, 5, -3][i]} color={RED} s={0.95} />)}
+    </g>;
+  },
+  // 7 — "Fazer menos é respeitar a minha ociosidade." — bateria enchendo de dourado
+  (lt, t) => {
+    const fill = lerp(0.12, 1, er(lt, rk(7, 2), rk(7, 8) + 0.6));
+    const glow = er(lt, rk(7, 8) - 0.1, rk(7, 8) + 0.4);
+    return <g>
+      <Pill x={540} y={560} txt="FAZER MENOS" color={GOLD} size={56} p={spring(lt, rk(7, 1) - 0.1, 0.4)} bg={GOLD} />
+      {glow > 0 && <circle cx={540} cy={CY + 60} r={260} fill={GOLD} opacity={0.25 * glow} filter="url(#glow)" />}
+      <g transform={`translate(540,${CY + 60}) scale(3.4)`}>
+        <rect x={-50} y={-24} width={92} height={48} rx={12} fill="none" stroke={WHITE} strokeOpacity={0.85} strokeWidth={5} />
+        <rect x={44} y={-10} width={10} height={20} rx={4} fill={WHITE} opacity={0.8} />
+        <rect x={-42} y={-16} width={Math.max(6, 76 * fill)} height={32} rx={7} fill={fill < 0.3 ? RED : "url(#goldG)"} />
+        {fill > 0.3 && fill < 0.99 && <path d="M2,-14 L-10,2 L0,2 L-4,14 L10,-4 L0,-4 Z" fill={BG1} opacity={0.8} />}
+      </g>
+      <Pill x={540} y={CY + 290} txt={`${Math.round(fill * 100)}%`} color={fill < 0.3 ? RED : GOLD} size={50} p={spring(lt, 0.2, 0.4)} bg={GOLD} />
+    </g>;
+  },
+  // 8 — "É parar de preencher lacuna que não precisa ser preenchida." — agenda com espaços livres que ficam livres
+  (lt, t) => {
+    const stop = er(lt, rk(8, 1) - 0.1, rk(8, 1) + 0.5);
+    const livre = spring(lt, rk(8, 6) - 0.1, 0.5);
+    const GAPS = [1, 6, 8];
+    return <g>
+      <Glass x={150} y={520} w={780} h={640} p={spring(lt, 0, 0.45)}>
+        <text x={540} y={590} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={46} fill={WHITE} letterSpacing={4}>AGENDA</text>
+        {Array.from({ length: 9 }).map((_, i) => {
+          const x = 200 + (i % 3) * 240, y = 630 + Math.floor(i / 3) * 170;
+          const gap = GAPS.includes(i);
+          if (!gap) return <rect key={i} x={x} y={y} width={200} height={140} rx={20} fill="#2b3550" stroke="#ffffff" strokeOpacity={0.12} strokeWidth={2} />;
+          // bloco tentando cair na lacuna; para e sai quando "parar"
+          const drop = (lt * 1.6 + i * 0.3) % 1;
+          const by = y - 220 + ease(Math.min(1, drop * 1.4)) * 180 * (1 - stop) - stop * 260;
+          return <g key={i}>
+            <rect x={x} y={y} width={200} height={140} rx={20} fill={GOLD} fillOpacity={0.1 + 0.15 * livre} stroke={GOLD} strokeWidth={4} strokeDasharray="14 10" />
+            {livre > 0.01 && <text x={x + 100} y={y + 86} textAnchor="middle" fontFamily={BARLOW} fontWeight={700} fontSize={46 * lerp(0.6, 1, Math.min(1, livre))} fill={GOLD2} opacity={clamp01(livre * 1.5)} letterSpacing={3}>LIVRE</text>}
+            <g opacity={(1 - stop) * clamp01((by - (y - 230)) / 40)}><rect x={x + 10} y={by} width={180} height={120} rx={18} fill="#7d8494" /></g>
+          </g>;
+        })}
+      </Glass>
+    </g>;
+  },
+];
