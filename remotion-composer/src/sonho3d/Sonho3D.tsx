@@ -92,15 +92,22 @@ const boltGeo = (seed: number, h: number) => {
   return new THREE.TubeGeometry(path as any, 60, 0.035, 5, false);
 };
 // assinatura cursiva (desenhada aos poucos com setDrawRange)
-const SIG_SEG = 260, SIG_RAD = 6;
+// assinatura do Thiago (traçada da foto que ele mandou em 08/12): ondinhas da esquerda p/ direita, sobe pelo lado direito,
+// volta pelo oval grande até embaixo, sobe na diagonal até a ponta e desce um pouco. Coordenadas em px da foto (y para baixo).
+const SIG_SEG = 900, SIG_RAD = 8;
+const SIG_PX = [[328, 1322], [348, 1272], [356, 1310], [371, 1284], [386, 1310], [402, 1276], [418, 1310], [440, 1330], [458, 1300], [470, 1276], [486, 1302], [500, 1270], [512, 1308], [528, 1296], [543, 1306], [556, 1282], [574, 1306], [596, 1290], [618, 1324], [636, 1296], [646, 1280], [660, 1316], [672, 1330], [690, 1306], [705, 1262], [712, 1200], [716, 1100], [706, 1005], [682, 952], [640, 930], [590, 930], [540, 950], [472, 1018], [412, 1108], [372, 1198], [346, 1268], [326, 1350], [316, 1450], [318, 1548], [330, 1600], [346, 1622], [376, 1618], [406, 1598], [432, 1558], [470, 1472], [510, 1382], [552, 1290], [600, 1182], [640, 1092], [668, 1032], [686, 1008], [672, 1026], [632, 1080], [584, 1158], [546, 1232]];
 const sigGeo = () => {
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= 60; i++) {
-    const u = i / 60, x = lerp(-0.85, 0.85, u);
-    const y = Math.sin(u * Math.PI * 5.2) * 0.16 * (1 - u * 0.4) + Math.sin(u * Math.PI * 13) * 0.05 + (u < 0.12 ? (0.12 - u) * 1.6 : 0);
-    pts.push(V3(x + Math.sin(u * Math.PI * 10) * 0.05, y, 0));
+  const K = 0.86 / 692, cx = 516, cy = 1276;   // altura 0,86 na placa
+  const curve = new THREE.CatmullRomCurve3(SIG_PX.map(([x, y]) => V3((x - cx) * K, -(y - cy) * K, 0)), false, "centripetal");
+  const g = new THREE.TubeGeometry(curve, SIG_SEG, 0.015, SIG_RAD, false);
+  const pos = g.attributes.position as THREE.BufferAttribute, c = V3(0, 0, 0), v = V3(0, 0, 0);
+  for (let i = 0; i <= SIG_SEG; i++) {   // caneta: afina só no começo e na ponta final
+    const u = i / SIG_SEG; curve.getPointAt(u, c);
+    const r = 0.45 + 0.55 * Math.min(1, u / 0.02) * Math.min(1, (1 - u) / 0.06);
+    for (let j = 0; j <= SIG_RAD; j++) { const k = i * (SIG_RAD + 1) + j; v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c); pos.setXYZ(k, v.x, v.y, v.z); }
   }
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), SIG_SEG, 0.022, SIG_RAD, false);
+  pos.needsUpdate = true; g.computeVertexNormals();
+  return g;
 };
 
 const Castle: React.FC<{ M: any; pos: number[]; rot?: number; s: number }> = ({ M, pos, rot = 0, s }) => s <= 0.001 ? null : (
@@ -488,11 +495,11 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
     content = (
       <group>
         <group position={[0, 0.45, 0.6]} rotation-x={-0.35}>
-          <mesh material={M.stone} castShadow receiveShadow><boxGeometry args={[2.1, 0.9, 0.14]} /></mesh>
-          <mesh material={M.gold} position={[0, 0, -0.01]}><boxGeometry args={[2.18, 0.98, 0.1]} /></mesh>
+          <mesh material={M.stone} castShadow receiveShadow><boxGeometry args={[2.1, 1.08, 0.14]} /></mesh>
+          <mesh material={M.gold} position={[0, 0, -0.01]}><boxGeometry args={[2.18, 1.16, 0.1]} /></mesh>
           <group position={[0, 0, 0.075]}>
             <mesh geometry={G.sig} material={M.sig} />
-            <sprite material={S.flame} position={[tip.x, tip.y, 0.05]} scale={[0.35, 0.35, 1]} />
+            <sprite material={S.flame} position={[tip.x, tip.y, 0.05]} scale={[0.28, 0.28, 1]} />
           </group>
         </group>
         <Castle M={M} pos={[0, -2.6 * (1 - rise), -1.8]} s={2.0} />
