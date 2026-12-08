@@ -15,7 +15,7 @@ import TEMPOS from "./tempos.json";
 // 0 o "23" cai · 1 boneco no sofá, balão "EM 2027 EU COMEÇO" racha no "Para." · 2 as 23 placas acendem · 3 barra subindo, ✓ nas placas
 // 4 livro de ouro abre e vira as páginas · 5 caixa ADIADO empurrada sem sair do lugar · 6 o 2027 voa até a primeira placa: HOJE
 // 7 as placas viram escada e o boneco sobe ficando dourado · 8 folhas de calendário voando · 9 abre a caixa ADIADO: luz + HOJE
-// 10 assinatura do Thiago em ouro na placa de pedra. Render: --gl=swangle
+// 10 o boneco dourado anda pelas placas acesas até o 2027. Render: --gl=swangle
 // ==================================================================
 const D = "ano2027";
 const BG = "#0a0e16";
@@ -92,24 +92,6 @@ const boltGeo = (seed: number, h: number) => {
   for (let i = 0; i < pts.length - 1; i++) path.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
   return new THREE.TubeGeometry(path as any, 60, 0.035, 5, false);
 };
-// assinatura cursiva (desenhada aos poucos com setDrawRange)
-// assinatura do Thiago (traçada da foto que ele mandou em 08/12): ondinhas da esquerda p/ direita, sobe pelo lado direito,
-// volta pelo oval grande até embaixo, sobe na diagonal até a ponta e desce um pouco. Coordenadas em px da foto (y para baixo).
-const SIG_SEG = 900, SIG_RAD = 8;
-const SIG_PX = [[328, 1322], [348, 1272], [356, 1310], [371, 1284], [386, 1310], [402, 1276], [418, 1310], [440, 1330], [458, 1300], [470, 1276], [486, 1302], [500, 1270], [512, 1308], [528, 1296], [543, 1306], [556, 1282], [574, 1306], [596, 1290], [618, 1324], [636, 1296], [646, 1280], [660, 1316], [672, 1330], [690, 1306], [705, 1262], [712, 1200], [716, 1100], [706, 1005], [682, 952], [640, 930], [590, 930], [540, 950], [472, 1018], [412, 1108], [372, 1198], [346, 1268], [326, 1350], [316, 1450], [318, 1548], [330, 1600], [346, 1622], [376, 1618], [406, 1598], [432, 1558], [470, 1472], [510, 1382], [552, 1290], [600, 1182], [640, 1092], [668, 1032], [686, 1008], [672, 1026], [632, 1080], [584, 1158], [546, 1232]];
-const sigGeo = () => {
-  const K = 0.86 / 692, cx = 516, cy = 1276;   // altura 0,86 na placa
-  const curve = new THREE.CatmullRomCurve3(SIG_PX.map(([x, y]) => V3((x - cx) * K, -(y - cy) * K, 0)), false, "centripetal");
-  const g = new THREE.TubeGeometry(curve, SIG_SEG, 0.015, SIG_RAD, false);
-  const pos = g.attributes.position as THREE.BufferAttribute, c = V3(0, 0, 0), v = V3(0, 0, 0);
-  for (let i = 0; i <= SIG_SEG; i++) {   // caneta: afina só no começo e na ponta final
-    const u = i / SIG_SEG; curve.getPointAt(u, c);
-    const r = 0.45 + 0.55 * Math.min(1, u / 0.02) * Math.min(1, (1 - u) / 0.06);
-    for (let j = 0; j <= SIG_RAD; j++) { const k = i * (SIG_RAD + 1) + j; v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c); pos.setXYZ(k, v.x, v.y, v.z); }
-  }
-  pos.needsUpdate = true; g.computeVertexNormals();
-  return g;
-};
 
 // ------------------------------------------------------------------ mundo 3D
 // Um mundo só: caminho de 23 placas (os dias) indo para o fundo até o "2027" que brilha lá longe.
@@ -141,9 +123,6 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
       dust: new THREE.MeshStandardMaterial({ color: "#b8bcc6", transparent: true, opacity: 0.4, roughness: 1, depthWrite: false }),
       check: new THREE.MeshStandardMaterial({ color: "#fff1c4", emissive: "#ffcf6a", emissiveIntensity: 2.0 }),
       floor: new THREE.MeshStandardMaterial({ color: "#121a2a", roughness: 0.6, metalness: 0.2, envMapIntensity: 0.25 }),
-      stone: phys({ color: "#15181f", roughness: 0.75, metalness: 0.05, envMapIntensity: 0.4 }),
-      frame: phys({ color: "#c8923a", metalness: 1, roughness: 0.38, envMapIntensity: 0.7 }),
-      sig: new THREE.MeshStandardMaterial({ color: GOLD2, emissive: "#ffb43a", emissiveIntensity: 1.8, metalness: 0.6, roughness: 0.3 }),
       beam: new THREE.MeshBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
     };
     // placas: cada uma com o próprio material (acendem uma a uma)
@@ -151,7 +130,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
     const G = {
       tile: new THREE.BoxGeometry(0.9, 1, 0.62), capsule: new THREE.CapsuleGeometry(0.16, 0.4, 6, 16), head: new THREE.SphereGeometry(0.17, 32, 16),
       sphere: new THREE.SphereGeometry(1, 24, 12), shard: new THREE.BoxGeometry(0.28, 0.2, 0.1), sheet: new THREE.PlaneGeometry(0.42, 0.5),
-      pageG: new THREE.PlaneGeometry(0.42, 0.6), sig: sigGeo(),
+      pageG: new THREE.PlaneGeometry(0.42, 0.6),
     };
     G.pageG.translate(0.21, 0, 0);   // página com a dobra na lombada (x=0)
     const T = {
@@ -181,9 +160,10 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   const goldK = s === 7 ? clamp01(climb / 11) : s >= 9 ? 1 : 0;
   M.goldGuy.color.set("#8a92a4").lerp(new THREE.Color("#f2bb56"), goldK); M.goldGuy.metalness = lerp(0.1, 1, goldK); M.goldGuy.roughness = lerp(0.55, 0.22, goldK);
   // o 2027: lá longe → voa até a primeira placa (cena 6) → no topo da escada (7-8)
-  const fly = s === 6 ? er(t, ws(41) - 0.1, ws(45) + 0.2) : 0;
+  const fly = s === 6 ? er(t, ws(42) - 0.1, ws(46) + 0.2) : 0;
   let y27 = V3(0, 1.9, -25.5), s27 = 1;
   if (s === 6) { y27 = lv([0, 1.9, -25.5], [0, 0.36, 0], fly); y27.y += Math.sin(fly * Math.PI) * 1.4; s27 = lerp(1, 0.32, fly); }
+  if (s === 10) { y27 = V3(0, 0.55, -17); s27 = 0.8; }
   if (s === 7 || s === 8) { y27 = V3(0, stepH(NT - 1) * 0.5 + 2.2, TZ(14)); s27 = 0.7; }
 
   // -------------------------------------------------------------- câmera
@@ -194,15 +174,15 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   if (s === 3) { cp = lv([1.7, 1.5, 3.4], [-1.3, 1.6, 3.1], k); cl = V3(0, 0.75, -1.4); }
   if (s === 4) { cp = lv([0.2, 1.8, 2.6], [-0.2, 1.6, 2.2], k); cl = V3(0, 1.05, -1); }
   if (s === 5) { cp = lv([2.0, 1.3, 3.2], [1.5, 1.1, 2.7], k); cl = V3(-0.1, 0.5, -1); }
-  if (s === 6) { cp = lv([-1.6, 1.6, 3.6], [0.9, 0.9, 2.4], k); cl = lv([0, 1.2, -4], [0, 0.45, 0], er(t, ws(41), ws(45) + 0.3)); }
+  if (s === 6) { cp = lv([-1.6, 1.6, 3.6], [0.9, 0.9, 2.4], k); cl = lv([0, 1.2, -4], [0, 0.45, 0], er(t, ws(42), ws(46) + 0.3)); }
   if (s === 7) { cp = V3(6.2, figY + 2.0, figZ + 2.4); cl = V3(0, figY + 0.6, figZ - 0.35); }
   if (s === 8) { cp = lv([8.4, 4.4, -5.6], [7.8, 4.8, -6.6], k); cl = V3(0, 3.4, -12.5); }
   if (s === 9) { cp = lv([1.6, 1.6, 3.6], [0.8, 1.6, 3.2], k); cl = V3(0, 0.95, 0); }
-  if (s === 10) { cp = lv([0.4, 2.3, 8.4], [0.5, 2.4, 9.0], k); cl = V3(0, 0.55, 0); }
+  if (s === 10) { const gz = -0.2 - lt * 1.1; cp = V3(0.25, lerp(2.0, 2.4, k), gz + lerp(6.6, 7.6, k)); cl = V3(0, 0.7, gz - 1.1); }
   cp = cl.clone().add(cp.clone().sub(cl).multiplyScalar([1.25, 1.6, 1.0, 1.25, 1.3, 1.45, 1.25, 1.0, 1.0, 1.5, 1.0][s]));
   let shake = 0;
   const hit = (h: number, a = 0.05) => { const d = t - h; if (d > 0 && d < 0.3) shake += (1 - d / 0.3) * a; };
-  if (s === 0) hit(0.55); if (s === 1) hit(ws(14)); if (s === 6) hit(ws(45) + 0.2); if (s === 9) hit(ws(87), 0.06);
+  if (s === 0) hit(0.55); if (s === 1) hit(ws(15)); if (s === 6) hit(ws(46) + 0.2); if (s === 9) hit(ws(89), 0.06);
   cp.x += Math.sin(t * 71) * shake; cp.y += Math.cos(t * 63) * shake;
   const persp = camera as THREE.PerspectiveCamera;
   persp.fov = 34; persp.near = 0.05; persp.far = 120;
@@ -211,7 +191,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   persp.updateProjectionMatrix();
 
   // -------------------------------------------------------------- luzes
-  const keyI = s === 10 ? 1.3 : s === 1 || s === 5 ? 1.8 : 2.4;
+  const keyI = s === 1 || s === 5 ? 1.8 : 2.4;
   const lights = (
     <>
       <hemisphereLight args={["#a9bcff", "#140f0c", 0.4]} />
@@ -223,12 +203,12 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   const floor = <mesh rotation-x={-Math.PI / 2} receiveShadow material={M.floor}><planeGeometry args={[120, 120]} /></mesh>;
 
   // -------------------------------------------------------------- peças
-  const showPath = s <= 8 && s !== 4 && s !== 5;
+  const showPath = (s <= 8 && s !== 4 && s !== 5) || s === 10;
   tileM.forEach((m, i) => {
     const l = lit(i);
     m.color.set("#3a404c").lerp(new THREE.Color("#f2bb56"), l); m.metalness = lerp(0.4, 1, l); m.roughness = lerp(0.45, 0.22, l);
     const wave = s === 3 ? Math.max(0, 1 - Math.abs(((t - ST[3]) * 6) % 12 - i) / 1.5) : 0;
-    const hoje = i === 0 && s >= 6 ? er(t, ws(48) - 0.1, ws(48) + 0.3) : 0;
+    const hoje = i === 0 && s >= 6 ? er(t, ws(49) - 0.1, ws(49) + 0.3) : 0;
     m.emissiveIntensity = l * 0.12 + wave * 0.6 + hoje * 0.45;
   });
   const path = showPath && NT > 0 && (
@@ -236,7 +216,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
       {tileM.map((m, i) => { const h = stepH(i); return <mesh key={i} geometry={G.tile} material={m} position={[0, h / 2, TZ(i)]} scale={[1, h, 1]} castShadow receiveShadow />; })}
     </group>
   );
-  const far27 = (s <= 8) && (
+  const far27 = (s <= 8 || s === 10) && (
     <group position={y27 as any} scale={s27}>
       <mesh geometry={T.y2027.g} material={s === 6 && fly > 0.5 ? M.gold : M.far} castShadow />
       <sprite material={S.far} position={[0, 0, -0.5]} scale={[4.5, 3, 1]} />
@@ -274,7 +254,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   if (s === 1) {
     // boneco cinza no sofá olhando o 2027 longe; balão "EM 2027 EU COMEÇO" racha no "Para."
     const bp = spring(t, ws(10) - 0.15, 0.45);
-    const br = t - ws(14);
+    const br = t - ws(15);
     const balao = br < 0 ? (
       <group position={[-0.9, 1.78, 1.1]} rotation-y={0.25} scale={bp}>
         <mesh material={M.white} castShadow><boxGeometry args={[T.balao.w + 0.24, 0.34, 0.1]} /></mesh>
@@ -337,7 +317,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
         <sprite material={S.gold} position={[0, 0.2, 0]} scale={[1.6, 1.6, 1]} />
       </group>
     );
-    S.gold.opacity = 0.25 + pulse(t, ws(28) + 0.3, 0.4) * 0.6;
+    S.gold.opacity = 0.25 + pulse(t, ws(29) + 0.3, 0.4) * 0.6;
   }
 
   if (s === 5) {
@@ -365,8 +345,8 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
 
   if (s === 6) {
     // o 2027 voa e pousa na primeira placa, que vira HOJE
-    const hj = spring(t, ws(48) - 0.1, 0.45);
-    S.hoje.opacity = 0.8 * er(t, ws(48) - 0.1, ws(48) + 0.3);
+    const hj = spring(t, ws(49) - 0.1, 0.45);
+    S.hoje.opacity = 0.8 * er(t, ws(49) - 0.1, ws(49) + 0.3);
     content = (
       <group>
         {hj > 0.01 && <mesh geometry={T.hojeP.g} material={M.gold} position={[0, 0.07, 0.33]} scale={hj} />}
@@ -400,11 +380,11 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
 
   if (s === 9) {
     // o boneco dourado abre a caixa ADIADO: sai luz e ela vira ouro; no "Hoje!" aparece HOJE grande
-    const lid = er(t, ws(86) - 0.1, ws(86) + 0.35);
-    const gk = er(t, ws(86), ws(87) + 0.3);
+    const lid = er(t, ws(88) - 0.1, ws(88) + 0.35);
+    const gk = er(t, ws(88), ws(89) + 0.3);
     M.box.color.set("#6d7484").lerp(new THREE.Color("#f2bb56"), gk); M.box.metalness = lerp(0.2, 1, gk); M.box.roughness = lerp(0.6, 0.22, gk);
-    const hj = spring(t, ws(87) - 0.05, 0.6);
-    const reach = er(t, ws(77), ws(77) + 0.4);
+    const hj = spring(t, ws(89) - 0.05, 0.6);
+    const reach = er(t, ws(78), ws(78) + 0.4);
     S.gold.opacity = lid * 0.3; S.hoje.opacity = hj * 0.45;
     content = (
       <group>
@@ -428,24 +408,9 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   }
 
   if (s === 10) {
-    // final: a assinatura do Thiago escrita em ouro na placa de pedra
-    const w = er(t, ST[10] + 0.2, ST[10] + 2.4);
-    G.sig.setDrawRange(0, Math.floor(w * SIG_SEG) * SIG_RAD * 6);
-    const tip = (G.sig.parameters as any).path.getPointAt(Math.max(0.001, Math.min(1, w)));
-    S.flame.opacity = w > 0.001 && w < 0.999 ? 0.95 : 0; S.gold.opacity = 0.4 + pulse(t, ST[10] + 2.5, 0.5) * 0.4;
-    content = (
-      <group>
-        <group position={[0, 0.5, 0.6]} rotation-x={-0.35}>
-          <mesh material={M.stone} castShadow receiveShadow><boxGeometry args={[2.1, 1.08, 0.14]} /></mesh>
-          <mesh material={M.frame} position={[0, 0, -0.01]}><boxGeometry args={[2.18, 1.16, 0.1]} /></mesh>
-          <group position={[0, 0, 0.075]}>
-            <mesh geometry={G.sig} material={M.sig} />
-            <sprite material={S.flame} position={[tip.x, tip.y, 0.05]} scale={[0.28, 0.28, 1]} />
-          </group>
-        </group>
-        <sprite material={S.gold} position={[0, 1.0, -1.2]} scale={[4, 3, 1]} />
-      </group>
-    );
+    // final: o boneco dourado anda pelas 23 placas acesas até o 2027 que brilha no fim do caminho
+    const walk = lt * 1.1, step = Math.abs(Math.sin(lt * Math.PI * 2.2)) * 0.06;
+    content = <group>{guy([0, 0.06 + step, -0.2 - walk], M.goldGuy, 0.06, false, "g10")}</group>;
   }
 
   return (
