@@ -152,24 +152,30 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
       bolt: new THREE.MeshBasicMaterial({ color: "#cfe3ff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
       beam: new THREE.MeshBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       path: new THREE.MeshStandardMaterial({ color: GOLD, emissive: "#ffb43a", emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.3 }),
+      wood: phys({ color: "#2a2f3c", metalness: 0.2, roughness: 0.45, clearcoat: 0.6 }),
+      tcloth: new THREE.MeshStandardMaterial({ color: "#3a4152", roughness: 0.9 }),
+      plate7: phys({ color: "#b9bec8", metalness: 0.2, roughness: 0.3, clearcoat: 1 }),
+      cloche7: phys({ color: "#8d939e", metalness: 0.9, roughness: 0.35 }),
+      dark7: phys({ color: "#1d2230", metalness: 0.2, roughness: 0.4, clearcoat: 1 }),
+      beam7: new THREE.MeshBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       folder: phys({ color: "#14161c", roughness: 0.4, clearcoat: 1 }),
     };
     const G = {
       star: starGeo(), ingot: ingotGeo(),
       capsule: new THREE.CapsuleGeometry(0.16, 0.4, 6, 16), head: new THREE.SphereGeometry(0.17, 32, 16),
       sphere: new THREE.SphereGeometry(1, 32, 16), dome: new THREE.SphereGeometry(0.3, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-      cube: new THREE.BoxGeometry(0.3, 0.3, 0.3), heartL: heartShape(-1), heartR: heartShape(1), coin: new THREE.CylinderGeometry(0.075, 0.075, 0.022, 28), plate: new THREE.CylinderGeometry(0.33, 0.28, 0.03, 48),
+      cube: new THREE.BoxGeometry(0.3, 0.3, 0.3), heartL: heartShape(-1), dome7: new THREE.SphereGeometry(0.15, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), heartR: heartShape(1), coin: new THREE.CylinderGeometry(0.075, 0.075, 0.022, 28), plate: new THREE.CylinderGeometry(0.33, 0.28, 0.03, 48),
       bolts: [boltGeo(3, 3.2), boltGeo(9, 3.2)], tile: new THREE.BoxGeometry(0.5, 0.04, 0.42),
     };
     const T = {
       porque: textGeo(font, "POR QUÊ?", 0.42, 0.12),
       aceitacao: textGeo(font, "ACEITAÇÃO", 0.3, 0.08), carencia: textGeo(font, "CARÊNCIA", 0.3, 0.08), conforto: textGeo(font, "CONFORTO", 0.3, 0.08),
-      coisas: textGeo(font, "COISAS PEQUENAS", 0.26, 0.08), conta: textGeo(font, "A CONTA", 0.2, 0.05),
+      coisas: textGeo(font, "COISAS PEQUENAS", 0.26, 0.08), conta: textGeo(font, "A CONTA", 0.2, 0.05), conta7: textGeo(font, "A CONTA", 0.1, 0.025),
       orgulho: textGeo(font, "ORGULHO", 0.24, 0.08), sonho: textGeo(font, "SONHO", 0.2, 0.05),
     };
     const glow = glowTex();
     const sprite = (color: string) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    const S = { gold: sprite("#ffb54a"), flame: sprite("#ff9a3a"), white: sprite("#cfe3ff") };
+    const S = { star7: sprite("#ffb54a"), spot7: sprite("#ffd68a"), gold: sprite("#ffb54a"), flame: sprite("#ff9a3a"), white: sprite("#cfe3ff") };
     const confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 0.05), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.3, metalness: 0.8, transparent: true }), 160);
     const PAL = ["#ffd27a", "#e8b04b", "#fff1c4", "#c8902f"].map((c) => new THREE.Color(c));
     for (let i = 0; i < 160; i++) confetti.setColorAt(i, PAL[i % PAL.length]);
@@ -192,15 +198,14 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   if (s === 1) { cp = lv([1.4, 1.5, 7.4], [-0.6, 1.9, 7.0], k); cl = V3(0, 1.05, 0); }
   if (s === 2) { cp = lv([0, 2.2, 8.2], [0, 1.8, 7.2], k); cl = V3(0, 1.1, 0); }
   if (s === 3) { cp = lv([-1.6, 2.3, 8.2], [1.4, 2.0, 7.8], k); cl = V3(0, 1.45, 0); }
-  if (s === 4) { cp = lv([2.2, 3.4, 6.6], [-1.6, 2.8, 6.0], k); cl = V3(0, 0.9, 0); }
-  if (s === 5) { cp = lv([0, 2.6, 6.2], [0, 1.9, 4.4], k); cl = V3(0, 1.0, 0.3); }
+  if (s === 4 || s === 5) { const k45 = ease((t - ST[4]) / (ST[6] - ST[4])); cl = V3(0, 0.76, 0); cp = lv([-0.4, 1.9, 6.4], [0.1, 1.8, 5.7], k45); }
   if (s === 6) { const a = lerp(-0.4, 0.3, k); cp = V3(Math.sin(a) * 8.2, lerp(1.4, 2.2, k), Math.cos(a) * 8.2); cl = V3(0, 1.4, 0); }
   if (s === 7) { cp = lv([1.6, 1.4, 6.8], [-0.8, 1.9, 7.4], k); cl = V3(0, 1.0, -0.6); }
   if (s === 8) {
     const back = er(t, ws(122) - 0.1, ws(126) + 0.6);
     cp = lv([0.4, 2.3, 8.4], [1.6, 2.8, 10.8], back); cl = lv([0, 0.55, 0], [0, 1.6, -1.6], back);
   }
-  cp = cl.clone().add(cp.clone().sub(cl).multiplyScalar([1.0, 1.15, 1.15, 1.4, 1.55, 1.5, 1.15, 1.15, 1.0][s]));
+  cp = cl.clone().add(cp.clone().sub(cl).multiplyScalar([1.0, 1.15, 1.15, 1.4, 1.0, 1.0, 1.15, 1.15, 1.0][s]));
   let shake = 0;
   if (s === 7) { const d = t - ws(105); if (d > 0 && d < 0.35) shake = (1 - d / 0.35) * 0.06; }
   if (s === 3) [ws(41), ws(43), ws(45), ws(47)].forEach((h) => { const d = t - h - 0.3; if (d > 0 && d < 0.3) shake += (1 - d / 0.3) * 0.035; });
@@ -215,11 +220,11 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   const dark4 = s === 4 ? er(t, ws(74), ws(78) + 0.3) : 0;
   const choose5 = s === 5 ? er(t, ws(87) - 0.1, ws(91) + 0.2) : 0;
   const flash7 = s === 7 ? pulse(t, ws(105) + 0.1, 0.22) : 0;
-  const keyI = s === 4 ? lerp(2.6, 0.5, dark4) : s === 5 ? lerp(2.2, 0.7, choose5) : s === 7 ? 1.1 : s === 1 ? 1.4 : 2.6;
+  const keyI = s === 4 || s === 5 ? 2.3 : s === 7 ? 1.1 : s === 1 ? 1.4 : 2.6;
   const rimC = s === 7 ? "#6f9bff" : s === 2 ? "#9fb4ff" : "#ffcf7a";
   const lights = (
     <>
-      <hemisphereLight args={["#a9bcff", "#140f0c", s === 4 ? lerp(0.4, 0.12, dark4) : 0.4]} />
+      <hemisphereLight args={["#a9bcff", "#140f0c", 0.4]} />
       <directionalLight position={[4, 9, 6]} intensity={keyI} color="#fff1dc" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004}
         shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={9} shadow-camera-bottom={-3} shadow-camera-near={1} shadow-camera-far={30} shadow-radius={6} />
       <directionalLight position={[-6, 4, -7]} intensity={2.0 + flash7 * 6} color={rimC} />
@@ -411,59 +416,76 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   }
 
   if (s === 4 || s === 5) {
-    // restaurante: mesa com toalha, prato e cúpula; a conta chega; "ninguém sai vivo" a luz cai para a vela
-    const lift0 = s === 4 ? spring(t, ws(53) - 0.3, 0.7) : 1;
-    const bill = s === 4 ? spring(t, ws(59) - 0.15, 0.6) : 0;
-    const more = s === 4 ? [0, 1, 2, 3].map((i) => spring(t, ws(63) - 0.1 + i * 0.1, 0.45)) : [1, 1, 1, 1];
-    const choose = s === 5 ? spring(t, ws(81) - 0.1, 0.7) : 0;
-    const hi = s === 5 ? er(t, ws(87) - 0.1, ws(91) + 0.2) : 0;
-    S.gold.opacity = s === 5 ? 0.35 * choose : 0;
-    const around = [[-0.85, 0.5], [0.85, 0.5], [-0.75, -0.55], [0.75, -0.55]];
-    const TY = 0.95;
-    content = (
-      <group>
-        <mesh material={M.cloth} position={[0, TY - 0.22, 0]} castShadow receiveShadow><cylinderGeometry args={[1.32, 1.42, 0.46, 64, 1, true]} /></mesh>
-        <mesh material={M.cloth} position={[0, TY, 0]} castShadow receiveShadow><cylinderGeometry args={[1.32, 1.32, 0.03, 64]} /></mesh>
-        <mesh material={M.plinth} position={[0, (TY - 0.45) / 2, 0]}><cylinderGeometry args={[0.1, 0.25, TY - 0.45, 24]} /></mesh>
-        {s === 4 && <group position={[0, TY + 0.015, 0]}>{candle(0, -0.45, 0.32, 0, "vela")}</group>}
-        {s === 4 && (
-          <group position={[0, TY + 0.02, 0.55]}>
-            <mesh geometry={G.plate} material={M.white} castShadow receiveShadow />
-            <group position={[0, 0.02 + lift0 * 0.5, -lift0 * 0.2]} rotation-x={-lift0 * 0.5}>
-              <mesh geometry={G.dome} material={M.silver} castShadow />
-              <mesh material={M.silver} position={[0, 0.32, 0]}><sphereGeometry args={[0.04, 16, 12]} /></mesh>
-            </group>
-            <mesh geometry={G.ingot} material={M.gold} position={[0, 0.03, 0]} scale={0.4} />
-          </group>
-        )}
-        {around.map((p, i) => more[i] > 0.01 && (
-          <mesh key={i} geometry={G.plate} material={M.white} position={[p[0], TY + 0.02, p[1]]} scale={more[i] * 0.8} receiveShadow />
-        ))}
-        {bill > 0.001 && (
-          <group position={[lerp(2.2, 0.62, bill), TY + 0.03, 0.15]} rotation-y={-0.3}>
-            <mesh material={M.folder} castShadow><boxGeometry args={[0.36, 0.02, 0.52]} /></mesh>
-            <mesh geometry={T.conta.g} material={M.gold} position={[0, 0.28, 0]} rotation-y={0.3} scale={bill} />
-          </group>
-        )}
-        {s === 5 && [-0.72, 0, 0.72].map((x, i) => {
-          const me = i === 1, l = me ? choose : 0;
-          return (
-            <group key={i} position={[x, TY + 0.02, 0.5]}>
-              <mesh geometry={G.plate} material={M.white} castShadow receiveShadow />
-              <group position={[0, 0.02 + l * 0.55, -l * 0.25]} rotation-x={-l * 0.6}>
-                <mesh geometry={G.dome} material={M.silver} castShadow />
-                <mesh material={M.silver} position={[0, 0.32, 0]}><sphereGeometry args={[0.04, 16, 12]} /></mesh>
-              </group>
-              {me && <group position={[0, 0.3 + choose * 0.12, 0]} rotation-y={Math.sin(t * 1.2) * 0.5} scale={0.26 * Math.max(0.01, choose)}><mesh geometry={G.star} material={M.starGold} castShadow /></group>}
-              {me && <sprite material={S.gold} position={[0, 0.36, -0.25]} scale={[0.9 * choose, 0.9 * choose, 1]} />}
-            </group>
-          );
-        })}
-        {s === 5 && hi > 0.01 && <mesh material={M.beam} position={[0, TY + 1.6, 0.5]}><cylinderGeometry args={[0.08, 0.4 * hi + 0.01, 3.2, 32, 1, true]} /></mesh>}
-        {s === 5 && <spotLight position={[0, 4, 0.5]} angle={0.25} penumbra={0.6} intensity={hi * 60} distance={8} color="#ffe2a0" />}
+    // restaurante (versão nova, da v7): cinza à mesa, pratos cinzas, "A CONTA" chega; ele empurra os pratos, abre a cúpula do meio: a estrela; volta a ser ouro
+    const k45 = ease((t - ST[4]) / (ST[6] - ST[4]));
+    const goldK = er(t, ws(91) - 0.05, ws(92) + 0.25);
+    M.goldGuy.color.set("#8a92a4").lerp(new THREE.Color("#f2bb56"), goldK); M.goldGuy.metalness = lerp(0.1, 1, goldK); M.goldGuy.roughness = lerp(0.55, 0.22, goldK);
+    const guy = (pos: number[], mat: THREE.Material, o: { sit?: boolean; key?: string } = {}) => (
+      <group key={o.key ?? "g"} position={pos as any}>
+        <mesh geometry={G.capsule} material={mat} position={[0, o.sit ? 0.72 : 0.38, 0]} castShadow />
+        <mesh geometry={G.head} material={mat} position={[0, o.sit ? 1.2 : 0.88, 0]} castShadow />
       </group>
     );
-    M.starGold.color.set("#f2bb56"); M.starGold.roughness = 0.18;
+    const limb = (a: number[], b: number[], mat: THREE.Material, key: string, r = 0.045) => {
+      const A = V3(a[0], a[1], a[2]), B = V3(b[0], b[1], b[2]);
+      const dir = B.clone().sub(A); const len = dir.length();
+      const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir.clone().normalize());
+      return <mesh key={key} position={A.clone().add(B).multiplyScalar(0.5)} quaternion={q} material={mat} castShadow><capsuleGeometry args={[r, Math.max(0.01, len - 2 * r), 4, 8]} /></mesh>;
+    };
+    const star = (pos: number[], sc: number, key: string, spin = 0) => <mesh key={key} geometry={G.star} material={M.starGold} position={pos as any} scale={sc} rotation-y={spin} castShadow />;
+    const push = er(t, ws(81) - 0.1, ws(81) + 0.45);
+    const lift = er(t, ws(87) - 0.05, ws(87) + 0.45);
+    const card = spring(t, ws(59) - 0.15, 0.5);
+    const reachP = er(t, ws(81) - 0.35, ws(81)) * (1 - er(t, ws(81) + 0.5, ws(81) + 0.8));
+    const reachC = er(t, ws(87) - 0.4, ws(87) - 0.05);
+    const handL = [lerp(-0.2, -0.42, reachP), 0.62, lerp(0.05, 0.12, reachP)];
+    const handR = reachC > 0 ? [lerp(0.2, 0.05, reachC) + lift * 0.42, 0.62 + lift * 0.3, lerp(0.05, 0.22, reachC)] : [lerp(0.2, 0.42, reachP), 0.62, lerp(0.05, 0.12, reachP)];
+    const px = (side: number) => side * lerp(0.46, 1.25, push);
+    const pr = (side: number) => side * push * 0.5;
+    const spot = er(t, ws(91) - 0.05, ws(92) + 0.3);
+    S.star7.opacity = lift * 0.9; S.spot7.opacity = spot * 0.55; M.beam7.opacity = spot * 0.12;
+    const sideDish = (side: number) => (
+      <group key={side} position={[px(side), 0.53, 0.18]} rotation-y={pr(side)}>
+        <mesh material={M.plate7} castShadow><cylinderGeometry args={[0.17, 0.15, 0.02, 32]} /></mesh>
+        <mesh geometry={G.dome7} material={M.cloche7} position={[0, 0.01, 0]} castShadow />
+        <mesh material={M.cloche7} position={[0, 0.17, 0]}><sphereGeometry args={[0.022, 12, 8]} /></mesh>
+      </group>
+    );
+    content = (
+      <group>
+        {/* cadeira */}
+        <mesh material={M.wood} position={[0, 0.42, -0.42]} castShadow><boxGeometry args={[0.5, 0.05, 0.42]} /></mesh>
+        <mesh material={M.wood} position={[0, 0.78, -0.62]} castShadow><boxGeometry args={[0.5, 0.7, 0.05]} /></mesh>
+        {guy([0, 0, -0.38], M.goldGuy, { sit: true, key: "h" })}
+        {limb([-0.14, 0.98, -0.32], handL, M.goldGuy, "aL")}
+        {limb([0.14, 0.98, -0.32], handR, M.goldGuy, "aR")}
+        {/* mesa */}
+        <mesh material={M.tcloth} position={[0, 0.5, 0.15]} castShadow receiveShadow><boxGeometry args={[1.7, 0.04, 0.8]} /></mesh>
+        <mesh material={M.tcloth} position={[0, 0.3, 0.55]}><boxGeometry args={[1.7, 0.4, 0.01]} /></mesh>
+        {[-0.75, 0.75].map((x) => <mesh key={x} material={M.wood} position={[x, 0.24, -0.15]}><boxGeometry args={[0.05, 0.48, 0.05]} /></mesh>)}
+        {sideDish(-1)}{sideDish(1)}
+        {/* prato do meio: cúpula prateada, dentro a estrela */}
+        <group position={[0, 0.53, 0.18]}>
+          <mesh material={M.plate7} castShadow><cylinderGeometry args={[0.19, 0.17, 0.02, 32]} /></mesh>
+          {lift > 0.01 && star([0, 0.16 + lift * 0.14, 0.02], 0.12, "st", Math.sin((t - ws(87)) * 1.2) * 0.4)}
+          <sprite material={S.star7} position={[0, 0.3, -0.05]} scale={[1.1, 1.1, 1]} />
+          <group position={[lift * 0.46, lift * 0.3, lerp(0, 0.04, lift)]} rotation-z={-lift * 0.7}>
+            <mesh material={M.silver} position={[0, 0.01, 0]} scale={1.15} geometry={G.dome7} castShadow />
+            <mesh material={M.silver} position={[0, 0.19, 0]}><sphereGeometry args={[0.025, 12, 8]} /></mesh>
+          </group>
+        </group>
+        {/* A CONTA: cartão que chega na frente da mesa e é empurrado junto com o prato */}
+        {card > 0.01 && (
+          <group position={[px(-1) - 0.04, 0.62, 0.5]} rotation={[-0.15, pr(-1) * 0.6, 0]} scale={card}>
+            <mesh material={M.white} castShadow><boxGeometry args={[T.conta7.w + 0.12, 0.2, 0.012]} /></mesh>
+            <mesh geometry={T.conta7.g} material={M.dark7} position={[0, 0, 0.012]} />
+          </group>
+        )}
+        {spot > 0.01 && <mesh material={M.beam7} position={[0, 1.6, -0.2]}><cylinderGeometry args={[0.18, 0.75, 2.6, 32, 1, true]} /></mesh>}
+        <sprite material={S.spot7} position={[0, 1.0, -0.2]} scale={[2.2, 2.4, 1]} />
+        {spot > 0.01 && <pointLight position={[0, 1.9, 0.4]} intensity={spot * 3} distance={4} color="#ffd68a" />}
+      </group>
+    );
   }
 
   if (s === 6) {
