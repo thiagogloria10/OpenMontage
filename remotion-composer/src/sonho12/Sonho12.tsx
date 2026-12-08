@@ -11,7 +11,7 @@ import TEMPOS from "./tempos.json";
 // ==================================================================
 // "Não troque o seu sonho por aceitação" v7 — fala original (Cadar), pausas enxugadas, música dramática baixa (-33 LUFS).
 // Um protagonista: o boneco de ouro. Um símbolo: a estrela de ouro (o sonho).
-// v12: 0 troca uma BARRA DE OURO por um espelho com o grupo cinza · 1 joga a estrela para o alto, ela apaga e cai; ele entra no grupo e fica cinza, "POR QUÊ?"
+// v13: 0 troca uma BARRA DE OURO por um espelho (espelho só nesta cena) · 1 com a estrela na mão (só nesta cena), joga a estrela para o alto, ela apaga e cai; ele entra no grupo e fica cinza, "POR QUÊ?"
 // 2 coisas cinzas caem nos braços (like, coração rachado, sofá, moedas) · 3 restaurante: A CONTA, empurra os pratos, abre a cúpula: a estrela, volta a ser ouro
 // 4 chuva e raios, ele continua ouro; o caminho acende e ele vai até o castelo de ouro. SEM assinatura. Render: --gl=swangle
 // ==================================================================
@@ -271,8 +271,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
       <group>
         {guy([hx, 0, 0], M.hero, { key: "h" })}
         {limb([hx + 0.13, 0.64, 0.02], [hH.x, hH.y, hH.z], M.hero, "ah")}
-        {limb([hx - 0.13, 0.64, 0.02], [hx - 0.12, 0.56, 0.3], M.hero, "ah2")}
-        {star([hx - 0.1, 0.64, 0.34], 0.1, "st0", 0.3)}
+        {limb([hx - 0.13, 0.64, 0], [hx - 0.2, 0.32, 0.04], M.hero, "ah2")}
         <mesh geometry={G.ingot} material={M.gold} position={starP} rotation-y={0.35 - sw * 0.5} scale={0.34} castShadow />
         <sprite material={S.star} position={[starP.x, starP.y + 0.05, starP.z - 0.1]} scale={[0.9, 0.7, 1]} />
         {mirror(mirP, 0.25, "mi")}
@@ -308,9 +307,8 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
     content = (
       <group>
         {guy([hx, step, 0], M.hero, { key: "h" })}
-        {limb([hx + 0.13, 0.64, 0.02], [mP.x, mP.y - 0.2, mP.z], M.hero, "ah")}
+        {limb([hx + 0.13, 0.64, 0], [hx + 0.2, 0.32, 0.04], M.hero, "ah")}
         {limb([hx - 0.13, 0.64, 0.02], w > 0 ? [hx - 0.2, 0.32, 0.04] : handL, M.hero, "ah2")}
-        {mirror(mP, -0.9, "mi")}
         <group position={sP} rotation={[rx, 0, rx === 0 ? spin : 0]}>{star([0, 0, 0], 0.11, "st", 0)}</group>
         <sprite material={S.star} position={[sP.x, sP.y, sP.z - 0.05]} scale={[0.8, 0.8, 1]} />
         {guy([0.55, 0, -0.05], M.person, { key: "c1" })}
