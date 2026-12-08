@@ -369,7 +369,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
     const more = s === 4 ? [0, 1, 2, 3].map((i) => spring(t, ws(63) - 0.1 + i * 0.1, 0.45)) : [1, 1, 1, 1];
     const choose = s === 5 ? spring(t, ws(81) - 0.1, 0.7) : 0;
     const hi = s === 5 ? er(t, ws(87) - 0.1, ws(91) + 0.2) : 0;
-    S.gold.opacity = s === 5 ? 0.3 + choose * 0.7 : 0;
+    S.gold.opacity = s === 5 ? 0.35 * choose : 0;
     const around = [[-0.85, 0.5], [0.85, 0.5], [-0.75, -0.55], [0.75, -0.55]];
     const TY = 0.95;
     content = (
@@ -377,7 +377,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
         <mesh material={M.cloth} position={[0, TY - 0.22, 0]} castShadow receiveShadow><cylinderGeometry args={[1.32, 1.42, 0.46, 64, 1, true]} /></mesh>
         <mesh material={M.cloth} position={[0, TY, 0]} castShadow receiveShadow><cylinderGeometry args={[1.32, 1.32, 0.03, 64]} /></mesh>
         <mesh material={M.plinth} position={[0, (TY - 0.45) / 2, 0]}><cylinderGeometry args={[0.1, 0.25, TY - 0.45, 24]} /></mesh>
-        <group position={[0, TY + 0.015, 0]}>{candle(0, -0.45, 0.32, 0, "vela")}</group>
+        {s === 4 && <group position={[0, TY + 0.015, 0]}>{candle(0, -0.45, 0.32, 0, "vela")}</group>}
         {s === 4 && (
           <group position={[0, TY + 0.02, 0.55]}>
             <mesh geometry={G.plate} material={M.white} castShadow receiveShadow />
@@ -406,8 +406,8 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
                 <mesh geometry={G.dome} material={M.silver} castShadow />
                 <mesh material={M.silver} position={[0, 0.32, 0]}><sphereGeometry args={[0.04, 16, 12]} /></mesh>
               </group>
-              {me && <group position={[0, 0.2 + choose * 0.12, 0]} rotation-y={t * 1.4} scale={0.18 * Math.max(0.01, choose)}><mesh geometry={G.star} material={M.starGold} castShadow /></group>}
-              {me && <sprite material={S.gold} position={[0, 0.3, 0.1]} scale={[1.2 * choose, 1.2 * choose, 1]} />}
+              {me && <group position={[0, 0.3 + choose * 0.12, 0]} rotation-y={Math.sin(t * 1.2) * 0.5} scale={0.26 * Math.max(0.01, choose)}><mesh geometry={G.star} material={M.starGold} castShadow /></group>}
+              {me && <sprite material={S.gold} position={[0, 0.36, -0.25]} scale={[0.9 * choose, 0.9 * choose, 1]} />}
             </group>
           );
         })}
