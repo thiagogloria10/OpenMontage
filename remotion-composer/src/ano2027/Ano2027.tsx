@@ -6,16 +6,16 @@ import * as THREE from "three";
 import { FontLoader } from "three/examples/jsm/loaders/FontLoader.js";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import TEMPOS from "./tempos.json";
+import TEMPOS from "./tempos_v3.json";
 
 // ==================================================================
 // "Seu 2027 começa hoje" — narração "Aquele Plot" (Fish, take3) + música dramática (Blade Runner 2049) a -33 LUFS.
 // Modelo "Animação 3D": three.js em código, ouro físico, sombras, neblina, brilhos.
 // Um mundo só: 23 placas (os dias) até o 2027 lá no fundo.
-// 0 o "23" cai · 1 boneco no sofá, balão "EM 2027 EU COMEÇO" racha no "Para." · 2 as 23 placas acendem · 3 barra subindo, ✓ nas placas
-// 4 livro de ouro abre e vira as páginas · 5 caixa ADIADO empurrada sem sair do lugar · 6 o 2027 voa até a primeira placa: HOJE
-// 7 as placas viram escada e o boneco sobe ficando dourado · 8 folhas de calendário voando · 9 abre a caixa ADIADO: luz + HOJE
-// 10 o boneco dourado anda pelas placas acesas até o 2027. Render: --gl=swangle
+// v3 (pedido 08/12, postar 09/12): narração da v1 com pausas entre frases apertadas (sem mexer na voz).
+// 0-1 contador "23 DIAS PARA 2027" (23 entra do fundo) + boneco no sofá com balão desde o quadro 0; "PARA!" na tela, tremida, ele pula
+// 2 placas acendem · 3 o boneco levanta a barra (contador até 23) · 4 o boneco segura o livro · 5 o boneco empurra a caixa ADIADO
+// 6 o 2027 voa até a placa HOJE · 7 escada · 8 calendário · 9 caixas ADIADO em escada viram ouro a cada degrau, HOJE no topo. Render: --gl=swangle
 // ==================================================================
 const D = "ano2027";
 const BG = "#0a0e16";
@@ -118,7 +118,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
       red: phys({ color: "#d0162c", metalness: 0.05, roughness: 0.3, clearcoat: 1 }),
       redTxt: phys({ color: "#ff5a5a", metalness: 0.3, roughness: 0.3, clearcoat: 1, emissive: "#7a0f14", emissiveIntensity: 0.6 }),
       paper: new THREE.MeshStandardMaterial({ color: "#e9e6df", roughness: 0.8, side: THREE.DoubleSide, transparent: true }),
-      page: new THREE.MeshStandardMaterial({ color: "#fff4d8", roughness: 0.7, side: THREE.DoubleSide }),
+      page: new THREE.MeshStandardMaterial({ color: "#d9ccb0", roughness: 0.8, side: THREE.DoubleSide }),
       box: phys({ color: "#6d7484", roughness: 0.6, metalness: 0.2, clearcoat: 0.3 }),
       dust: new THREE.MeshStandardMaterial({ color: "#b8bcc6", transparent: true, opacity: 0.4, roughness: 1, depthWrite: false }),
       check: new THREE.MeshStandardMaterial({ color: "#fff1c4", emissive: "#ffcf6a", emissiveIntensity: 2.0 }),
@@ -134,15 +134,17 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
     };
     G.pageG.translate(0.21, 0, 0);   // página com a dobra na lombada (x=0)
     const T = {
-      n23: textGeo(font, "23", 1.0, 0.32), y2027: textGeo(font, "2027", 1.3, 0.36), balao: textGeo(font, "EM 2027 EU COMEÇO", 0.12, 0.03),
-      hoje: textGeo(font, "HOJE", 0.5, 0.14), hojeP: textGeo(font, "HOJE", 0.14, 0.03), adiado: textGeo(font, "ADIADO", 0.14, 0.03),
+      n23: textGeo(font, "23", 0.9, 0.3), y2027: textGeo(font, "2027", 1.3, 0.36), balao: textGeo(font, "EM 2027 EU COMEÇO", 0.135, 0.03),
+      hoje: textGeo(font, "HOJE", 0.62, 0.16), hojeP: textGeo(font, "HOJE", 0.18, 0.03), adiado: textGeo(font, "ADIADO", 0.16, 0.03),
+      adiadoP: textGeo(font, "ADIADO", 0.1, 0.02), dias: textGeo(font, "DIAS", 0.3, 0.08), para27: textGeo(font, "PARA 2027", 0.3, 0.08),
     };
     const glow = glowTex();
     const sprite = (color: string) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const S = { gold: sprite("#ffb54a"), far: new THREE.SpriteMaterial({ map: glow, color: "#ffb54a", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), flame: sprite("#ff9a3a"), hoje: sprite("#ffb54a") };
-    return { M, G, T, S, tileM };
+    const boxM = Array.from({ length: 4 }).map(() => phys({ color: "#6d7484", roughness: 0.6, metalness: 0.2, clearcoat: 0.3 }));
+    return { M, G, T, S, tileM, boxM };
   }, [font]);
-  const { M, G, T, S, tileM } = R;
+  const { M, G, T, S, tileM, boxM } = R;
 
   const s = sceneOf(t);
   const lt = t - ST[s];
@@ -160,29 +162,26 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   const goldK = s === 7 ? clamp01(climb / 11) : s >= 9 ? 1 : 0;
   M.goldGuy.color.set("#8a92a4").lerp(new THREE.Color("#f2bb56"), goldK); M.goldGuy.metalness = lerp(0.1, 1, goldK); M.goldGuy.roughness = lerp(0.55, 0.22, goldK);
   // o 2027: lá longe → voa até a primeira placa (cena 6) → no topo da escada (7-8)
-  const fly = s === 6 ? er(t, ws(42) - 0.1, ws(46) + 0.2) : 0;
+  const fly = s === 6 ? er(t, ws(41) - 0.1, ws(45) + 0.2) : 0;
   let y27 = V3(0, 1.9, -25.5), s27 = 1;
   if (s === 6) { y27 = lv([0, 1.9, -25.5], [0, 0.36, 0], fly); y27.y += Math.sin(fly * Math.PI) * 1.4; s27 = lerp(1, 0.32, fly); }
-  if (s === 10) { y27 = V3(0, 0.55, -17); s27 = 0.8; }
   if (s === 7 || s === 8) { y27 = V3(0, stepH(NT - 1) * 0.5 + 2.2, TZ(14)); s27 = 0.7; }
 
   // -------------------------------------------------------------- câmera
   let cp = V3(0, 2, 6), cl = V3(0, 1, 0);
-  if (s === 0) { cp = lv([0, 1.5, 6.6], [0.7, 1.9, 5.6], k); cl = V3(0, 0.85, -2); }
-  if (s === 1) { cp = lv([0.5, 1.6, 5.8], [0.1, 1.5, 5.1], k); cl = V3(-1.0, 1.15, 0.9); }
-  if (s === 2) { cp = lv([1.8, 3.4, 4.2], [1.0, 4.2, 2.6], k); cl = V3(0, 0, -9); }
-  if (s === 3) { cp = lv([1.7, 1.5, 3.4], [-1.3, 1.6, 3.1], k); cl = V3(0, 0.75, -1.4); }
-  if (s === 4) { cp = lv([0.2, 1.8, 2.6], [-0.2, 1.6, 2.2], k); cl = V3(0, 1.05, -1); }
-  if (s === 5) { cp = lv([2.0, 1.3, 3.2], [1.5, 1.1, 2.7], k); cl = V3(-0.1, 0.5, -1); }
-  if (s === 6) { cp = lv([-1.6, 1.6, 3.6], [0.9, 0.9, 2.4], k); cl = lv([0, 1.2, -4], [0, 0.45, 0], er(t, ws(42), ws(46) + 0.3)); }
+  if (s <= 1) { const z = lerp(9.9, 9.1, er(t, 0, ST[2])); cp = V3(0, 1.33, z); cl = V3(0, 1.33, 0); }
+  if (s === 2) { cp = lv([0.9, 1.9, 2.6], [0.7, 2.5, 2.0], k); cl = V3(0, 0.3, -7); }
+  if (s === 3) { cp = lv([0.5, 0.9, 5.4], [-0.4, 0.95, 5.0], k); cl = V3(0, 0.88, 0); }
+  if (s === 4) { cp = lv([0.3, 1.25, 4.9], [-0.2, 1.2, 4.5], k); cl = V3(0, 0.72, 0); }
+  if (s === 5) { cp = lv([0.8, 1.1, 4.7], [0.4, 1.05, 4.3], k); cl = V3(-0.1, 0.5, -1); }
+  if (s === 6) { cp = lv([-1.6, 1.6, 3.6], [0.9, 0.9, 2.4], k); cl = lv([0, 1.2, -4], [0, 0.45, 0], er(t, ws(41), ws(45) + 0.3)); }
   if (s === 7) { cp = V3(6.2, figY + 2.0, figZ + 2.4); cl = V3(0, figY + 0.6, figZ - 0.35); }
   if (s === 8) { cp = lv([8.4, 4.4, -5.6], [7.8, 4.8, -6.6], k); cl = V3(0, 3.4, -12.5); }
-  if (s === 9) { cp = lv([1.6, 1.6, 3.6], [0.8, 1.6, 3.2], k); cl = V3(0, 0.95, 0); }
-  if (s === 10) { const gz = -0.2 - lt * 1.1; cp = V3(0.25, lerp(2.0, 2.4, k), gz + lerp(6.6, 7.6, k)); cl = V3(0, 0.7, gz - 1.1); }
-  cp = cl.clone().add(cp.clone().sub(cl).multiplyScalar([1.25, 1.6, 1.0, 1.25, 1.3, 1.45, 1.25, 1.0, 1.0, 1.5, 1.0][s]));
+  if (s === 9) { const z = er(t, ST[9], ws(87)); cp = lv([0.0, 1.3, 7.6], [0.2, 2.35, 10.5], z); cl = lv([-0.25, 0.85, 0], [0.15, 2.25, 0], z); }
+  cp = cl.clone().add(cp.clone().sub(cl).multiplyScalar([1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.15, 0.9, 0.9, 1.0, 1.0][s]));
   let shake = 0;
   const hit = (h: number, a = 0.05) => { const d = t - h; if (d > 0 && d < 0.3) shake += (1 - d / 0.3) * a; };
-  if (s === 0) hit(0.55); if (s === 1) hit(ws(15)); if (s === 6) hit(ws(46) + 0.2); if (s === 9) hit(ws(89), 0.06);
+  if (s <= 1) { hit(0.62, 0.05); hit(ws(14), 0.16); } if (s === 6) hit(ws(45) + 0.2); if (s === 9) hit(ws(87), 0.06);
   cp.x += Math.sin(t * 71) * shake; cp.y += Math.cos(t * 63) * shake;
   const persp = camera as THREE.PerspectiveCamera;
   persp.fov = 34; persp.near = 0.05; persp.far = 120;
@@ -203,12 +202,12 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   const floor = <mesh rotation-x={-Math.PI / 2} receiveShadow material={M.floor}><planeGeometry args={[120, 120]} /></mesh>;
 
   // -------------------------------------------------------------- peças
-  const showPath = (s <= 8 && s !== 4 && s !== 5) || s === 10;
+  const showPath = s >= 2 && s <= 8 && s !== 3 && s !== 4 && s !== 5;
   tileM.forEach((m, i) => {
     const l = lit(i);
     m.color.set("#3a404c").lerp(new THREE.Color("#f2bb56"), l); m.metalness = lerp(0.4, 1, l); m.roughness = lerp(0.45, 0.22, l);
     const wave = s === 3 ? Math.max(0, 1 - Math.abs(((t - ST[3]) * 6) % 12 - i) / 1.5) : 0;
-    const hoje = i === 0 && s >= 6 ? er(t, ws(49) - 0.1, ws(49) + 0.3) : 0;
+    const hoje = i === 0 && s >= 6 ? er(t, ws(48) - 0.1, ws(48) + 0.3) : 0;
     m.emissiveIntensity = l * 0.12 + wave * 0.6 + hoje * 0.45;
   });
   const path = showPath && NT > 0 && (
@@ -216,7 +215,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
       {tileM.map((m, i) => { const h = stepH(i); return <mesh key={i} geometry={G.tile} material={m} position={[0, h / 2, TZ(i)]} scale={[1, h, 1]} castShadow receiveShadow />; })}
     </group>
   );
-  const far27 = (s <= 8 || s === 10) && (
+  const far27 = s >= 2 && s <= 8 && s !== 3 && s !== 4 && s !== 5 && (
     <group position={y27 as any} scale={s27}>
       <mesh geometry={T.y2027.g} material={s === 6 && fly > 0.5 ? M.gold : M.far} castShadow />
       <sprite material={S.far} position={[0, 0, -0.5]} scale={[4.5, 3, 1]} />
@@ -229,6 +228,11 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
       <mesh geometry={G.head} material={mat} position={[0, sit ? 1.2 : 0.88, 0]} castShadow />
     </group>
   );
+  const limb = (a: number[], b: number[], mat: THREE.Material, key: string) => {   // braço: cápsula entre dois pontos
+    const A = V3(a[0], a[1], a[2]), B = V3(b[0], b[1], b[2]), d = B.clone().sub(A), L = d.length();
+    const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.clone().normalize());
+    return <mesh key={key} material={mat} position={A.clone().add(B).multiplyScalar(0.5) as any} quaternion={q as any} castShadow><capsuleGeometry args={[0.05, Math.max(0.01, L - 0.1), 4, 8]} /></mesh>;
+  };
   const check = (x: number, y: number, z: number, p: number, key: number) => p <= 0.01 ? null : (
     <group key={key} position={[x, y, z]} scale={p}>
       <mesh material={M.check} position={[-0.07, -0.02, 0]} rotation-z={-0.8}><boxGeometry args={[0.03, 0.14, 0.03]} /></mesh>
@@ -238,90 +242,98 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
 
   let content: React.ReactNode = null;
 
-  if (s === 0) {
-    // "23" de ouro cai e quica; lá no fundo o 2027 brilha no fim do caminho
-    const d = t - 0.15; const fall = d < 0 ? 1 : d < 0.4 ? 1 - (d / 0.4) ** 2 : 0;
-    const b = d > 0.4 && d < 0.9 ? Math.abs(Math.sin(((d - 0.4) / 0.5) * Math.PI)) * 0.25 * (1 - (d - 0.4) / 0.5) : 0;
-    content = (
-      <group>
-        <mesh geometry={T.n23.g} material={M.gold} position={[0, 0.62 + fall * 5 + b, 0.6]} rotation-y={-0.15} castShadow />
-        <sprite material={S.gold} position={[0, 0.7, -0.2]} scale={[3, 2.2, 1]} />
-      </group>
-    );
-    S.gold.opacity = 0.35;
-  }
-
-  if (s === 1) {
-    // boneco cinza no sofá olhando o 2027 longe; balão "EM 2027 EU COMEÇO" racha no "Para."
-    const bp = spring(t, ws(10) - 0.15, 0.45);
-    const br = t - ws(15);
+  if (s <= 1) {
+    // abertura (cenas 0 e 1 juntas, câmera contínua): contador "23 DIAS PARA 2027" em cima, boneco no sofá com o balão embaixo.
+    // o 23 de ouro vem lá do fundo girando e assenta; no "PARA!" o balão racha e o boneco pula do sofá.
+    const inK = er(t, 0, 0.62), land = t - 0.62;
+    const bounce = land > 0 && land < 0.5 ? Math.abs(Math.sin((land / 0.5) * Math.PI)) * 0.12 * (1 - land / 0.5) : 0;
+    const wTot = T.n23.w + 0.14 + Math.max(T.dias.w, T.para27.w), x0 = -wTot / 2;
+    const lab = spring(t, 0.55, 0.5);
+    const pt = ws(14), jp = t - pt;
+    const jump = jp > 0 ? Math.min(1, jp / 0.45) : 0;              // 0 sentado → 1 em pé na frente do sofá
+    const hop = jp > 0 && jp < 0.45 ? Math.sin((jp / 0.45) * Math.PI) * 0.45 : 0;
+    const br = t - pt;
     const balao = br < 0 ? (
-      <group position={[-0.9, 1.78, 1.1]} rotation-y={0.25} scale={bp}>
-        <mesh material={M.white} castShadow><boxGeometry args={[T.balao.w + 0.24, 0.34, 0.1]} /></mesh>
-        <mesh material={M.white} position={[-0.45, -0.27, 0]} rotation-z={0.6}><coneGeometry args={[0.08, 0.2, 4]} /></mesh>
+      <group position={[0, 1.68, 0.75]}>
+        <mesh material={M.white} castShadow><boxGeometry args={[T.balao.w + 0.26, 0.34, 0.1]} /></mesh>
+        <mesh material={M.white} position={[-0.12, -0.24, 0]} rotation-z={Math.PI}><coneGeometry args={[0.08, 0.16, 4]} /></mesh>
         <mesh geometry={T.balao.g} material={M.dark} position={[0, 0, 0.07]} />
       </group>
     ) : (
-      <group position={[-0.9, 1.78, 1.1]} rotation-y={0.25}>
-        {Array.from({ length: 10 }).map((_, i) => {
+      <group position={[0, 1.68, 0.75]}>
+        {Array.from({ length: 12 }).map((_, i) => {
           const dx = (hash(i, 1) - 0.5) * 2, dy = hash(i, 2) * 0.8, f = br;
-          return <mesh key={i} geometry={G.shard} material={M.white} position={[(i % 5 - 2) * 0.26 + dx * f, (i < 5 ? 0.1 : -0.1) + dy * f - 4.9 * f * f, dx * 0.5 * f]} rotation={[f * 6 * dx, f * 5, f * 4 * dy]} scale={Math.max(0, 1 - f * 0.6)} castShadow />;
+          return <mesh key={i} geometry={G.shard} material={M.white} position={[(i % 6 - 2.5) * 0.26 + dx * f * 1.4, (i < 6 ? 0.08 : -0.08) + dy * f - 4.9 * f * f, dx * 0.5 * f]} rotation={[f * 6 * dx, f * 5, f * 4 * dy]} scale={Math.max(0, 1 - f * 0.6)} castShadow />;
         })}
       </group>
     );
     content = (
       <group>
-        <group position={[-1.1, 0, 1.0]}>
-          <mesh material={M.sofa} position={[0, 0.3, 0]} castShadow receiveShadow><boxGeometry args={[1.5, 0.36, 0.7]} /></mesh>
-          <mesh material={M.sofa} position={[0, 0.68, -0.3]} castShadow><boxGeometry args={[1.5, 0.62, 0.18]} /></mesh>
-          {[-0.78, 0.78].map((x) => <mesh key={x} material={M.sofa} position={[x, 0.45, 0]} castShadow><boxGeometry args={[0.18, 0.5, 0.72]} /></mesh>)}
-          {guy([-0.2, 0, 0.02], M.person, -0.1, true)}
+        <group position={[x0 + T.n23.w / 2, 2.27 + bounce, 0]} rotation-y={(1 - inK) * Math.PI * 2} scale={Math.max(0.001, inK)}>
+          <mesh geometry={T.n23.g} material={M.gold} castShadow />
+          <sprite material={S.gold} position={[0, 0, -0.4]} scale={[2.2, 1.6, 1]} />
+        </group>
+        <group scale={lab}>
+          <mesh geometry={T.dias.g} material={M.gold} position={[x0 + T.n23.w + 0.14 + T.dias.w / 2, 2.42, 0]} />
+          <mesh geometry={T.para27.g} material={M.gold} position={[x0 + T.n23.w + 0.14 + T.para27.w / 2, 2.1, 0]} />
+        </group>
+        <group position={[0, 0, 0]}>
+          <mesh material={M.sofa} position={[0, 0.3, 0]} castShadow receiveShadow><boxGeometry args={[1.6, 0.36, 0.7]} /></mesh>
+          <mesh material={M.sofa} position={[0, 0.68, -0.3]} castShadow><boxGeometry args={[1.6, 0.62, 0.18]} /></mesh>
+          {[-0.83, 0.83].map((x) => <mesh key={x} material={M.sofa} position={[x, 0.45, 0]} castShadow><boxGeometry args={[0.18, 0.5, 0.72]} /></mesh>)}
+          {jump < 0.01 ? guy([0, 0, 0.02], M.person, -0.1, true) : guy([0, lerp(0.34, 0, jump) + hop, lerp(0.02, 0.75, jump)], M.person, 0, false, "gp")}
         </group>
         {balao}
       </group>
     );
+    S.gold.opacity = 0.4 + pulse(t, 0.62, 0.3) * 0.5;
   }
 
-  if (s === 2) { content = null; }
+  if (s === 2) { content = <group>{guy([0, 0.06, 0.05], M.person, 0, false, "g2")}</group>; }
 
   if (s === 3) {
-    // barra com anilhas subindo e descendo; ✓ de luz nas placas
-    const rep = 0.5 - 0.5 * Math.cos((t - ST[3]) * 2 * Math.PI * 1.3);
-    const by = 0.55 + rep * 0.55;
+    // o boneco levanta a barra (o contador de treinos sobe até 23 na tela)
+    const rep = 0.5 - 0.5 * Math.cos((t - ST[3]) * 2 * Math.PI * 1.6);
+    const by = lerp(0.66, 1.3, rep);
     content = (
       <group>
-        <group position={[0, by, -1.2]}>
-          <mesh material={M.dark} rotation-z={Math.PI / 2} castShadow><cylinderGeometry args={[0.025, 0.025, 1.7, 16]} /></mesh>
-          {[-0.62, -0.7, 0.62, 0.7].map((x, i) => <mesh key={i} material={i % 2 ? M.dark : M.gold} position={[x, 0, 0]} rotation-z={Math.PI / 2} castShadow><cylinderGeometry args={[i % 2 ? 0.18 : 0.24, i % 2 ? 0.18 : 0.24, 0.06, 32]} /></mesh>)}
+        {guy([0, 0, 0], M.person, 0, false, "g3")}
+        {limb([-0.17, 0.62, 0.02], [-0.3, by, 0.12], M.person, "la")}
+        {limb([0.17, 0.62, 0.02], [0.3, by, 0.12], M.person, "lb")}
+        <group position={[0, by, 0.12]}>
+          <mesh material={M.dark} rotation-z={Math.PI / 2} castShadow><cylinderGeometry args={[0.022, 0.022, 1.3, 16]} /></mesh>
+          {[-0.5, -0.57, 0.5, 0.57].map((x, i) => <mesh key={i} material={i % 2 ? M.dark : M.gold} position={[x, 0, 0]} rotation-z={Math.PI / 2} castShadow><cylinderGeometry args={[i % 2 ? 0.15 : 0.2, i % 2 ? 0.15 : 0.2, 0.06, 32]} /></mesh>)}
         </group>
-        {Array.from({ length: 10 }).map((_, i) => check(0, 0.2, TZ(i) + 0.05, spring(t, ST[3] + 0.15 + i * 0.16, 0.35), i))}
       </group>
     );
   }
 
   if (s === 4) {
-    // livro de ouro abre e as páginas viram até a última
-    const open = spring(t, ST[4], 0.6);
-    const NP = 12;
+    // o boneco segura o livro de ouro aberto e as páginas viram rápido até a última
+    const NP = 14;
     content = (
-      <group position={[0, 0.95, -1]} rotation-x={0.95}>
-        <mesh material={M.gold} position={[0.23, -0.02, 0]} castShadow><boxGeometry args={[0.46, 0.03, 0.66]} /></mesh>
-        <mesh material={M.page} position={[0.22, 0.01, 0]}><boxGeometry args={[0.42, 0.04, 0.6]} /></mesh>
-        {Array.from({ length: NP }).map((_, i) => {
-          const a = er(t, ST[4] + 0.45 + i * 0.07, ST[4] + 0.75 + i * 0.07) * Math.PI * open;
-          return <group key={i} rotation-z={a} position={[0, 0.035 + i * 0.002, 0]}><mesh geometry={G.pageG} material={M.page} rotation-x={-Math.PI / 2} /></group>;
-        })}
-        <group rotation-z={open * Math.PI} position={[0, 0.06, 0]}>
-          <mesh material={M.gold} position={[0.23, 0, 0]} castShadow><boxGeometry args={[0.46, 0.03, 0.66]} /></mesh>
+      <group>
+        {guy([0, 0, -0.05], M.person, 0, false, "g4")}
+        {limb([-0.17, 0.6, -0.02], [-0.36, 0.6, 0.26], M.person, "la")}
+        {limb([0.17, 0.6, -0.02], [0.36, 0.6, 0.26], M.person, "lb")}
+        <group position={[0, 0.56, 0.3]} rotation-x={1.15} scale={0.8}>
+          <mesh material={M.gold} position={[-0.23, -0.02, 0]} castShadow><boxGeometry args={[0.46, 0.03, 0.66]} /></mesh>
+          <mesh material={M.gold} position={[0.23, -0.02, 0]} castShadow><boxGeometry args={[0.46, 0.03, 0.66]} /></mesh>
+          <mesh material={M.page} position={[-0.22, 0.01, 0]}><boxGeometry args={[0.42, 0.03, 0.6]} /></mesh>
+          <mesh material={M.page} position={[0.22, 0.01, 0]}><boxGeometry args={[0.42, 0.03, 0.6]} /></mesh>
+          {Array.from({ length: NP }).map((_, i) => {
+            const a = er(t, ST[4] + 0.1 + i * 0.065, ST[4] + 0.32 + i * 0.065) * Math.PI;
+            return <group key={i} rotation-z={a} position={[0, 0.03 + i * 0.001, 0]}><mesh geometry={G.pageG} material={M.page} rotation-x={-Math.PI / 2} /></group>;
+          })}
+          <sprite material={S.gold} position={[0, 0.25, 0]} scale={[1.6, 1.6, 1]} />
         </group>
-        <sprite material={S.gold} position={[0, 0.2, 0]} scale={[1.6, 1.6, 1]} />
       </group>
     );
-    S.gold.opacity = 0.25 + pulse(t, ws(29) + 0.3, 0.4) * 0.6;
+    S.gold.opacity = 0.1 + pulse(t, ws(28) + 0.2, 0.4) * 0.35;
   }
 
   if (s === 5) {
-    // caixa ADIADO empoeirada: empurrada pra frente e pra trás, não sai do lugar
+    // o boneco empurra a caixa ADIADO empoeirada: ela vai e volta, não sai do lugar
     const push = Math.sin((t - ST[5]) * 2 * Math.PI * 0.9);
     const bx = push * 0.12;
     const puffs = [0, 1, 2].map((n) => { const tp = ST[5] + 0.28 + n / 0.9; const d = t - tp; if (d < 0 || d > 0.8) return null;
@@ -334,10 +346,9 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
           <mesh material={M.box} position={[0, 0.79, 0]} castShadow><boxGeometry args={[0.82, 0.08, 0.82]} /></mesh>
           <mesh geometry={T.adiado.g} material={M.dark} position={[0, 0.42, 0.39]} />
         </group>
-        {guy([-0.55 + bx, 0, -1], M.person, 0)}
-        <group position={[-0.55 + bx, 0, -1]} rotation-z={-0.45}>
-          <mesh material={M.person} position={[0.22, 0.55, 0]}><capsuleGeometry args={[0.05, 0.32, 4, 8]} /></mesh>
-        </group>
+        {guy([-0.55 + bx, 0, -1], M.person, 0.12, false, "g5")}
+        {limb([-0.42 + bx, 0.6, -1], [-0.13 + bx, 0.5, -0.85], M.person, "la")}
+        {limb([-0.42 + bx, 0.6, -1.1], [-0.13 + bx, 0.5, -1.15], M.person, "lb")}
         {puffs}
       </group>
     );
@@ -345,8 +356,8 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
 
   if (s === 6) {
     // o 2027 voa e pousa na primeira placa, que vira HOJE
-    const hj = spring(t, ws(49) - 0.1, 0.45);
-    S.hoje.opacity = 0.8 * er(t, ws(49) - 0.1, ws(49) + 0.3);
+    const hj = spring(t, ws(48) - 0.1, 0.45);
+    S.hoje.opacity = 0.8 * er(t, ws(48) - 0.1, ws(48) + 0.3);
     content = (
       <group>
         {hj > 0.01 && <mesh geometry={T.hojeP.g} material={M.gold} position={[0, 0.07, 0.33]} scale={hj} />}
@@ -379,38 +390,35 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   }
 
   if (s === 9) {
-    // o boneco dourado abre a caixa ADIADO: sai luz e ela vira ouro; no "Hoje!" aparece HOJE grande
-    const lid = er(t, ws(88) - 0.1, ws(88) + 0.35);
-    const gk = er(t, ws(88), ws(89) + 0.3);
-    M.box.color.set("#6d7484").lerp(new THREE.Color("#f2bb56"), gk); M.box.metalness = lerp(0.2, 1, gk); M.box.roughness = lerp(0.6, 0.22, gk);
-    const hj = spring(t, ws(89) - 0.05, 0.6);
-    const reach = er(t, ws(78), ws(78) + 0.4);
-    S.gold.opacity = lid * 0.3; S.hoje.opacity = hj * 0.45;
+    // final: as caixas ADIADO formam uma escada; a cada degrau que o boneco dourado pisa a caixa vira ouro; no topo, HOJE
+    const NC = 4, H = 0.5, Wd = 0.56, xc = (j: number) => (j - (NC - 1) / 2) * Wd;
+    const c = er(t, ws(77) + 0.1, ws(86) - 0.05) * NC;            // 0 = no chão, 4 = no topo
+    const j = Math.floor(c), f = c - j;
+    const px = j === 0 ? lerp(xc(0) - Wd, xc(0), ease(f)) : lerp(xc(j - 1), xc(j), ease(f));
+    const yA = j === 0 ? 0 : j * H, yB = Math.min(NC, j + 1) * H;
+    const py = c >= NC ? NC * H : lerp(yA, yB, ease(f * 1.4)) + Math.sin(Math.PI * Math.min(1, f * 1.2)) * 0.22;
+    const finalX = c >= NC ? xc(NC - 1) : px;
+    const hj = spring(t, ws(87) - 0.05, 0.6);
+    S.hoje.opacity = hj * 0.7; S.gold.opacity = hj * 0.35;
+    boxM.forEach((m, n) => { const g = er(t, ws(77) + 0.1 + (n + 0.75) * (ws(86) - ws(77) - 0.15) / NC - 0.1, ws(77) + 0.1 + (n + 0.75) * (ws(86) - ws(77) - 0.15) / NC + 0.15);
+      m.color.set("#6d7484").lerp(new THREE.Color("#f2bb56"), g); m.metalness = lerp(0.2, 1, g); m.roughness = lerp(0.6, 0.22, g); (m as any).userData.g = g; });
     content = (
       <group>
-        <group position={[0.3, 0, 0]}>
-          <mesh material={M.box} position={[0, 0.38, 0]} castShadow receiveShadow><boxGeometry args={[0.76, 0.76, 0.76]} /></mesh>
-          <group position={[0, 0.79, -0.41]} rotation-x={-lid * 1.9}>
-            <mesh material={M.box} position={[0, 0, 0.41]} castShadow><boxGeometry args={[0.82, 0.08, 0.82]} /></mesh>
+        {Array.from({ length: NC }).map((_, n) => (
+          <group key={n} position={[xc(n), 0, 0]}>
+            {Array.from({ length: n + 1 }).map((__, b) => (
+              <group key={b} position={[0, H / 2 + b * H, 0]}>
+                <mesh material={boxM[n]} castShadow receiveShadow><boxGeometry args={[H - 0.02, H - 0.02, H - 0.02]} /></mesh>
+                {b === n && (boxM[n] as any).userData.g < 0.5 && <mesh geometry={T.adiadoP.g} material={M.dark} position={[0, 0, H / 2]} />}
+              </group>
+            ))}
           </group>
-          <mesh geometry={T.adiado.g} material={M.dark} position={[0, 0.42, 0.39]} visible={gk < 0.6} />
-          {lid > 0.01 && <mesh material={M.beam} position={[0, 1.6, 0]}><cylinderGeometry args={[0.55, 0.3, 1.6, 32, 1, true]} /></mesh>}
-          <sprite material={S.gold} position={[0, 0.9, 0]} scale={[1.2, 1.4, 1]} />
-        </group>
-        {guy([-0.55, 0, 0.05], M.goldGuy, 0, false, "g9")}
-        <group position={[-0.55, 0, 0.05]} rotation-z={-0.3 - reach * 0.5}>
-          <mesh material={M.goldGuy} position={[0.2, 0.6, 0]}><capsuleGeometry args={[0.05, 0.32, 4, 8]} /></mesh>
-        </group>
-        {hj > 0.01 && <mesh geometry={T.hoje.g} material={M.gold} position={[0.3, 1.0 + hj * 0.35, 0.5]} scale={hj * 0.8} castShadow />}
-        <sprite material={S.hoje} position={[0.3, 1.8, -0.4]} scale={[3.2, 2.2, 1]} />
+        ))}
+        {guy([finalX, py, 0.02], M.goldGuy, 0, false, "g9")}
+        {hj > 0.01 && <mesh geometry={T.hoje.g} material={M.gold} position={[0.2, NC * H + 1.4 + (1 - hj) * -0.4, 0.1]} scale={hj} castShadow />}
+        <sprite material={S.hoje} position={[0.2, NC * H + 1.4, -0.5]} scale={[3.4, 2.4, 1]} />
       </group>
     );
-  }
-
-  if (s === 10) {
-    // final: o boneco dourado anda pelas 23 placas acesas até o 2027 que brilha no fim do caminho
-    const walk = lt * 1.1, step = Math.abs(Math.sin(lt * Math.PI * 2.2)) * 0.06;
-    content = <group>{guy([0, 0.06 + step, -0.2 - walk], M.goldGuy, 0.06, false, "g10")}</group>;
   }
 
   return (
@@ -462,7 +470,9 @@ export const Anim2027: React.FC = () => {
   const t = frame / fps;
   const s = sceneOf(t);
   const lt = t - ST[s];
-  const cut = s > 0 ? Math.max(0, 1 - lt / 0.16) : 0;
+  const cut = s > 1 ? Math.max(0, 1 - lt / 0.16) : 0;
+  const pd = t - ws(14), paraK = pd > 0 && pd < 0.6 ? Math.min(1, pd / 0.08) * Math.min(1, (0.6 - pd) / 0.12) : 0;   // "PARA!" na tela
+  const nTreino = s === 3 ? 1 + Math.floor(22 * er(t, ST[3] + 0.15, ws(22) + 0.25)) : 0;
   return (
     <AbsoluteFill style={{ background: BG }}>
       <Audio src={staticFile(`${D}/mix.wav`)} />
@@ -471,13 +481,22 @@ export const Anim2027: React.FC = () => {
           <World t={t} font={font} />
         </ThreeCanvas>
       )}
-      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%)" }} />
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0) 55%, rgba(0,0,0,.3) 100%)" }} />
       <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(10,14,22,.85) 0%, rgba(10,14,22,0) 24%, rgba(10,14,22,0) 64%, rgba(10,14,22,.8) 82%)" }} />
       <AbsoluteFill style={{ background: "#000", opacity: cut * 0.85 }} />
       <div style={{ position: "absolute", top: 236, left: 120, right: 120, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, fontSize: 66, lineHeight: 1.04, letterSpacing: 2, whiteSpace: "nowrap", textShadow: "0 4px 18px rgba(0,0,0,.6)" }}>
         <div style={{ color: WHITE }}>{HOOK[0]}</div>
         <div style={{ color: GOLD }}>{HOOK[1]}</div>
       </div>
+      {paraK > 0 && (
+        <div style={{ position: "absolute", left: 120, right: 120, top: 850, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, fontSize: 230, lineHeight: 1, color: GOLD, letterSpacing: 4, opacity: paraK, transform: `scale(${1.25 - 0.25 * Math.min(1, pd / 0.12)})`, textShadow: "0 10px 40px rgba(0,0,0,.8), 0 0 60px rgba(255,180,60,.45)" }}>PARA!</div>
+      )}
+      {nTreino > 0 && (
+        <div style={{ position: "absolute", left: 690, width: 250, top: 700, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, color: GOLD, textShadow: "0 6px 24px rgba(0,0,0,.8)" }}>
+          <div style={{ fontSize: 150, lineHeight: 1 }}>{nTreino}</div>
+          <div style={{ fontSize: 48, letterSpacing: 3, color: WHITE }}>TREINOS</div>
+        </div>
+      )}
       <Caption t={t} />
       <div style={{ position: "absolute", left: 0, top: 1556, width: 1080, height: 96, display: "flex", justifyContent: "center", alignItems: "center", gap: 22, color: "#edeae3", fontFamily: BARLOW }}>
         <Img src={staticFile(`${D}/avatar.png`)} style={{ width: 96, height: 96, borderRadius: "50%" }} />
