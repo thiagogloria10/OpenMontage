@@ -51,10 +51,10 @@ const useFonts = () => {
 };
 const useFont3D = () => {
   const [f, setF] = useState<any>(null);
-  // f = { bar: Barlow 700, sig: Great Vibes (assinatura) }
+  // f = { bar: Barlow 700 }
   const [h] = useState(() => delayRender("fonte 3D"));
   useEffect(() => {
-    Promise.all([`${D}/barlow700.typeface.json`, `${D}/greatvibes.typeface.json`].map((u) => fetch(staticFile(u)).then((r) => r.json()))).then(([a, b]) => { const L = new FontLoader(); setF({ bar: L.parse(a), sig: L.parse(b) }); continueRender(h); }).catch((e) => { console.error(e); continueRender(h); });
+    fetch(staticFile(`${D}/barlow700.typeface.json`)).then((r) => r.json()).then((a) => { setF({ bar: new FontLoader().parse(a) }); continueRender(h); }).catch((e) => { console.error(e); continueRender(h); });
   }, [h]);
   return f;
 };
@@ -92,12 +92,24 @@ const boltGeo = (seed: number, h: number) => {
   for (let i = 0; i < pts.length - 1; i++) path.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
   return new THREE.TubeGeometry(path as any, 60, 0.035, 5, false);
 };
-// assinatura cursiva (desenhada aos poucos com setDrawRange)
-const SIG_SEG = 260, SIG_RAD = 6;
-const sigGeo = () => {   // floreio embaixo da assinatura
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= 40; i++) { const u = i / 40; pts.push(V3(lerp(-0.95, 0.9, u), Math.sin(u * Math.PI) * -0.05 + (u > 0.85 ? (u - 0.85) * 0.9 : 0), 0)); }
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), SIG_SEG, 0.012, SIG_RAD, false);
+// assinatura: rabisco de autógrafo (sem letras), tubo com espessura de caneta (fino nas pontas); desenhado aos poucos com setDrawRange
+const SIG_SEG = 700, SIG_RAD = 8;
+const SIG_PTS = [[-0.95, -0.12], [-0.82, 0.12], [-0.66, 0.36], [-0.55, 0.4], [-0.54, 0.26], [-0.66, 0.02], [-0.78, -0.2], [-0.72, -0.26], [-0.58, -0.1],
+  [-0.47, 0.08], [-0.41, 0.17], [-0.44, 0.1], [-0.38, -0.06], [-0.28, 0.04], [-0.18, 0.3], [-0.13, 0.33], [-0.15, 0.18], [-0.17, 0.0], [-0.08, -0.09],
+  [0.02, 0.04], [0.08, 0.12], [0.06, 0.06], [0.12, -0.05], [0.22, 0.05], [0.32, 0.24], [0.36, 0.25], [0.33, 0.1], [0.33, -0.03], [0.43, -0.06], [0.55, 0.06], [0.66, 0.1], [0.74, 0.02],
+  [0.7, -0.12], [0.5, -0.2], [0.1, -0.24], [-0.35, -0.23], [-0.72, -0.16], [-0.88, -0.08]];
+const sigGeo = () => {
+  const K = 1.15, cx = -0.105;
+  const curve = new THREE.CatmullRomCurve3(SIG_PTS.map(([x, y]) => V3((x - cx) * K, y * K, 0)), false, "centripetal");
+  const g = new THREE.TubeGeometry(curve, SIG_SEG, 0.02, SIG_RAD, false);
+  const pos = g.attributes.position as THREE.BufferAttribute, c = V3(0, 0, 0), v = V3(0, 0, 0);
+  for (let i = 0; i <= SIG_SEG; i++) {
+    const u = i / SIG_SEG; curve.getPointAt(u, c);
+    const r = (0.35 + 0.65 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.15)), 0.35)) * (0.85 + 0.15 * Math.sin(u * 47));   // pressão da caneta
+    for (let j = 0; j <= SIG_RAD; j++) { const k = i * (SIG_RAD + 1) + j; v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c); pos.setXYZ(k, v.x, v.y, v.z); }
+  }
+  pos.needsUpdate = true; g.computeVertexNormals();
+  return g;
 };
 
 const Castle: React.FC<{ M: any; pos: number[]; rot?: number; s: number }> = ({ M, pos, rot = 0, s }) => s <= 0.001 ? null : (
@@ -126,7 +138,6 @@ const World: React.FC<{ t: number; fonts: any }> = ({ t, fonts }) => {
     scene.background = new THREE.Color(BG);
     scene.fog = new THREE.Fog(BG, 13, 34);
     gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
-    gl.localClippingEnabled = true;
     gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05;
     const phys = (o: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial(o);
     const M = {
@@ -152,7 +163,6 @@ const World: React.FC<{ t: number; fonts: any }> = ({ t, fonts }) => {
       beam: new THREE.MeshBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       path: new THREE.MeshStandardMaterial({ color: GOLD, emissive: "#ffb43a", emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.3 }),
       sig: phys({ color: "#f6c766", metalness: 1, roughness: 0.16, clearcoat: 1, emissive: "#ffb43a", emissiveIntensity: 0.5, envMapIntensity: 1.5 }),
-      flourish: new THREE.MeshStandardMaterial({ color: GOLD2, emissive: "#ffb43a", emissiveIntensity: 1.2, metalness: 0.7, roughness: 0.25 }),
       folder: phys({ color: "#14161c", roughness: 0.4, clearcoat: 1 }),
     };
     const G = {
@@ -177,11 +187,7 @@ const World: React.FC<{ t: number; fonts: any }> = ({ t, fonts }) => {
     confetti.frustumCulled = false;
     const rain = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.007, 0.007, 0.32, 4), new THREE.MeshBasicMaterial({ color: "#9cc6ff", transparent: true, opacity: 0.5, depthWrite: false }), 220);
     rain.frustumCulled = false;
-    // assinatura 3D (Great Vibes) — largura ajustada para caber na placa; revelada por um plano de corte
-    const sig = textGeo(fonts.sig, "Foco no essencial", 0.3, 0.035);
-    const clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), -10);
-    (M.sig as any).clippingPlanes = [clip];
-    return { M, G, T, S, confetti, rain, sig, sigK: 1.95 / sig.w, clip };
+    return { M, G, T, S, confetti, rain };
   }, [fonts]);
   const { M, G, T, S } = R;
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -482,21 +488,15 @@ const World: React.FC<{ t: number; fonts: any }> = ({ t, fonts }) => {
   }
 
   if (s === 8) {
-    // assinatura "Foco no essencial" escrita à mão em ouro (Great Vibes 3D revelada da esquerda p/ direita) + floreio embaixo;
-    // em "obra" o castelo de ouro sobe atrás da placa
-    const w = er(t, ws(115) - 0.1, ws(121) + 0.1);
-    const fl = er(t, ws(121) + 0.05, ws(121) + 0.55);
-    const SW = R.sig.w * R.sigK, x0 = -SW / 2;
-    const cx = lerp(x0 - 0.02, -x0 + 0.05, w);
-    R.clip.constant = cx;                                  // mostra só x <= cx
-    G.sig.setDrawRange(0, Math.floor(fl * SIG_SEG) * SIG_RAD * 6);
-    const tipF = (G.sig.parameters as any).path.getPointAt(Math.max(0.001, Math.min(1, fl)));
-    const writing = w > 0.001 && w < 0.999, flo = fl > 0.001 && fl < 0.999;
-    const ty = 0.05 + Math.sin(t * 26) * 0.09 + Math.sin(t * 11) * 0.05;
+    // assinatura (rabisco de autógrafo, sem letras) escrita em ouro numa placa de pedra; em "obra" o castelo de ouro sobe atrás
+    const w = er(t, ws(115) - 0.1, ws(121) + 0.3);
+    G.sig.setDrawRange(0, Math.floor(w * SIG_SEG) * SIG_RAD * 6);
+    const tip = (G.sig.parameters as any).path.getPointAt(Math.max(0.001, Math.min(1, w)));
+    const writing = w > 0.001 && w < 0.999;
     const rise = spring(t, ws(122) - 0.2, 0.9);
     const fez = pulse(t, ws(126) + 0.1, 0.4);
     M.sig.emissiveIntensity = 0.5 + fez * 0.8 + (writing ? 0.3 : 0);
-    S.gold.opacity = 0.4 + rise * 0.4 + fez * 0.3; S.flame.opacity = writing || flo ? 0.95 : 0;
+    S.gold.opacity = 0.4 + rise * 0.4 + fez * 0.3; S.flame.opacity = writing ? 0.95 : 0;
     content = (
       <group>
         <group position={[0, 0.5, 0.6]} rotation-x={-0.35}>
@@ -505,11 +505,9 @@ const World: React.FC<{ t: number; fonts: any }> = ({ t, fonts }) => {
           {[[-1.16, 0.44], [1.16, 0.44], [-1.16, -0.44], [1.16, -0.44]].map((c, i) => <mesh key={i} material={M.gold} position={[c[0], c[1], 0.08]}><sphereGeometry args={[0.03, 16, 12]} /></mesh>)}
           <mesh material={M.gold} position={[0, 0.47, 0.072]}><boxGeometry args={[2.3, 0.008, 0.01]} /></mesh>
           <mesh material={M.gold} position={[0, -0.47, 0.072]}><boxGeometry args={[2.3, 0.008, 0.01]} /></mesh>
-          <group position={[0, 0.0, 0.075]}>
-            <mesh geometry={R.sig.g} material={M.sig} position={[0, 0.06, 0.02]} scale={[R.sigK, R.sigK, 1]} />
-            <mesh geometry={G.sig} material={M.flourish} position={[0, -0.22, 0.02]} />
-            {writing && <sprite material={S.flame} position={[cx, ty, 0.06]} scale={[0.32, 0.32, 1]} />}
-            {flo && <sprite material={S.flame} position={[tipF.x, tipF.y - 0.22, 0.06]} scale={[0.28, 0.28, 1]} />}
+          <group position={[0, 0.02, 0.09]}>
+            <mesh geometry={G.sig} material={M.sig} castShadow />
+            {writing && <sprite material={S.flame} position={[tip.x, tip.y, 0.05]} scale={[0.3, 0.3, 1]} />}
           </group>
         </group>
         <Castle M={M} pos={[0, -2.4 * (1 - rise), -2.3]} s={1.65} />
