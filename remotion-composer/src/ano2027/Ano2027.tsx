@@ -492,9 +492,9 @@ export const Anim2027: React.FC = () => {
         <div style={{ position: "absolute", left: 120, right: 120, top: 850, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, fontSize: 230, lineHeight: 1, color: GOLD, letterSpacing: 4, opacity: paraK, transform: `scale(${1.25 - 0.25 * Math.min(1, pd / 0.12)})`, textShadow: "0 10px 40px rgba(0,0,0,.8), 0 0 60px rgba(255,180,60,.45)" }}>PARA!</div>
       )}
       {nTreino > 0 && (
-        <div style={{ position: "absolute", left: 690, width: 250, top: 700, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, color: GOLD, textShadow: "0 6px 24px rgba(0,0,0,.8)" }}>
-          <div style={{ fontSize: 150, lineHeight: 1 }}>{nTreino}</div>
-          <div style={{ fontSize: 48, letterSpacing: 3, color: WHITE }}>TREINOS</div>
+        <div style={{ position: "absolute", left: 340, width: 400, top: 405, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, color: GOLD, textShadow: "0 6px 24px rgba(0,0,0,.8)" }}>
+          <div style={{ fontSize: 120, lineHeight: 1 }}>{nTreino}</div>
+          <div style={{ fontSize: 46, lineHeight: 1.1, letterSpacing: 3, color: WHITE }}>TREINOS</div>
         </div>
       )}
       <Caption t={t} />
