@@ -9,7 +9,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import TEMPOS from "./tempos.json";
 
 // ==================================================================
-// "Talentoso 3D" — fala do Cadar 09 (Caveira do BOPE), voz Aquele Plot (take 3).
+// "Talentoso 3D" v2 — fala ORIGINAL do Cadar 09 (Caveira do BOPE) + música dramática (Blade Runner 2049) a -33 LUFS.
 // Animação 3D em código (three.js): cada frase vira uma cena 3D com ouro metálico, sombras e reflexo.
 // 0 troféu TALENTO apaga · 1 placas + muro de ouro · 2 pessoas sob a chuva · 3-4 castelo no balão-coração que murcha
 // 5-6 pilar RAZÃO e o núcleo POR QUÊ? · 7 torre de ouro crescendo na chuva (TRISTE) e nos raios (P**O)
@@ -26,7 +26,8 @@ type W = { w: string; s: number; e: number };
 const ST: number[] = TEMPOS.ST;
 export const TOTAL: number = TEMPOS.TOTAL;
 const WORDS: W[] = TEMPOS.words as W[];
-const ws = (i: number) => WORDS[i].s;
+const MAP: Record<string, number> = (TEMPOS as any).MAP || {};
+const ws = (i: number) => WORDS[MAP[String(i)] ?? i].s;   // índices do código → palavra da fala original
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -34,6 +35,7 @@ const ease = (x: number) => { x = clamp01(x); return x * x * (3 - 2 * x); };
 const er = (t: number, a: number, b: number) => ease((t - a) / (b - a));
 const spring = (t: number, a: number, dur = 0.5) => { const x = (t - a) / dur; if (x <= 0) return 0; if (x >= 1) return 1; return 1 - Math.exp(-6 * x) * Math.cos(9 * x); };
 const hash = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+const ROWS = () => [ST[1] + 0.12, ST[1] + 0.4, ws(12) - 0.1, ws(15) - 0.1, ws(19) - 0.1, ws(22) - 0.1];
 const sceneOf = (t: number) => { let s = 0; for (let i = 0; i < ST.length; i++) if (t >= ST[i]) s = i; return s; };
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const lv = (a: number[], b: number[], k: number) => V3(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
@@ -186,7 +188,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   }
   cp = cl.clone().add(cp.clone().sub(cl).multiplyScalar(s === 7 ? 1.05 : 1.2));   // afasta um pouco: cena cabe entre a frase e a legenda
   // tremida nos impactos
-  const hits = [...(s === 1 ? [2.5, 3.1, 3.92, 4.72, 5.6, 5.95].map((x) => x + 0.28) : []), ...(s === 4 ? [ws(53) + 0.35, ws(58) + 0.35] : [])];
+  const hits = [...(s === 1 ? ROWS().map((x) => x + 0.28) : []), ...(s === 4 ? [ws(53) + 0.35, ws(58) + 0.35] : [])];
   hits.forEach((h) => { const d = t - h; if (d > 0 && d < 0.35) shake += (1 - d / 0.35) * 0.05; });
   if (s === 7) [ws(92), ws(92) + 0.32, ws(92) + 0.62].forEach((h) => { const d = t - h; if (d > 0 && d < 0.3) shake += (1 - d / 0.3) * 0.06; });
   cp.x += Math.sin(t * 71) * shake; cp.y += Math.cos(t * 63) * shake;
@@ -264,7 +266,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
     const gap = 0.14, tw = lab.reduce((a, p) => a + p.g.w, 0) + gap * (lab.length - 1);
     let x0 = -tw / 2;
     const parts = lab.map((p, i) => { const x = x0 + p.g.w / 2; x0 += p.g.w + gap; return <mesh key={i} geometry={p.g.g} material={p.m} position={[x, 0, 0.12]} />; });
-    const ROWT = [2.5, 3.1, 3.92, 4.72, 5.6, 5.95];
+    const ROWT = ROWS();
     const bricks: React.ReactNode[] = [];
     ROWT.forEach((rt, r) => {
       const n = r % 2 ? 3 : 4;
