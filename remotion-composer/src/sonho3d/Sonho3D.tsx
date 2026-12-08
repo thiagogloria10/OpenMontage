@@ -51,9 +51,10 @@ const useFonts = () => {
 };
 const useFont3D = () => {
   const [f, setF] = useState<any>(null);
+  // f = { bar: Barlow 700, sig: Great Vibes (assinatura) }
   const [h] = useState(() => delayRender("fonte 3D"));
   useEffect(() => {
-    fetch(staticFile(`${D}/barlow700.typeface.json`)).then((r) => r.json()).then((j) => { setF(new FontLoader().parse(j)); continueRender(h); }).catch((e) => { console.error(e); continueRender(h); });
+    Promise.all([`${D}/barlow700.typeface.json`, `${D}/greatvibes.typeface.json`].map((u) => fetch(staticFile(u)).then((r) => r.json()))).then(([a, b]) => { const L = new FontLoader(); setF({ bar: L.parse(a), sig: L.parse(b) }); continueRender(h); }).catch((e) => { console.error(e); continueRender(h); });
   }, [h]);
   return f;
 };
@@ -93,14 +94,10 @@ const boltGeo = (seed: number, h: number) => {
 };
 // assinatura cursiva (desenhada aos poucos com setDrawRange)
 const SIG_SEG = 260, SIG_RAD = 6;
-const sigGeo = () => {
+const sigGeo = () => {   // floreio embaixo da assinatura
   const pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= 60; i++) {
-    const u = i / 60, x = lerp(-0.85, 0.85, u);
-    const y = Math.sin(u * Math.PI * 5.2) * 0.16 * (1 - u * 0.4) + Math.sin(u * Math.PI * 13) * 0.05 + (u < 0.12 ? (0.12 - u) * 1.6 : 0);
-    pts.push(V3(x + Math.sin(u * Math.PI * 10) * 0.05, y, 0));
-  }
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), SIG_SEG, 0.022, SIG_RAD, false);
+  for (let i = 0; i <= 40; i++) { const u = i / 40; pts.push(V3(lerp(-0.95, 0.9, u), Math.sin(u * Math.PI) * -0.05 + (u > 0.85 ? (u - 0.85) * 0.9 : 0), 0)); }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), SIG_SEG, 0.012, SIG_RAD, false);
 };
 
 const Castle: React.FC<{ M: any; pos: number[]; rot?: number; s: number }> = ({ M, pos, rot = 0, s }) => s <= 0.001 ? null : (
@@ -120,7 +117,8 @@ const Castle: React.FC<{ M: any; pos: number[]; rot?: number; s: number }> = ({ 
 );
 
 // ------------------------------------------------------------------ mundo 3D
-const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
+const World: React.FC<{ t: number; fonts: any }> = ({ t, fonts }) => {
+  const font = fonts.bar;
   const { camera, scene, gl } = useThree();
   const R = useMemo(() => {
     const pm = new THREE.PMREMGenerator(gl);
@@ -128,6 +126,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
     scene.background = new THREE.Color(BG);
     scene.fog = new THREE.Fog(BG, 13, 34);
     gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    gl.localClippingEnabled = true;
     gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05;
     const phys = (o: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial(o);
     const M = {
@@ -146,13 +145,14 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
       person: new THREE.MeshStandardMaterial({ color: "#8a92a4", roughness: 0.55, metalness: 0.1 }),
       gray: phys({ color: "#6d7484", roughness: 0.55, metalness: 0.2, clearcoat: 0.4 }),
       cloud: new THREE.MeshStandardMaterial({ color: "#3a4150", roughness: 0.95 }),
-      stone: phys({ color: "#2a2f3a", roughness: 0.7, metalness: 0.05 }),
+      stone: phys({ color: "#1a1e27", roughness: 0.62, metalness: 0.0, envMapIntensity: 0.25 }),
       floor: new THREE.MeshStandardMaterial({ color: "#121a2a", roughness: 0.32, metalness: 0.4 }),
       string: new THREE.MeshStandardMaterial({ color: "#d8d8d8", roughness: 0.6 }),
       bolt: new THREE.MeshBasicMaterial({ color: "#cfe3ff", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
       beam: new THREE.MeshBasicMaterial({ color: "#ffe2a0", transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
       path: new THREE.MeshStandardMaterial({ color: GOLD, emissive: "#ffb43a", emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.3 }),
-      sig: new THREE.MeshStandardMaterial({ color: GOLD2, emissive: "#ffb43a", emissiveIntensity: 1.8, metalness: 0.6, roughness: 0.3 }),
+      sig: phys({ color: "#f6c766", metalness: 1, roughness: 0.16, clearcoat: 1, emissive: "#ffb43a", emissiveIntensity: 0.5, envMapIntensity: 1.5 }),
+      flourish: new THREE.MeshStandardMaterial({ color: GOLD2, emissive: "#ffb43a", emissiveIntensity: 1.2, metalness: 0.7, roughness: 0.25 }),
       folder: phys({ color: "#14161c", roughness: 0.4, clearcoat: 1 }),
     };
     const G = {
@@ -177,8 +177,12 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
     confetti.frustumCulled = false;
     const rain = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.007, 0.007, 0.32, 4), new THREE.MeshBasicMaterial({ color: "#9cc6ff", transparent: true, opacity: 0.5, depthWrite: false }), 220);
     rain.frustumCulled = false;
-    return { M, G, T, S, confetti, rain };
-  }, [font]);
+    // assinatura 3D (Great Vibes) — largura ajustada para caber na placa; revelada por um plano de corte
+    const sig = textGeo(fonts.sig, "Foco no essencial", 0.3, 0.035);
+    const clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), -10);
+    (M.sig as any).clippingPlanes = [clip];
+    return { M, G, T, S, confetti, rain, sig, sigK: 1.95 / sig.w, clip };
+  }, [fonts]);
   const { M, G, T, S } = R;
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
@@ -199,7 +203,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   if (s === 7) { cp = lv([1.6, 1.4, 6.8], [-0.8, 1.9, 7.4], k); cl = V3(0, 1.0, -0.6); }
   if (s === 8) {
     const back = er(t, ws(122) - 0.1, ws(126) + 0.6);
-    cp = lv([0.4, 2.3, 8.4], [1.6, 2.8, 10.8], back); cl = lv([0, 0.55, 0], [0, 1.6, -1.6], back);
+    cp = lv([0.4, 2.3, 8.4], [1.4, 2.6, 12.0], back); cl = lv([0, 0.55, 0], [0, 1.15, -1.6], back);
   }
   cp = cl.clone().add(cp.clone().sub(cl).multiplyScalar([1.4, 1.15, 1.15, 1.4, 1.55, 1.5, 1.15, 1.15, 1.0][s]));
   let shake = 0;
@@ -216,7 +220,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   const dark4 = s === 4 ? er(t, ws(74), ws(78) + 0.3) : 0;
   const choose5 = s === 5 ? er(t, ws(87) - 0.1, ws(91) + 0.2) : 0;
   const flash7 = s === 7 ? pulse(t, ws(105) + 0.1, 0.22) : 0;
-  const keyI = s === 4 ? lerp(2.6, 0.5, dark4) : s === 5 ? lerp(2.2, 0.7, choose5) : s === 7 ? 1.1 : s === 1 ? 1.4 : 2.6;
+  const keyI = s === 4 ? lerp(2.6, 0.5, dark4) : s === 5 ? lerp(2.2, 0.7, choose5) : s === 7 ? 1.1 : s === 1 ? 1.4 : s === 8 ? 1.2 : 2.6;
   const rimC = s === 7 ? "#6f9bff" : s === 2 ? "#9fb4ff" : "#ffcf7a";
   const lights = (
     <>
@@ -478,24 +482,37 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
   }
 
   if (s === 8) {
-    // a assinatura é escrita em ouro numa placa de pedra; em "obra" o castelo de ouro aparece atrás
-    const w = er(t, ws(115) - 0.1, ws(121) + 0.2);
-    G.sig.setDrawRange(0, Math.floor(w * SIG_SEG) * SIG_RAD * 6);
-    const tip = (G.sig.parameters as any).path.getPointAt(Math.max(0.001, Math.min(1, w)));
+    // assinatura "Foco no essencial" escrita à mão em ouro (Great Vibes 3D revelada da esquerda p/ direita) + floreio embaixo;
+    // em "obra" o castelo de ouro sobe atrás da placa
+    const w = er(t, ws(115) - 0.1, ws(121) + 0.1);
+    const fl = er(t, ws(121) + 0.05, ws(121) + 0.55);
+    const SW = R.sig.w * R.sigK, x0 = -SW / 2;
+    const cx = lerp(x0 - 0.02, -x0 + 0.05, w);
+    R.clip.constant = cx;                                  // mostra só x <= cx
+    G.sig.setDrawRange(0, Math.floor(fl * SIG_SEG) * SIG_RAD * 6);
+    const tipF = (G.sig.parameters as any).path.getPointAt(Math.max(0.001, Math.min(1, fl)));
+    const writing = w > 0.001 && w < 0.999, flo = fl > 0.001 && fl < 0.999;
+    const ty = 0.05 + Math.sin(t * 26) * 0.09 + Math.sin(t * 11) * 0.05;
     const rise = spring(t, ws(122) - 0.2, 0.9);
     const fez = pulse(t, ws(126) + 0.1, 0.4);
-    S.gold.opacity = 0.4 + rise * 0.4 + fez * 0.3; S.flame.opacity = w > 0 && w < 1 ? 0.9 : 0;
+    M.sig.emissiveIntensity = 0.5 + fez * 0.8 + (writing ? 0.3 : 0);
+    S.gold.opacity = 0.4 + rise * 0.4 + fez * 0.3; S.flame.opacity = writing || flo ? 0.95 : 0;
     content = (
       <group>
-        <group position={[0, 0.45, 0.6]} rotation-x={-0.35}>
-          <mesh material={M.stone} castShadow receiveShadow><boxGeometry args={[2.1, 0.9, 0.14]} /></mesh>
-          <mesh material={M.gold} position={[0, 0, -0.01]}><boxGeometry args={[2.18, 0.98, 0.1]} /></mesh>
-          <group position={[0, 0, 0.075]}>
-            <mesh geometry={G.sig} material={M.sig} />
-            <sprite material={S.flame} position={[tip.x, tip.y, 0.05]} scale={[0.35, 0.35, 1]} />
+        <group position={[0, 0.5, 0.6]} rotation-x={-0.35}>
+          <mesh material={M.stone} castShadow receiveShadow><boxGeometry args={[2.5, 1.05, 0.14]} /></mesh>
+          <mesh material={M.gold} position={[0, 0, -0.01]}><boxGeometry args={[2.6, 1.15, 0.1]} /></mesh>
+          {[[-1.16, 0.44], [1.16, 0.44], [-1.16, -0.44], [1.16, -0.44]].map((c, i) => <mesh key={i} material={M.gold} position={[c[0], c[1], 0.08]}><sphereGeometry args={[0.03, 16, 12]} /></mesh>)}
+          <mesh material={M.gold} position={[0, 0.47, 0.072]}><boxGeometry args={[2.3, 0.008, 0.01]} /></mesh>
+          <mesh material={M.gold} position={[0, -0.47, 0.072]}><boxGeometry args={[2.3, 0.008, 0.01]} /></mesh>
+          <group position={[0, 0.0, 0.075]}>
+            <mesh geometry={R.sig.g} material={M.sig} position={[0, 0.06, 0.02]} scale={[R.sigK, R.sigK, 1]} />
+            <mesh geometry={G.sig} material={M.flourish} position={[0, -0.22, 0.02]} />
+            {writing && <sprite material={S.flame} position={[cx, ty, 0.06]} scale={[0.32, 0.32, 1]} />}
+            {flo && <sprite material={S.flame} position={[tipF.x, tipF.y - 0.22, 0.06]} scale={[0.28, 0.28, 1]} />}
           </group>
         </group>
-        <Castle M={M} pos={[0, -2.6 * (1 - rise), -1.8]} s={2.0} />
+        <Castle M={M} pos={[0, -2.4 * (1 - rise), -2.3]} s={1.65} />
         <sprite material={S.gold} position={[0, 1.3, -2.4]} scale={[5 * rise + 0.5, 4 * rise + 0.5, 1]} />
       </group>
     );
@@ -553,7 +570,7 @@ export const Sonho3D: React.FC = () => {
       <Audio src={staticFile(`${D}/mix.wav`)} />
       {font && (
         <ThreeCanvas width={width} height={height} camera={{ fov: 34, position: [0, 2, 10] }} shadows gl={{ antialias: true, preserveDrawingBuffer: true }}>
-          <World t={t} font={font} />
+          <World t={t} fonts={font} />
         </ThreeCanvas>
       )}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 44%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%)" }} />
