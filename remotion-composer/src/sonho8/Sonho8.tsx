@@ -93,6 +93,16 @@ const boltGeo = (seed: number, h: number) => {
   return new THREE.TubeGeometry(path as any, 60, 0.035, 5, false);
 };
 
+const heartShape = (half = 0) => {   // 0 coração inteiro · -1 metade esquerda · 1 metade direita (rachado)
+  const s = new THREE.Shape();
+  const zig = [[0.06, 0.15], [-0.05, 0], [0.05, -0.15], [-0.03, -0.32]];
+  const side = (k: number) => { s.bezierCurveTo(0.1 * k, -0.35, 0.6 * k, -0.1, 0.55 * k, 0.25); s.bezierCurveTo(0.5 * k, 0.55, 0.12 * k, 0.6, 0, 0.3); };
+  s.moveTo(0, -0.5);
+  if (half === 0) { side(1); s.bezierCurveTo(-0.12, 0.6, -0.5, 0.55, -0.55, 0.25); s.bezierCurveTo(-0.6, -0.1, -0.1, -0.35, 0, -0.5); }
+  else { side(half); zig.forEach((p) => s.lineTo(p[0], p[1])); s.lineTo(0, -0.5); }
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.04, bevelSegments: 3 });
+  g.translate(0, 0, -0.11); return g;
+};
 const Castle: React.FC<{ M: any; pos: number[]; rot?: number; s: number }> = ({ M, pos, rot = 0, s }) => s <= 0.001 ? null : (
   <group position={pos as any} rotation-z={rot} scale={s}>
     <mesh material={M.gold} position={[0, 0.17, 0]} castShadow><boxGeometry args={[0.9, 0.34, 0.5]} /></mesh>
@@ -148,7 +158,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
       star: starGeo(), ingot: ingotGeo(),
       capsule: new THREE.CapsuleGeometry(0.16, 0.4, 6, 16), head: new THREE.SphereGeometry(0.17, 32, 16),
       sphere: new THREE.SphereGeometry(1, 32, 16), dome: new THREE.SphereGeometry(0.3, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-      cube: new THREE.BoxGeometry(0.3, 0.3, 0.3), plate: new THREE.CylinderGeometry(0.33, 0.28, 0.03, 48),
+      cube: new THREE.BoxGeometry(0.3, 0.3, 0.3), heartL: heartShape(-1), heartR: heartShape(1), coin: new THREE.CylinderGeometry(0.075, 0.075, 0.022, 28), plate: new THREE.CylinderGeometry(0.33, 0.28, 0.03, 48),
       bolts: [boltGeo(3, 3.2), boltGeo(9, 3.2)], tile: new THREE.BoxGeometry(0.5, 0.04, 0.42),
     };
     const T = {
@@ -347,11 +357,43 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
         </group>
       </group>
     );
-    const blocks = DROP.map((d, i) => {
-      const e = spring(t, d, 0.45); if (e <= 0.001) return null;
-      const bp = [[-0.17, 0.18, 0], [0.17, 0.18, 0], [0, 0.48, 0], [0.0, 0.18, 0.2]][i];
-      return <mesh key={i} geometry={G.cube} material={M.gray} position={[bp[0], bp[1] + (1 - e) * 2.5, bp[2] - 0.05]} rotation-y={i * 0.4} scale={[1, 1, 1]} castShadow receiveShadow />;
-    });
+    // em cada palavra cai na balança uma ilustração cinza do que ele fala:
+    // aceitação = joinha (like) · carência = coração rachado · conforto = sofazinho · coisas pequenas = moedas
+    // cada ilustração aparece grande na frente quando ele fala a palavra e depois voa para o prato da balança
+    const panTop = V3(rp.x, rp.y - 0.72 + 0.03, 0);
+    const FIN = [[-0.3, 0, 0.1, 1.6], [0.34, 0.21, 0.1, 0.42], [0.02, 0, -0.02, 0.34], [0.0, 0, 0.36, 1.3]];   // x, y, z, escala no prato
+    const SHOW = [3.4, 1.0, 0.9, 3.0], SY = [1.5, 1.9, 1.62, 1.62];   // escala grande na frente
+    const place = (i: number) => {
+      const D = DROP[i], p = spring(t, D - 0.2, 0.45); if (p <= 0.001) return null;
+      const f = er(t, D + 0.6, D + 1.0);
+      const fin = V3(panTop.x + FIN[i][0], panTop.y + FIN[i][1], FIN[i][2]);
+      const pos = lv([0, SY[i], 1.2], [fin.x, fin.y, fin.z], f); pos.y += Math.sin(f * Math.PI) * 0.4;
+      return { pos, sc: lerp(SHOW[i] * p, FIN[i][3], f), ry: lerp(Math.sin(t * 1.5) * 0.25, 0, f) };
+    };
+    const items: React.ReactNode[] = [];
+    const p0 = place(0); if (p0) items.push(   // joinha (like)
+      <group key="like" position={p0.pos} rotation-y={p0.ry - 1.25} scale={p0.sc}>
+        <mesh material={M.gray} position={[0, 0.11, 0]} castShadow><boxGeometry args={[0.2, 0.18, 0.15]} /></mesh>
+        {[0, 1, 2, 3].map((j) => <mesh key={j} material={M.gray} position={[0.1, 0.045 + j * 0.043, 0]} rotation-x={Math.PI / 2} castShadow><capsuleGeometry args={[0.021, 0.1, 4, 8]} /></mesh>)}
+        <mesh material={M.gray} position={[-0.03, 0.28, 0.02]} rotation-z={0.12} castShadow><capsuleGeometry args={[0.04, 0.12, 4, 12]} /></mesh>
+        <mesh material={M.stone} position={[-0.14, 0.11, 0]} castShadow><boxGeometry args={[0.07, 0.22, 0.17]} /></mesh>
+      </group>);
+    const p1 = place(1); if (p1) items.push(   // coração rachado
+      <group key="heart" position={p1.pos} rotation-y={p1.ry} scale={p1.sc}>
+        <mesh geometry={G.heartL} material={M.gray} position={[-0.06, 0, 0]} rotation-z={0.12} castShadow />
+        <mesh geometry={G.heartR} material={M.gray} position={[0.06, -0.02, 0]} rotation-z={-0.1} castShadow />
+      </group>);
+    const p2 = place(2); if (p2) items.push(   // sofazinho
+      <group key="sofa" position={p2.pos} rotation-y={p2.ry} scale={p2.sc}>
+        <mesh material={M.gray} position={[0, 0.18, 0]} castShadow><boxGeometry args={[1.2, 0.3, 0.6]} /></mesh>
+        <mesh material={M.gray} position={[0, 0.5, -0.24]} castShadow><boxGeometry args={[1.2, 0.46, 0.14]} /></mesh>
+        {[-0.62, 0.62].map((x) => <mesh key={x} material={M.gray} position={[x, 0.3, 0]} castShadow><boxGeometry args={[0.16, 0.4, 0.62]} /></mesh>)}
+      </group>);
+    const p3 = place(3); if (p3) items.push(   // moedas
+      <group key="coins" position={p3.pos} rotation-y={p3.ry} scale={p3.sc}>
+        {Array.from({ length: 9 }).map((_, j) => { const e = spring(t, DROP[3] - 0.2 + j * 0.06, 0.35); return e > 0.001 && <mesh key={j} geometry={G.coin} material={M.silver} position={[((j % 3) - 1) * 0.1 + (hash(j, 1) - 0.5) * 0.03, 0.011 + Math.floor(j / 3) * 0.024 + (1 - e) * 0.5, (hash(j, 2) - 0.5) * 0.06]} rotation={[0.08, 0, (hash(j, 3) - 0.5) * 0.3]} castShadow />; })}
+      </group>);
+    const blocks = <group>{items}</group>;
     const lab = li >= 0 ? LAB[li] : null;
     const lk = li >= 0 ? spring(t, DROP[li] - 0.15, 0.4) : 0;
     S.gold.opacity = 0.5 * (1 - gone) + glowS * 0.6;
@@ -362,7 +404,7 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
         <mesh material={M.gold} position={[0, BY + 0.08, 0]}><sphereGeometry args={[0.1, 24, 16]} /></mesh>
         <mesh material={M.gold} position={[0, BY, 0]} rotation-z={tilt} castShadow><boxGeometry args={[2.4, 0.06, 0.08]} /></mesh>
         {pan(lp, "l", <Castle M={M} pos={[0, 0.03 - gone * 0.2, 0]} s={0.55 * (1 - gone)} />)}
-        {pan(rp, "r", blocks)}
+        {pan(rp, "r", null)}{blocks}
         <sprite material={S.gold} position={[lp.x, lp.y - 0.4, 0.1]} scale={[1.6, 1.6, 1]} />
         {lab && <mesh geometry={lab.g} material={M.white} position={[0, 1.15, 0.7]} scale={lk} />}
       </group>
