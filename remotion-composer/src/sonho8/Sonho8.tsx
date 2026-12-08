@@ -359,16 +359,14 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
     );
     // em cada palavra cai na balança uma ilustração cinza do que ele fala:
     // aceitação = joinha (like) · carência = coração rachado · conforto = sofazinho · coisas pequenas = moedas
-    // cada ilustração aparece grande na frente quando ele fala a palavra e depois voa para o prato da balança
+    // cada ícone cai no prato da balança quando ele fala a palavra (sem texto escrito)
     const panTop = V3(rp.x, rp.y - 0.72 + 0.03, 0);
-    const FIN = [[-0.3, 0, 0.1, 1.6], [0.34, 0.21, 0.1, 0.42], [0.02, 0, -0.02, 0.34], [0.0, 0, 0.36, 1.3]];   // x, y, z, escala no prato
+    const FIN = [[-0.36, 0, 0.08, 1.6], [0.38, 0.2, 0.06, 0.4], [0.0, 0, 0.0, 0.36], [0.0, 0, 0.36, 1.3]];   // x, y, z, escala no prato
     const SHOW = [3.4, 1.0, 0.9, 3.0], SY = [1.5, 1.9, 1.62, 1.62];   // escala grande na frente
     const place = (i: number) => {
-      const D = DROP[i], p = spring(t, D - 0.2, 0.45); if (p <= 0.001) return null;
-      const f = er(t, D + 0.6, D + 1.0);
-      const fin = V3(panTop.x + FIN[i][0], panTop.y + FIN[i][1], FIN[i][2]);
-      const pos = lv([0, SY[i], 1.2], [fin.x, fin.y, fin.z], f); pos.y += Math.sin(f * Math.PI) * 0.4;
-      return { pos, sc: lerp(SHOW[i] * p, FIN[i][3], f), ry: lerp(Math.sin(t * 1.5) * 0.25, 0, f) };
+      const D = DROP[i], p = spring(t, D, 0.45); if (p <= 0.001) return null;   // cai no prato como as caixas caíam
+      const pos = V3(panTop.x + FIN[i][0], panTop.y + FIN[i][1] + (1 - p) * 2.5, FIN[i][2]);
+      return { pos, sc: FIN[i][3], ry: 0 };
     };
     const items: React.ReactNode[] = [];
     const p0 = place(0); if (p0) items.push(   // joinha (like)
@@ -388,6 +386,8 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
         <mesh material={M.gray} position={[0, 0.18, 0]} castShadow><boxGeometry args={[1.2, 0.3, 0.6]} /></mesh>
         <mesh material={M.gray} position={[0, 0.5, -0.24]} castShadow><boxGeometry args={[1.2, 0.46, 0.14]} /></mesh>
         {[-0.62, 0.62].map((x) => <mesh key={x} material={M.gray} position={[x, 0.3, 0]} castShadow><boxGeometry args={[0.16, 0.4, 0.62]} /></mesh>)}
+        {[-0.28, 0.28].map((x) => <mesh key={`a${x}`} material={M.stone} position={[x, 0.36, 0.02]} castShadow><boxGeometry args={[0.52, 0.08, 0.52]} /></mesh>)}
+        {[-0.28, 0.28].map((x) => <mesh key={`b${x}`} material={M.stone} position={[x, 0.56, -0.13]} castShadow><boxGeometry args={[0.5, 0.3, 0.1]} /></mesh>)}
       </group>);
     const p3 = place(3); if (p3) items.push(   // moedas
       <group key="coins" position={p3.pos} rotation-y={p3.ry} scale={p3.sc}>
@@ -406,7 +406,6 @@ const World: React.FC<{ t: number; font: any }> = ({ t, font }) => {
         {pan(lp, "l", <Castle M={M} pos={[0, 0.03 - gone * 0.2, 0]} s={0.55 * (1 - gone)} />)}
         {pan(rp, "r", null)}{blocks}
         <sprite material={S.gold} position={[lp.x, lp.y - 0.4, 0.1]} scale={[1.6, 1.6, 1]} />
-        {lab && <mesh geometry={lab.g} material={M.white} position={[0, 1.15, 0.7]} scale={lk} />}
       </group>
     );
   }
