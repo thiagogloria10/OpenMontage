@@ -156,7 +156,7 @@ export const CorteEscolha: React.FC = () => {
         </>
       )}
       <Sequence from={Math.round(VIDEO_DUR * fps)}>
-        <CartaoFoco />
+        <CartaoFoco soLogo />
       </Sequence>
     </AbsoluteFill>
   );
