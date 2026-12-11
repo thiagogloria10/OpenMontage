@@ -7,7 +7,7 @@ import { FontLoader } from "three/examples/jsm/loaders/FontLoader.js";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
 
 // ==================================================================
-// Abertura 3D no estilo das aberturas de estúdio de cinema (referência: pin 728738783452739043):
+// Abertura 3D no estilo das aberturas de estúdio de cinema:
 // A (0–2,1 s) voo por um túnel de painéis com as imagens dos vídeos;
 // B (2,1–4,3 s) câmera passando rente às letras 3D de "UMA / VIDA." (imagens na face, lateral dourada);
 // C (4,3–5,9 s) câmera recua e a palavra inteira assenta no centro.

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { AbsoluteFill, Audio, continueRender, delayRender, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 
 // ==================================================================
-// "30 dias pra entregar" — formato da referência (lado a lado, um quarto só)
+// "30 dias pra entregar" — (lado a lado, um quarto só)
 // no estilo do teste do Marcos: cartoon com contorno, luz quente, movimento fluido (IK,
 // quadros-chave suaves) e expressões contínuas. Tudo em código (SVG).
 // Esquerda: SEM DISCIPLINA. Direita: COM DISCIPLINA.

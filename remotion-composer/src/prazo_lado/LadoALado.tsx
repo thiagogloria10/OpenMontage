@@ -246,7 +246,7 @@ const Phone: React.FC<{ on?: boolean; rot?: number; scroll?: number }> = ({ on =
   </g>
 );
 // ==================================================================
-// VERSÃO LADO A LADO (igual ao formato da referência): um quarto só, os dois de frente,
+// VERSÃO LADO A LADO: um quarto só, os dois de frente,
 // SEM DISCIPLINA à esquerda (cinza) e COM DISCIPLINA à direita (dourado).
 // ==================================================================
 const SEAT = 1200, K = 2.4, FLOOR_Y = 1420, WALL_Y = 360;

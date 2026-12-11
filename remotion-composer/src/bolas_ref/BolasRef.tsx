@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 // ==================================================================
-// BOLAS (parecido com a referência): estúdio cinza claro, uma pista-caixa preta com duas canaletas
+// BOLAS: estúdio cinza claro, uma pista-caixa preta com duas canaletas
 // (reta à esquerda, ondulada à direita), barra que segura as bolas e sobe.
 // Plano 1: câmera parada, alta, atrás da largada (as bolas rolam para longe).
 // Corte rápido para preto. Plano 2: a mesma corrida de lado, câmera parada, pista na diagonal.

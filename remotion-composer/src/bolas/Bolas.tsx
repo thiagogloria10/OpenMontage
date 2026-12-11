@@ -136,7 +136,7 @@ const Env: React.FC = () => {
 type CamK = { pos: THREE.Vector3; look: THREE.Vector3; fov: number };
 const mid = (t: number) => posBall("w", t).clone().add(posBall("s", t)).multiplyScalar(0.5);
 const VIEWS: ((t: number) => CamK)[] = [
-  // de frente, de cima (como a referência)
+  // de frente, de cima
   (t) => { const m = mid(t); return { pos: new THREE.Vector3(0, m.y + 2.2, m.z + 5.4), look: new THREE.Vector3(0, m.y - 0.6, m.z - 4), fov: 44 }; },
   // de lado, acompanhando (mostra a ondulada descendo e subindo)
   (t) => { const m = mid(t); return { pos: new THREE.Vector3(7.2, m.y + 1.0, m.z + 0.8), look: new THREE.Vector3(0, m.y - 0.3, m.z - 0.8), fov: 40 }; },

@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 
 // ==================================================================
-// ESCAPA — no formato da referência (curta de animação "pintado", quadro horizontal no meio da tela):
+// ESCAPA — (curta de animação "pintado", quadro horizontal no meio da tela):
 // uma pessoa distraída anda pela cidade e uma sombra de olhos brilhantes arma armadilhas;
 // ela escapa de todas sem perceber. Personagens e situações próprios. Sem texto (a frase entra depois).
 // Mundo em 1920×1080 (16:9), mostrado num quadro de 1080×608 centralizado.

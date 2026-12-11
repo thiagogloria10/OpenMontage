@@ -3,7 +3,7 @@ import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, continueRender, del
 import { Intro3D, T_A, T_B } from "./Intro3D";
 
 // ==================================================================
-// "UMA VIDA" — áudio do reel DZtkSrmAHQl (fala de Dean Graziosi) + 6 vídeos do Pinterest.
+// "UMA VIDA" — fala de Dean Graziosi + 6 vídeos de apoio.
 // 0–5,9 s: abertura em "flip" rápido (estilo abertura de estúdio de cinema): clipes trocando cada vez mais rápido,
 // tom vermelho, flashes; fecha com o título UMA VIDA. com os clipes passando dentro das letras.
 // 5,9 s em diante: clipes em tela cheia trocando nas frases, legenda em português palavra por palavra,
@@ -49,7 +49,7 @@ const SHOTS: [number, number, number, number][] = [
   [24.95, TOTAL, 8, 4.3],    // "You're made to stand out" — punhos para cima com fogos (v6)
 ];
 
-// --- legenda em português (tradução da legenda do próprio reel), por frase, nos tempos da fala em inglês
+// --- legenda em português (tradução da fala), por frase, nos tempos da fala em inglês
 const SUBS: [number, number, string][] = [
   [6.04, 7.45, "Por que não estamos correndo"],
   [7.48, 8.33, "como se estivéssemos pegando fogo"],
@@ -132,7 +132,7 @@ const Intro: React.FC<{ t: number }> = ({ t }) => {
   return (
     <AbsoluteFill style={{ background: "#0b0605" }}>
       <Intro3D />
-      {/* luz quente nas bordas, como na referência */}
+      {/* luz quente nas bordas */}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,.75) 100%)" }} />
       <AbsoluteFill style={{ background: "#ffb070", mixBlendMode: "soft-light", opacity: 0.35 }} />
       <AbsoluteFill style={{ background: "#000", opacity: 1 - er(t, 0, 0.25) }} />
