@@ -125,13 +125,16 @@ const Boneco: React.FC<{ x: number; pose: Pose; walk?: number; alpha?: number; s
   const tr = { fill: "none", stroke: "#fafafa", strokeWidth: W, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const perna = (l: ReturnType<typeof leg>) => (<><path d={curva(hip, l.knee, l.ank)} {...tr} /><path d={curva(l.ank, [(l.ank[0] + l.toe[0]) / 2, (l.ank[1] + l.toe[1]) / 2 + 2], [l.ank[0] + (l.toe[0] - l.ank[0]) * 0.75, l.ank[1] + (l.toe[1] - l.ank[1]) * 0.75])} {...tr} /></>);
   const braco = (a: ReturnType<typeof arm>) => <path d={curva(sh, a.el, a.ha)} {...tr} />;
-  const meio = pt(hip[0], hip[1], up + p.lean * 0.3, 70);
+  const meio = pt(hip[0], hip[1], up + p.lean * 0.3, 52);
+  const cabeca = pt(sh[0], sh[1], up - p.head * 0.7, 68);
   return (
     <svg width={600} height={700} viewBox="-300 -560 600 700" style={{ position: "absolute", left: x - 300 * scale, top: GROUND - 560 * scale, width: 600 * scale, height: 700 * scale, opacity: alpha, overflow: "visible", filter: dim ? "drop-shadow(0 0 6px rgba(255,255,255,.35))" : GLOW }}>
       <g opacity={dim ? 0.55 : 1}>
         <g opacity={0.8}>{perna(lB)}{braco(aB)}</g>
-        <path d={curva(hip, meio, neckT)} {...tr} strokeWidth={30} />
-        <circle cx={headC[0]} cy={headC[1] - 6} r={37} fill="#fafafa" />
+        <path d={curva(hip, meio, sh)} {...tr} strokeWidth={30} />
+        {/* ombros arredondados; a cabeça fica solta, sem pescoço ligando */}
+        <ellipse cx={sh[0]} cy={sh[1] + 4} rx={26} ry={17} transform={`rotate(${-p.lean} ${sh[0]} ${sh[1]})`} fill="#fafafa" />
+        <circle cx={cabeca[0]} cy={cabeca[1]} r={37} fill="#fafafa" />
         {perna(lF)}
         {braco(aF)}
       </g>
