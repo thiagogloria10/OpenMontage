@@ -5,7 +5,7 @@ import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
 // Formato B (identidade Foco): filme quadrado no meio do vertical,
 // tipografia animada palavra por palavra, destaque dourado, águia de marca d'água, cartão final da Foco.
 const D = "corte_elogio";
-export const VIDEO_DUR = 18.6;
+export const VIDEO_DUR = 18.3;
 export const TOTAL = VIDEO_DUR + CARTAO_DUR;
 const GOLD = "#e8b04b";
 const BAND_Y = 620; // faixa 1080×606 (cena mais alta, laterais aparadas) de y=620 a 1226
@@ -102,7 +102,7 @@ const BLOCOS: Bloco[] = [
   { a: 11.05, b: 12.2, linhas: [{ tipo: "p", w: [{ t: "ENTÃO", at: 11.12 }, { t: "NÃO", at: 11.18 }, { t: "VAI", at: 11.28 }, { t: "TER", at: 11.4 }] }, { tipo: "g", w: [{ t: "ninguém", at: 11.5 }] }, { tipo: "g", w: [{ t: "acompanhando,", at: 11.64 }] }] },
   { a: 12.25, b: 13.8, linhas: [{ tipo: "p", w: [{ t: "NÃO", at: 12.3 }, { t: "VAI", at: 12.32 }, { t: "TER", at: 12.44 }] }, { tipo: "g", w: [{ t: "ninguém", at: 12.58, key: true }] }, { tipo: "p", w: [{ t: "QUE", at: 12.76 }, { t: "ENTENDE", at: 12.98 }] }, { tipo: "p", w: [{ t: "AQUILO.", at: 13.14 }] }] },
   { a: 13.85, b: 15.95, linhas: [{ tipo: "p", w: [{ t: "SÓ", at: 13.9 }] }, { tipo: "g", w: [{ t: "você", at: 14.08, key: true }] }, { tipo: "p", w: [{ t: "ENTENDE", at: 14.36 }] }, { tipo: "g", w: [{ t: "seu", at: 14.58 }, { t: "sonho.", at: 14.78, key: true }] }] },
-  { a: 16.0, b: 18.45, linhas: [{ tipo: "p", w: [{ t: "E", at: 16.06 }, { t: "AÍ", at: 16.16 }, { t: "VOCÊ", at: 16.24 }] }, { tipo: "p", w: [{ t: "TEM", at: 16.44 }, { t: "QUE", at: 16.54 }, { t: "ESTAR", at: 16.58 }] }, { tipo: "g", w: [{ t: "disposto", at: 16.7 }] }, { tipo: "g", w: [{ t: "a", at: 17.12 }, { t: "suportar", at: 17.32, key: true }] }, { tipo: "p", w: [{ t: "MESMO", at: 17.74 }, { t: "SEM", at: 17.92 }, { t: "ISSO.", at: 18.1 }] }] },
+  { a: 16.0, b: 18.25, linhas: [{ tipo: "p", w: [{ t: "E", at: 16.06 }, { t: "AÍ", at: 16.16 }, { t: "VOCÊ", at: 16.24 }] }, { tipo: "p", w: [{ t: "TEM", at: 16.44 }, { t: "QUE", at: 16.54 }, { t: "ESTAR", at: 16.58 }] }, { tipo: "g", w: [{ t: "disposto", at: 16.7 }] }, { tipo: "g", w: [{ t: "a", at: 17.12 }, { t: "suportar", at: 17.32, key: true }] }, { tipo: "p", w: [{ t: "MESMO", at: 17.74 }, { t: "SEM", at: 17.92 }, { t: "ISSO.", at: 18.1 }] }] },
 ];
 const LEG_X = 120, LEG_TOP = 70;
 const SOMBRA = "0 3px 16px rgba(0,0,0,.55), 0 0 3px rgba(0,0,0,.45)";
@@ -151,17 +151,12 @@ export const CorteElogio: React.FC = () => {
             {/* vinheta leve */}
             <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)" }} />
           </div>
-          {/* águia de marca d'água, canto superior esquerdo do quadrado */}
-          <svg width={300} height={64} viewBox="0 0 300 64" style={{ position: "absolute", right: 14, top: BAND_Y + 10, overflow: "visible", filter: "drop-shadow(0 2px 6px rgba(0,0,0,.6))" }}>
-            <path id="arcoMarca" d="M 12 54 Q 150 22 288 54" fill="none" />
-            <text style={{ fontFamily: "Barlow Condensed", fontWeight: 700, fontSize: 30, letterSpacing: "-0.05em", wordSpacing: "0.12em" }} fill="rgba(255,255,255,.5)">
-              <textPath href="#arcoMarca" startOffset="50%" textAnchor="middle">FOCO NO ESSENCIAL</textPath>
-            </text>
-          </svg>
+          {/* águia da Foco no canto superior direito da imagem */}
+          <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", right: 22, top: BAND_Y + 18, width: 64, opacity: 0.6, filter: "drop-shadow(0 2px 6px rgba(0,0,0,.6))" }} />
         </>
       )}
       <Sequence from={Math.round(VIDEO_DUR * fps)}>
-        <CartaoFoco soLogo />
+        <CartaoFoco />
       </Sequence>
     </AbsoluteFill>
   );
