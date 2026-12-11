@@ -4,12 +4,11 @@ import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
 
 // Formato B (identidade Foco): filme quadrado no meio do vertical,
 // tipografia animada palavra por palavra, destaque dourado, águia de marca d'água, cartão final da Foco.
-const D = "moonlight";
-export const VIDEO_DUR = 11.967;
+const D = "corte_inclina";
+export const VIDEO_DUR = 15.0;
 export const TOTAL = VIDEO_DUR + CARTAO_DUR;
 const GOLD = "#e8b04b";
-const BAND_Y = 733; // faixa 1080×454 (cena inteira, 2,38:1) de y=733 a 1187
-const BAND_H = 454;
+const BAND_Y = 675; // faixa 1080×570 (cena inteira, 1,9:1) de y=675 a 1245
 
 const c = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 const r = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], c);
@@ -20,26 +19,28 @@ type Word = { t: string; at: number; f: "sans" | "pincel"; size: number; color?:
 type Line = { words: Word[]; dx?: number; up?: number };
 type Block = { a: number; b: number; y: number; lines: Line[] };
 
-const S = 96, P = 48; // grande / pequena
+const S = 108, P = 52; // grande / pequena
 const BLOCKS: Block[] = [
-  { a: 0.3, b: 2.24, y: 1075, lines: [
-    { words: [{ t: "Tem", at: 0.36, f: "sans", size: P }, { t: "uma", at: 0.9, f: "sans", size: P }, { t: "hora", at: 1.22, f: "sans", size: P }, { t: "em", at: 1.42, f: "sans", size: P }, { t: "que", at: 1.62, f: "sans", size: P }], dx: -40 },
-    { words: [{ t: "você", at: 1.74, f: "sans", size: S }, { t: "precisa", at: 2.04, f: "sans", size: S }], up: 14 },
+  { a: 0.05, b: 2.05, y: 1060, lines: [
+    { words: [{ t: "Pra", at: 0.14, f: "sans", size: P }, { t: "que", at: 0.78, f: "sans", size: P }, { t: "lado", at: 0.98, f: "sans", size: P }], dx: -30 },
+    { words: [{ t: "a", at: 1.3, f: "sans", size: S }, { t: "árvore", at: 1.42, f: "sans", size: S }, { t: "cai?", at: 1.76, f: "sans", size: S }], up: 16 },
   ] },
-  { a: 2.24, b: 2.74, y: 1075, lines: [
-    { words: [{ t: "DECIDIR", at: 2.28, f: "pincel", size: 120, color: GOLD }] },
+  { a: 2.4, b: 3.95, y: 1070, lines: [
+    { words: [{ t: "ah...", at: 2.45, f: "sans", size: 74 }, { t: "pra", at: 2.66, f: "sans", size: P }, { t: "BAIXO", at: 3.3, f: "pincel", size: 104, color: GOLD }] },
   ] },
-  { a: 2.74, b: 4.7, y: 1080, lines: [
-    { words: [{ t: "quem", at: 2.76, f: "sans", size: P }, { t: "você", at: 2.96, f: "sans", size: P }], dx: -70 },
-    { words: [{ t: "quer", at: 3.18, f: "sans", size: S }, { t: "ser.", at: 3.38, f: "sans", size: S }], up: 14 },
+  { a: 4.95, b: 5.5, y: 1070, lines: [
+    { words: [{ t: "ela", at: 5.02, f: "sans", size: 80 }, { t: "cai", at: 5.22, f: "pincel", size: 100, color: GOLD }] },
   ] },
-  { a: 6.8, b: 7.56, y: 1070, lines: [
-    { words: [{ t: "Não", at: 6.84, f: "sans", size: P }, { t: "deixe", at: 7.0, f: "sans", size: P }], dx: -60 },
-    { words: [{ t: "NINGUÉM", at: 7.36, f: "pincel", size: 112, color: GOLD }], up: 4 },
+  { a: 5.5, b: 7.35, y: 1080, lines: [
+    { words: [{ t: "se", at: 6.26, f: "sans", size: P }, { t: "inclina", at: 6.54, f: "sans", size: P }], dx: -90 },
+    { words: [{ t: "Pra", at: 5.54, f: "sans", size: S }, { t: "onde", at: 5.84, f: "sans", size: S }, { t: "ela", at: 6.02, f: "sans", size: S }], up: 16 },
   ] },
-  { a: 7.56, b: 10.6, y: 1080, lines: [
-    { words: [{ t: "tomar", at: 7.58, f: "sans", size: P }, { t: "essa", at: 7.9, f: "sans", size: P }, { t: "decisão", at: 8.1, f: "sans", size: P }], dx: 60 },
-    { words: [{ t: "por", at: 8.48, f: "sans", size: S }, { t: "você.", at: 8.72, f: "sans", size: S }], up: 14 },
+  { a: 7.75, b: 8.4, y: 1060, lines: [
+    { words: [{ t: "CUIDADO", at: 7.8, f: "pincel", size: 128, color: GOLD }] },
+  ] },
+  { a: 8.4, b: 12.2, y: 1080, lines: [
+    { words: [{ t: "se", at: 9.04, f: "sans", size: P }, { t: "inclina.", at: 9.28, f: "sans", size: P }], dx: 150 },
+    { words: [{ t: "Pra", at: 8.44, f: "sans", size: S }, { t: "onde", at: 8.62, f: "sans", size: S }, { t: "você", at: 8.76, f: "sans", size: S }], up: 16 },
   ] },
 ];
 
@@ -83,7 +84,7 @@ const WordEl: React.FC<{ w: Word; t: number }> = ({ w, t }) => {
   );
 };
 
-export const Moonlight: React.FC = () => {
+export const CorteInclina: React.FC = () => {
   useFonts();
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -94,8 +95,8 @@ export const Moonlight: React.FC = () => {
       <Audio src={staticFile(`${D}/audio.wav`)} />
       {inVideo && (
         <>
-          <div style={{ position: "absolute", left: 0, top: BAND_Y, width: 1080, height: BAND_H, overflow: "hidden" }}>
-            <OffthreadVideo src={staticFile(`${D}/faixa.mp4`)} muted style={{ width: 1080, height: BAND_H }} />
+          <div style={{ position: "absolute", left: 0, top: BAND_Y, width: 1080, height: 570, overflow: "hidden" }}>
+            <OffthreadVideo src={staticFile(`${D}/faixa.mp4`)} muted style={{ width: 1080, height: 570 }} />
             {/* vinheta leve */}
             <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)" }} />
           </div>
