@@ -93,12 +93,12 @@ const GRUPOS: G[] = [
   { t: "Não deixe", a: 6.8, b: 7.36 }, { t: "ninguém", a: 7.36, b: 7.58, key: true }, { t: "tomar essa", a: 7.58, b: 8.1 }, { t: "decisão", a: 8.1, b: 8.48 },
   { t: "por você.", a: 8.48, b: 10.4, key: true },
 ];
-const LEG_CX = 385, LEG_W = 560, LEG_TOP = 60; // coordenadas dentro da faixa
+const LEG_CX = 362, LEG_W = 470, LEG_TOP = 100; // coordenadas dentro da faixa
 const SOMBRA = "0 4px 18px rgba(0,0,0,.45), 0 0 4px rgba(0,0,0,.35)";
 
 const GrupoEl: React.FC<{ g: G; t: number }> = ({ g, t }) => {
   if (t < g.a - 0.02 || t > g.b) return null;
-  const size = Math.min(170, LEG_W / (g.t.length * 0.6));
+  const size = Math.min(170, LEG_W / (g.t.length * 0.64));
   const k = r(t, g.a - 0.02, g.a + 0.12);
   const e = 1 - Math.pow(1 - k, 3);
   const out = r(t, g.b - 0.12, g.b);
