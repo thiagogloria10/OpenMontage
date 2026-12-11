@@ -5,7 +5,7 @@ import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
 // Formato B (identidade Foco): filme quadrado no meio do vertical,
 // tipografia animada palavra por palavra, destaque dourado, águia de marca d'água, cartão final da Foco.
 const D = "corte_escolha";
-export const VIDEO_DUR = 24.6;
+export const VIDEO_DUR = 19.95;
 export const TOTAL = VIDEO_DUR + CARTAO_DUR;
 const GOLD = "#e8b04b";
 const BAND_Y = 620; // faixa 1080×606 (cena mais alta, laterais aparadas) de y=620 a 1226
@@ -94,12 +94,10 @@ type Linha = { tipo: "p" | "g"; w: PW[] };
 type Bloco = { a: number; b: number; linhas: Linha[]; x?: number };
 const BLOCOS: Bloco[] = [
   { a: 0.15, b: 5.0, linhas: [{ tipo: "p", w: [{ t: "QUEM", at: 0.24 }, { t: "VOCÊ", at: 0.7 }] }, { tipo: "p", w: [{ t: "ESCOLHE", at: 1.02 }, { t: "PRA", at: 1.22 }] }, { tipo: "p", w: [{ t: "PERTO", at: 1.42 }, { t: "DE", at: 1.66 }, { t: "VOCÊ", at: 1.9 }] }, { tipo: "g", w: [{ t: "revela", at: 3.58 }, { t: "seu", at: 3.66 }] }, { tipo: "g", w: [{ t: "caráter.", at: 3.8, key: true }] }] },
-  { a: 5.05, b: 7.55, x: 560, linhas: [{ tipo: "p", w: [{ t: "E", at: 5.12 }, { t: "UM", at: 5.24 }, { t: "CARRO", at: 5.36 }] }, { tipo: "p", w: [{ t: "EM", at: 5.56 }, { t: "TROCA", at: 5.66 }, { t: "DE", at: 5.92 }] }, { tipo: "g", w: [{ t: "saber", at: 6.08 }, { t: "quem", at: 6.34 }] }, { tipo: "g", w: [{ t: "é", at: 6.62 }, { t: "a", at: 6.74 }, { t: "pessoa,", at: 6.96 }] }] },
-  { a: 7.62, b: 9.75, linhas: [{ tipo: "p", w: [{ t: "É", at: 7.8 }, { t: "UM", at: 7.84 }, { t: "PREÇO", at: 8.0 }] }, { tipo: "p", w: [{ t: "QUE", at: 8.14 }, { t: "EU", at: 8.26 }, { t: "NÃO", at: 8.34 }, { t: "ME", at: 8.42 }] }, { tipo: "g", w: [{ t: "importo", at: 8.58 }] }, { tipo: "g", w: [{ t: "em", at: 8.8 }, { t: "pagar.", at: 8.9, key: true }] }] },
-  { a: 9.8, b: 13.3, linhas: [{ tipo: "p", w: [{ t: "OLHE", at: 9.89 }, { t: "TODAS", at: 10.13 }] }, { tipo: "g", w: [{ t: "as", at: 10.39 }, { t: "pessoas", at: 10.59 }] }, { tipo: "g", w: [{ t: "lá", at: 10.89 }, { t: "embaixo.", at: 11.03 }] }] },
-  { a: 13.4, b: 18.5, linhas: [{ tipo: "p", w: [{ t: "ELAS", at: 13.51 }, { t: "SEGUEM", at: 13.73 }] }, { tipo: "p", w: [{ t: "AS", at: 14.07 }, { t: "REGRAS", at: 14.29 }] }, { tipo: "p", w: [{ t: "INFLUENCIADAS", at: 15.99 }] }, { tipo: "g", w: [{ t: "pelo", at: 17.45 }] }, { tipo: "g", w: [{ t: "medo.", at: 17.65, key: true }] }] },
-  { a: 18.55, b: 20.95, linhas: [{ tipo: "p", w: [{ t: "A", at: 18.66 }, { t: "VIDA", at: 18.92 }, { t: "É", at: 19.12 }] }, { tipo: "g", w: [{ t: "simples.", at: 19.32, key: true }] }] },
-  { a: 21.0, b: 24.4, linhas: [{ tipo: "p", w: [{ t: "É", at: 21.12 }, { t: "TOMAR", at: 21.32 }] }, { tipo: "g", w: [{ t: "decisões", at: 21.62, key: true }] }, { tipo: "p", w: [{ t: "E", at: 22.14 }, { t: "NÃO", at: 22.22 }, { t: "SE", at: 22.34 }] }, { tipo: "g", w: [{ t: "arrepender.", at: 22.46, key: true }] }] },
+  { a: 5.1, b: 8.6, linhas: [{ tipo: "p", w: [{ t: "OLHE", at: 5.19 }, { t: "TODAS", at: 5.43 }] }, { tipo: "g", w: [{ t: "as", at: 5.69 }, { t: "pessoas", at: 5.89 }] }, { tipo: "g", w: [{ t: "lá", at: 6.19 }, { t: "embaixo.", at: 6.33 }] }] },
+  { a: 8.7, b: 13.8, linhas: [{ tipo: "p", w: [{ t: "ELAS", at: 8.81 }, { t: "SEGUEM", at: 9.03 }] }, { tipo: "p", w: [{ t: "AS", at: 9.37 }, { t: "REGRAS", at: 9.59 }] }, { tipo: "p", w: [{ t: "INFLUENCIADAS", at: 11.29 }] }, { tipo: "g", w: [{ t: "pelo", at: 12.75 }] }, { tipo: "g", w: [{ t: "medo.", at: 12.95, key: true }] }] },
+  { a: 13.85, b: 16.25, linhas: [{ tipo: "p", w: [{ t: "A", at: 13.96 }, { t: "VIDA", at: 14.22 }, { t: "É", at: 14.42 }] }, { tipo: "g", w: [{ t: "simples.", at: 14.62, key: true }] }] },
+  { a: 16.3, b: 19.7, linhas: [{ tipo: "p", w: [{ t: "É", at: 16.42 }, { t: "TOMAR", at: 16.62 }] }, { tipo: "g", w: [{ t: "decisões", at: 16.92, key: true }] }, { tipo: "p", w: [{ t: "E", at: 17.44 }, { t: "NÃO", at: 17.52 }, { t: "SE", at: 17.64 }] }, { tipo: "g", w: [{ t: "arrepender.", at: 17.76, key: true }] }] },
 ];
 const LEG_X = 120, LEG_TOP = 70;
 const SOMBRA = "0 3px 16px rgba(0,0,0,.55), 0 0 3px rgba(0,0,0,.45)";
