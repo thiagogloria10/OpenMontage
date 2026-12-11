@@ -6,7 +6,13 @@ import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
 // ícones e etiquetas que entram a cada frase da narração.
 const D = "primeiro_passo";
 const OFF = 0.3; // atraso da narração
-export const FALA_FIM = 67.3;
+// versão de 45 s: só os trechos mais importantes da narração (tempo do vídeo -> tempo da cena completa)
+const CORTES: [number, number, number][] = [[0.0, 0.0, 4.42], [4.42, 7.46, 12.02], [8.98, 11.98, 15.54], [12.54, 15.76, 20.84], [17.62, 22.32, 25.4], [20.7, 29.62, 33.82], [24.9, 37.1, 42.18], [29.98, 48.68, 51.66], [32.96, 56.4, 62.92], [39.48, 63.0, 66.4]];
+export const FALA_FIM = 42.88;
+const tempoCena = (t: number) => {
+  for (let i = CORTES.length - 1; i >= 0; i--) if (t >= CORTES[i][0]) return CORTES[i][1] + (t - CORTES[i][0]);
+  return t;
+};
 export const TOTAL = FALA_FIM + CARTAO_DUR;
 
 const GROUND = 860;
@@ -395,7 +401,8 @@ export const PrimeiroPasso: React.FC = () => {
   }, [h]);
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const t = f / fps;
+  const t = tempoCena(f / fps);
+  const tReal = f / fps;
 
   // boneco principal
   let x = HX, walk = -1;
@@ -420,7 +427,7 @@ export const PrimeiroPasso: React.FC = () => {
 
   // flash da ideia e brilho da virada
   const flash = Math.sin(Math.PI * r01(t, T(19.75), T(20.4))) * 0.12 + Math.sin(Math.PI * r01(t, T(44.2), T(45.2))) * 0.12;
-  const fala = t < FALA_FIM;
+  const fala = tReal < FALA_FIM;
   return (
     <AbsoluteFill style={{ background: "#141414" }}>
       <Audio src={staticFile(`${D}/audio.wav`)} />
