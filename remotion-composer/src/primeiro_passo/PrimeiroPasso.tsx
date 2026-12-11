@@ -51,11 +51,11 @@ type Pose = { sF: number; eF: number; sB: number; eB: number; hF: number; kF: nu
 const P0: Pose = { sF: 4, eF: 6, sB: -4, eB: 6, hF: 0, kF: 0, hB: 0, kB: 0, lean: 0, head: 0 };
 const POSES: Record<string, Pose> = {
   parado: P0,
-  pensa: { ...P0, sF: 28, eF: 140, head: -4 },
-  ombros: { ...P0, sF: 72, eF: 18, sB: -72, eB: -18 },
+  pensa: { ...P0, sF: 46, eF: 138, head: -4 },
+  ombros: { ...P0, sF: 18, eF: 92, sB: -18, eB: -92, head: -12, lean: -3 },
   ideia: { ...P0, sF: 168, eF: 4, head: -10 },
   triste: { ...P0, sF: 2, eF: 4, sB: -2, lean: 7, head: 22 },
-  segura: { ...P0, sF: 50, eF: 70, head: 6 },
+  segura: { ...P0, sF: 62, eF: 58, head: 6 },
   vibra: { ...P0, sF: 145, eF: -10, sB: -145, eB: 10, head: -8 },
   aponta: { ...P0, sF: 85, eF: 4 },
 };
@@ -121,7 +121,7 @@ const Boneco: React.FC<{ x: number; pose: Pose; walk?: number; alpha?: number; s
   const lB = leg(p.hB, p.kB), lF = leg(p.hF, p.kF), aB = arm(p.sB, p.eB), aF = arm(p.sF, p.eF);
   // boneco palito: traços redondos, curvas suaves passando pelas juntas (nada de canto reto)
   const curva = (a: number[], j: number[], b: number[]) => { const cx = 2 * j[0] - (a[0] + b[0]) / 2, cy = 2 * j[1] - (a[1] + b[1]) / 2; return `M ${a[0]} ${a[1]} Q ${cx} ${cy} ${b[0]} ${b[1]}`; };
-  const W = 15;
+  const W = 21;
   const tr = { fill: "none", stroke: "#fafafa", strokeWidth: W, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const perna = (l: ReturnType<typeof leg>) => (<><path d={curva(hip, l.knee, l.ank)} {...tr} /><path d={curva(l.ank, [(l.ank[0] + l.toe[0]) / 2, (l.ank[1] + l.toe[1]) / 2 + 2], [l.ank[0] + (l.toe[0] - l.ank[0]) * 0.75, l.ank[1] + (l.toe[1] - l.ank[1]) * 0.75])} {...tr} /></>);
   const braco = (a: ReturnType<typeof arm>) => <path d={curva(sh, a.el, a.ha)} {...tr} />;
@@ -130,7 +130,11 @@ const Boneco: React.FC<{ x: number; pose: Pose; walk?: number; alpha?: number; s
     <svg width={600} height={700} viewBox="-300 -560 600 700" style={{ position: "absolute", left: x - 300 * scale, top: GROUND - 560 * scale, width: 600 * scale, height: 700 * scale, opacity: alpha, overflow: "visible", filter: dim ? "drop-shadow(0 0 6px rgba(255,255,255,.35))" : GLOW }}>
       <g opacity={dim ? 0.55 : 1}>
         <g opacity={0.8}>{perna(lB)}{braco(aB)}</g>
-        <path d={curva(hip, meio, neckT)} {...tr} />
+        {/* corpo gordinho: barriga redonda */}
+        <g transform={`rotate(${-p.lean} ${meio[0]} ${meio[1]})`}>
+          <ellipse cx={meio[0] + 6} cy={meio[1] + 4} rx={48} ry={64} fill="#fafafa" />
+        </g>
+        <path d={curva(meio, [(meio[0] + neckT[0]) / 2, (meio[1] + neckT[1]) / 2], neckT)} {...tr} strokeWidth={26} />
         <circle cx={headC[0]} cy={headC[1] - 6} r={36} fill="#fafafa" />
         {perna(lF)}
         {braco(aF)}
