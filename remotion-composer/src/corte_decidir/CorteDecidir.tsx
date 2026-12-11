@@ -8,8 +8,8 @@ const D = "corte_decidir";
 export const VIDEO_DUR = 11.967;
 export const TOTAL = VIDEO_DUR + CARTAO_DUR;
 const GOLD = "#e8b04b";
-const BAND_Y = 733; // faixa 1080×454 (cena inteira, 2,38:1) de y=733 a 1187
-const BAND_H = 454;
+const BAND_Y = 620; // faixa 1080×606 (cena mais alta, laterais aparadas) de y=620 a 1226
+const BAND_H = 606;
 
 const c = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 const r = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], c);
