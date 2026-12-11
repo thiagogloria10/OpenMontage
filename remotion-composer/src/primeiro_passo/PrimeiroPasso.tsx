@@ -141,7 +141,7 @@ const Boneco: React.FC<{ x: number; pose: Pose; walk?: number; alpha?: number; s
   const membroD = (a: number[], j: number[], b: number[]) => { const c1 = [(a[0] + j[0]) / 2, (a[1] + j[1]) / 2]; return `M ${a[0]} ${a[1]} Q ${c1[0]} ${c1[1]} ${j[0]} ${j[1]} T ${b[0]} ${b[1]}`; };
   const perna = (l: ReturnType<typeof leg>, cor: string, sep: boolean) => {
     const pe = [l.ank[0] + (l.toe[0] - l.ank[0]) * 0.8, l.ank[1] + (l.toe[1] - l.ank[1]) * 0.8];
-    return traco(`${membroD(hip, l.knee, l.ank)} L ${pe[0]} ${pe[1]}`, 27, cor, sep);
+    return traco(membroD(hip, l.knee, l.ank), 27, cor, sep);
   };
   const braco = (a: ReturnType<typeof arm>, cor: string, sep: boolean) => traco(membroD(sh, a.el, a.ha), 22, cor, sep);
   // tronco: contorno com ombro largo e arredondado, cintura mais fina
