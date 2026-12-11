@@ -121,7 +121,7 @@ const Boneco: React.FC<{ x: number; pose: Pose; walk?: number; alpha?: number; s
   const lB = leg(p.hB, p.kB), lF = leg(p.hF, p.kF), aB = arm(p.sB, p.eB), aF = arm(p.sF, p.eF);
   // boneco palito: traços redondos, curvas suaves passando pelas juntas (nada de canto reto)
   const curva = (a: number[], j: number[], b: number[]) => { const cx = 2 * j[0] - (a[0] + b[0]) / 2, cy = 2 * j[1] - (a[1] + b[1]) / 2; return `M ${a[0]} ${a[1]} Q ${cx} ${cy} ${b[0]} ${b[1]}`; };
-  const W = 25;
+  const W = 20;
   const tr = { fill: "none", stroke: "#fafafa", strokeWidth: W, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const perna = (l: ReturnType<typeof leg>) => (<><path d={curva(hip, l.knee, l.ank)} {...tr} /><path d={curva(l.ank, [(l.ank[0] + l.toe[0]) / 2, (l.ank[1] + l.toe[1]) / 2 + 2], [l.ank[0] + (l.toe[0] - l.ank[0]) * 0.75, l.ank[1] + (l.toe[1] - l.ank[1]) * 0.75])} {...tr} /></>);
   const braco = (a: ReturnType<typeof arm>) => <path d={curva(sh, a.el, a.ha)} {...tr} />;
@@ -130,8 +130,8 @@ const Boneco: React.FC<{ x: number; pose: Pose; walk?: number; alpha?: number; s
     <svg width={600} height={700} viewBox="-300 -560 600 700" style={{ position: "absolute", left: x - 300 * scale, top: GROUND - 560 * scale, width: 600 * scale, height: 700 * scale, opacity: alpha, overflow: "visible", filter: dim ? "drop-shadow(0 0 6px rgba(255,255,255,.35))" : GLOW }}>
       <g opacity={dim ? 0.55 : 1}>
         <g opacity={0.8}>{perna(lB)}{braco(aB)}</g>
-        <path d={curva(hip, meio, neckT)} {...tr} strokeWidth={38} />
-        <circle cx={headC[0]} cy={headC[1] - 6} r={38} fill="#fafafa" />
+        <path d={curva(hip, meio, neckT)} {...tr} strokeWidth={30} />
+        <circle cx={headC[0]} cy={headC[1] - 6} r={37} fill="#fafafa" />
         {perna(lF)}
         {braco(aF)}
       </g>
