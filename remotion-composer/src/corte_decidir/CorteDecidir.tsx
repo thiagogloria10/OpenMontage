@@ -48,6 +48,8 @@ const useFonts = () => {
   const [h] = useState(() => delayRender("fontes"));
   useEffect(() => {
     const fs = [
+      new FontFace("SerifK", `url(${staticFile(`${D}/playfair-display-latin-700-italic.woff2`)})`, { weight: "700", style: "italic" }),
+      new FontFace("InterK", `url(${staticFile(`${D}/inter-latin-600-normal.woff2`)})`, { weight: "600" }),
       new FontFace("MontK", `url(${staticFile(`${D}/montserrat-latin-900-normal.woff2`)})`, { weight: "900" }),
       new FontFace("PincelK", `url(${staticFile(`${D}/permanent-marker-latin-400-normal.woff2`)})`, { weight: "400" }),
       new FontFace("Barlow Condensed", `url(${staticFile(`${D}/barlow-condensed-latin-700-normal.woff2`)})`, { weight: "700" }),
@@ -84,39 +86,40 @@ const WordEl: React.FC<{ w: Word; t: number }> = ({ w, t }) => {
   );
 };
 
-// ---- legenda v6: em cima da cabeça da pessoa da esquerda (quem escuta), nunca em cima de quem fala.
-// Caixa alta, alinhada à esquerda; cada palavra surge quando é falada; a palavra da vez fica numa tarja dourada;
-// palavras-chave continuam douradas depois.
+// ---- legenda v7: estilo de cinema. Linha pequena em caixa alta espaçada (sans) + linha grande em serifa itálica.
+// Fica à esquerda, sobre a cabeça de quem escuta e o céu, nunca sobre quem fala. Cada palavra aparece quando é falada
+// saindo do desfoque; palavras-chave em dourado.
 type PW = { t: string; at: number; key?: boolean };
-type Bloco = { a: number; b: number; linhas: PW[][] };
+type Linha = { tipo: "p" | "g"; w: PW[] };
+type Bloco = { a: number; b: number; linhas: Linha[] };
 const BLOCOS: Bloco[] = [
-  { a: 0.3, b: 2.24, linhas: [[{ t: "TEM", at: 0.36 }, { t: "UMA", at: 0.9 }], [{ t: "HORA", at: 1.22 }, { t: "EM", at: 1.42 }], [{ t: "QUE", at: 1.62 }, { t: "VOCÊ", at: 1.74 }], [{ t: "PRECISA", at: 2.04 }]] },
-  { a: 2.24, b: 6.6, linhas: [[{ t: "DECIDIR", at: 2.28, key: true }], [{ t: "QUEM", at: 2.76 }, { t: "VOCÊ", at: 2.96 }], [{ t: "QUER", at: 3.18 }, { t: "SER.", at: 3.38 }]] },
-  { a: 6.75, b: 7.56, linhas: [[{ t: "NÃO", at: 6.84 }, { t: "DEIXE", at: 7.0 }], [{ t: "NINGUÉM", at: 7.36, key: true }]] },
-  { a: 7.56, b: 10.4, linhas: [[{ t: "TOMAR", at: 7.58 }, { t: "ESSA", at: 7.9 }], [{ t: "DECISÃO", at: 8.1 }], [{ t: "POR", at: 8.48, key: true }, { t: "VOCÊ.", at: 8.72, key: true }]] },
+  { a: 0.3, b: 2.24, linhas: [{ tipo: "p", w: [{ t: "TEM", at: 0.36 }, { t: "UMA", at: 0.9 }, { t: "HORA", at: 1.22 }, { t: "EM", at: 1.42 }, { t: "QUE", at: 1.62 }] }, { tipo: "g", w: [{ t: "você", at: 1.74 }, { t: "precisa", at: 2.04 }] }] },
+  { a: 2.24, b: 6.6, linhas: [{ tipo: "g", w: [{ t: "decidir", at: 2.28, key: true }] }, { tipo: "p", w: [{ t: "QUEM", at: 2.76 }, { t: "VOCÊ", at: 2.96 }, { t: "QUER", at: 3.18 }, { t: "SER.", at: 3.38 }] }] },
+  { a: 6.75, b: 7.56, linhas: [{ tipo: "p", w: [{ t: "NÃO", at: 6.84 }, { t: "DEIXE", at: 7.0 }] }, { tipo: "g", w: [{ t: "ninguém", at: 7.36, key: true }] }] },
+  { a: 7.56, b: 10.4, linhas: [{ tipo: "p", w: [{ t: "TOMAR", at: 7.58 }, { t: "ESSA", at: 7.9 }, { t: "DECISÃO", at: 8.1 }] }, { tipo: "g", w: [{ t: "por", at: 8.48, key: true }, { t: "você.", at: 8.72, key: true }] }] },
 ];
-const LEG_X = 124, LEG_TOP = 96, FS = 62; // dentro da faixa, sobre a cabeça do menino e o céu ao lado
+const LEG_X = 128, LEG_TOP = 120;
+const SOMBRA = "0 3px 16px rgba(0,0,0,.55), 0 0 3px rgba(0,0,0,.45)";
 
 const BlocoEl: React.FC<{ b: Bloco; t: number }> = ({ b, t }) => {
   if (t < b.a || t > b.b) return null;
-  const out = r(t, b.b - 0.14, b.b);
-  const todas = b.linhas.flat();
+  const out = r(t, b.b - 0.16, b.b);
   return (
-    <div style={{ position: "absolute", left: LEG_X, top: LEG_TOP, opacity: 1 - out, transform: `translateX(${-out * 20}px)` }}>
+    <div style={{ position: "absolute", left: LEG_X, top: LEG_TOP, opacity: 1 - out, filter: out > 0 ? `blur(${out * 6}px)` : undefined }}>
       {b.linhas.map((ln, li) => (
-        <div key={li} style={{ display: "flex", gap: 4, marginBottom: 2 }}>
-          {ln.map((w, wi) => {
-            const k = r(t, w.at - 0.04, w.at + 0.1);
-            if (k <= 0) return <span key={wi} style={{ fontFamily: "MontK", fontWeight: 900, fontSize: FS, lineHeight: 1.12, letterSpacing: "-0.02em", opacity: 0, padding: "0 7px" }}>{w.t}</span>;
+        <div key={li} style={{ display: "flex", alignItems: "baseline", gap: ln.tipo === "p" ? 14 : 18, marginTop: ln.tipo === "p" ? 8 : 0 }}>
+          {ln.w.map((w, wi) => {
+            const k = r(t, w.at - 0.04, w.at + 0.16);
             const e = 1 - Math.pow(1 - k, 3);
-            const idx = todas.indexOf(w); const prox = todas[idx + 1];
-            const ativa = t < (prox ? prox.at - 0.04 : w.at + 0.45);
-            const fundo = ativa ? GOLD : "rgba(0,0,0,0)";
-            const cor = ativa ? "#1a1205" : w.key ? GOLD : "#fff";
+            const grande = ln.tipo === "g";
+            const glow = w.key ? Math.exp(-Math.max(0, t - w.at - 0.1) * 2.2) * e : 0;
             return (
-              <span key={wi} style={{ fontFamily: "MontK", fontWeight: 900, fontSize: FS, lineHeight: 1.12, letterSpacing: "-0.02em", color: cor, background: fundo,
-                padding: "0 7px", borderRadius: 8, display: "inline-block", opacity: e, transform: `translateY(${(1 - e) * 16}px) scale(${0.8 + 0.2 * e})`,
-                textShadow: ativa ? "none" : "0 3px 12px rgba(0,0,0,.65), 0 0 3px rgba(0,0,0,.6)", boxShadow: ativa ? "0 6px 18px rgba(0,0,0,.35)" : "none" }}>{w.t}</span>
+              <span key={wi} style={grande
+                ? { fontFamily: "SerifK", fontStyle: "italic", fontWeight: 700, fontSize: 86, lineHeight: 1.05, letterSpacing: "-0.01em", color: w.key ? GOLD : "#fff",
+                    opacity: e, filter: `blur(${(1 - e) * 8}px)`, transform: `translateY(${(1 - e) * 14}px)`, display: "inline-block",
+                    textShadow: glow > 0 ? `${SOMBRA}, 0 0 ${Math.round(30 * glow)}px rgba(242,184,75,${0.8 * glow})` : SOMBRA }
+                : { fontFamily: "InterK", fontWeight: 600, fontSize: 34, letterSpacing: "0.22em", color: "rgba(255,255,255,.92)",
+                    opacity: e, filter: `blur(${(1 - e) * 6}px)`, display: "inline-block", textShadow: SOMBRA }}>{w.t}</span>
             );
           })}
         </div>
