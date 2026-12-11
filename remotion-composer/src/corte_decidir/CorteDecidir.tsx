@@ -93,10 +93,10 @@ type PW = { t: string; at: number; key?: boolean };
 type Linha = { tipo: "p" | "g"; w: PW[] };
 type Bloco = { a: number; b: number; linhas: Linha[] };
 const BLOCOS: Bloco[] = [
-  { a: 0.3, b: 2.24, linhas: [{ tipo: "p", w: [{ t: "TEM", at: 0.36 }, { t: "UMA", at: 0.9 }, { t: "HORA", at: 1.22 }, { t: "EM", at: 1.42 }, { t: "QUE", at: 1.62 }] }, { tipo: "g", w: [{ t: "você", at: 1.74 }, { t: "precisa", at: 2.04 }] }] },
+  { a: 0.3, b: 2.24, linhas: [{ tipo: "p", w: [{ t: "TEM", at: 0.36 }, { t: "UMA", at: 0.9 }, { t: "HORA", at: 1.22 }, { t: "EM", at: 1.42 }, { t: "QUE", at: 1.62 }] }, { tipo: "g", w: [{ t: "você", at: 1.74 }] }, { tipo: "g", w: [{ t: "precisa", at: 2.04 }] }] },
   { a: 2.24, b: 6.6, linhas: [{ tipo: "g", w: [{ t: "decidir", at: 2.28, key: true }] }, { tipo: "p", w: [{ t: "QUEM", at: 2.76 }, { t: "VOCÊ", at: 2.96 }, { t: "QUER", at: 3.18 }, { t: "SER.", at: 3.38 }] }] },
   { a: 6.75, b: 7.56, linhas: [{ tipo: "p", w: [{ t: "NÃO", at: 6.84 }, { t: "DEIXE", at: 7.0 }] }, { tipo: "g", w: [{ t: "ninguém", at: 7.36, key: true }] }] },
-  { a: 7.56, b: 10.4, linhas: [{ tipo: "p", w: [{ t: "TOMAR", at: 7.58 }, { t: "ESSA", at: 7.9 }, { t: "DECISÃO", at: 8.1 }] }, { tipo: "g", w: [{ t: "por", at: 8.48, key: true }, { t: "você.", at: 8.72, key: true }] }] },
+  { a: 7.56, b: 10.4, linhas: [{ tipo: "p", w: [{ t: "TOMAR", at: 7.58 }, { t: "ESSA", at: 7.9 }] }, { tipo: "p", w: [{ t: "DECISÃO", at: 8.1 }] }, { tipo: "g", w: [{ t: "por", at: 8.48, key: true }, { t: "você.", at: 8.72, key: true }] }] },
 ];
 const LEG_X = 128, LEG_TOP = 120;
 const SOMBRA = "0 3px 16px rgba(0,0,0,.55), 0 0 3px rgba(0,0,0,.45)";
@@ -115,10 +115,10 @@ const BlocoEl: React.FC<{ b: Bloco; t: number }> = ({ b, t }) => {
             const glow = w.key ? Math.exp(-Math.max(0, t - w.at - 0.1) * 2.2) * e : 0;
             return (
               <span key={wi} style={grande
-                ? { fontFamily: "SerifK", fontStyle: "italic", fontWeight: 700, fontSize: 86, lineHeight: 1.05, letterSpacing: "-0.01em", color: w.key ? GOLD : "#fff",
+                ? { fontFamily: "SerifK", fontStyle: "italic", fontWeight: 700, fontSize: 100, lineHeight: 1.02, letterSpacing: "-0.01em", color: w.key ? GOLD : "#fff",
                     opacity: e, filter: `blur(${(1 - e) * 8}px)`, transform: `translateY(${(1 - e) * 14}px)`, display: "inline-block",
                     textShadow: glow > 0 ? `${SOMBRA}, 0 0 ${Math.round(30 * glow)}px rgba(242,184,75,${0.8 * glow})` : SOMBRA }
-                : { fontFamily: "InterK", fontWeight: 600, fontSize: 34, letterSpacing: "0.22em", color: "rgba(255,255,255,.92)",
+                : { fontFamily: "InterK", fontWeight: 600, fontSize: 39, letterSpacing: "0.17em", color: "rgba(255,255,255,.92)",
                     opacity: e, filter: `blur(${(1 - e) * 6}px)`, display: "inline-block", textShadow: SOMBRA }}>{w.t}</span>
             );
           })}
