@@ -7,8 +7,8 @@ import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
 const D = "primeiro_passo";
 const OFF = 0.3; // atraso da narração
 // versão de 45 s: só os trechos mais importantes da narração (tempo do vídeo -> tempo da cena completa)
-const CORTES: [number, number, number][] = [[0.0, 0.0, 4.42], [4.42, 7.46, 12.02], [8.98, 11.98, 15.54], [12.54, 15.76, 20.84], [17.62, 22.32, 25.4], [20.7, 29.62, 33.82], [24.9, 37.1, 42.18], [29.98, 48.68, 51.66], [32.96, 56.4, 62.92], [39.48, 63.0, 66.4]];
-export const FALA_FIM = 42.88;
+const CORTES: [number, number, number][] = [[0.0, 0.0, 4.42], [4.42, 7.46, 12.02], [8.98, 11.98, 15.54], [12.54, 15.76, 20.84], [17.62, 22.32, 25.4], [20.7, 29.62, 33.82], [24.9, 37.1, 42.18], [29.98, 42.26, 43.81], [31.53, 53.686, 55.586], [33.43, 48.68, 51.66], [36.41, 56.4, 62.92], [42.93, 63.0, 66.4]];
+export const FALA_FIM = 46.33;
 const tempoCena = (t: number) => {
   for (let i = CORTES.length - 1; i >= 0; i--) if (t >= CORTES[i][0]) return CORTES[i][1] + (t - CORTES[i][0]);
   return t;
@@ -341,7 +341,7 @@ const ELS: El[] = [
   I(38.04, 39.2, 1300, 440, (t) => <Pote k={0.45 * eo(r01(t, T(38.2), T(38.9)))} />),
   L(38.44, 39.2, 1300, 590, "O PRIMEIRO VALOR", 22),
   // 13 — não foi da noite pro dia
-  L(39.3, 40.7, 1050, 128, "NÃO FOI RÁPIDO"),
+  L(39.3, 40.7, 1050, 128, "NÃO É DE UMA HORA PRA OUTRA"),
   I(39.3, 40.7, 1250, 440, (t) => <Calendario n={contar(t, 39.4, 40.5, 4, 25)} w={150} />),
   I(39.3, 40.7, 850, 330, (t) => <Sol rot={(t - T(39.3)) * 220} />),
   L(40.78, 44.1, 1080, 128, "MESES"),
@@ -360,7 +360,7 @@ const ELS: El[] = [
   // 16 — a certeza / primeiro passo repetido
   I(48.74, 50.3, 760, 330, () => <CirculoQ />),
   L(48.82, 50.3, 1050, 440, "NÃO NASCE NA CABEÇA", 26),
-  L(50.7, 52.9, 1000, 128, "O PRIMEIRO PASSO"),
+  L(50.6, 52.9, 1000, 128, "UM PASSO DE CADA VEZ"),
   I(51.44, 52.9, 1400, 430, (t) => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}><Calendario n={contar(t, 51.44, 52.6, 1, 3)} /><Pill txt="TODO DIA" size={22} /></div>),
   // 17 — sem garantias / quem começa hoje
   L(53.46, 55.0, 1050, 128, "SEM GARANTIAS"),
