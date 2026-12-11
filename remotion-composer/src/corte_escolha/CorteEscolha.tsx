@@ -149,7 +149,7 @@ export const CorteEscolha: React.FC = () => {
           {/* águia de marca d'água, canto superior esquerdo do quadrado */}
           <svg width={300} height={64} viewBox="0 0 300 64" style={{ position: "absolute", right: 14, top: BAND_Y + 10, overflow: "visible", filter: "drop-shadow(0 2px 6px rgba(0,0,0,.6))" }}>
             <path id="arcoMarca" d="M 12 54 Q 150 22 288 54" fill="none" />
-            <text style={{ fontFamily: "Barlow Condensed", fontWeight: 700, fontSize: 30, letterSpacing: "-0.01em" }} fill="rgba(255,255,255,.85)">
+            <text style={{ fontFamily: "Barlow Condensed", fontWeight: 700, fontSize: 30, letterSpacing: "-0.05em", wordSpacing: "0.12em" }} fill="rgba(255,255,255,.5)">
               <textPath href="#arcoMarca" startOffset="50%" textAnchor="middle">FOCO NO ESSENCIAL</textPath>
             </text>
           </svg>
