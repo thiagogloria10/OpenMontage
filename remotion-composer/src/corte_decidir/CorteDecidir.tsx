@@ -83,36 +83,37 @@ const WordEl: React.FC<{ w: Word; t: number }> = ({ w, t }) => {
   );
 };
 
-// ---- legenda v2: fica no espaço preto embaixo do filme (nunca em cima das pessoas).
-// A frase entra inteira, apagada; cada palavra acende em branco quando é falada; a palavra-chave acende em dourado e cresce.
+// ---- legenda v4: dentro da imagem, no espaço vazio de céu/coqueiro no alto à esquerda (entre a cabeça do menino e a do homem).
+// A frase entra inteira, apagada; cada palavra acende em branco quando é falada; a palavra-chave acende em dourado.
 type PW = { t: string; at: number; key?: boolean; br?: boolean };
 type Frase = { a: number; b: number; words: PW[] };
 const FRASES: Frase[] = [
-  { a: 0.2, b: 2.2, words: [{ t: "Tem", at: 0.36 }, { t: "uma", at: 0.9 }, { t: "hora", at: 1.22 }, { t: "em", at: 1.42 }, { t: "que", at: 1.62 }, { t: "você", at: 1.74, br: true }, { t: "precisa", at: 2.04 }] },
+  { a: 0.2, b: 2.2, words: [{ t: "Tem", at: 0.36 }, { t: "uma", at: 0.9 }, { t: "hora", at: 1.22 }, { t: "em", at: 1.42 }, { t: "que", at: 1.62, br: true }, { t: "você", at: 1.74 }, { t: "precisa", at: 2.04 }] },
   { a: 2.2, b: 6.5, words: [{ t: "decidir", at: 2.28, key: true }, { t: "quem", at: 2.76 }, { t: "você", at: 2.96, br: true }, { t: "quer", at: 3.18 }, { t: "ser.", at: 3.38 }] },
   { a: 6.7, b: 7.54, words: [{ t: "Não", at: 6.84 }, { t: "deixe", at: 7.0 }, { t: "ninguém", at: 7.36, key: true }] },
-  { a: 7.5, b: 11.6, words: [{ t: "tomar", at: 7.58 }, { t: "essa", at: 7.9 }, { t: "decisão", at: 8.1 }, { t: "por", at: 8.48, key: true, br: true }, { t: "você.", at: 8.72, key: true }] },
+  { a: 7.5, b: 10.4, words: [{ t: "tomar", at: 7.58 }, { t: "essa", at: 7.9 }, { t: "decisão", at: 8.1 }, { t: "por", at: 8.48, key: true, br: true }, { t: "você.", at: 8.72, key: true }] },
 ];
-const LEG_TOP = BAND_Y + BAND_H + 54; // começa 54 px abaixo do filme
+const LEG_X = 120, LEG_W = 500, LEG_TOP = BAND_Y + 14;
+const SOMBRA = "0 2px 10px rgba(0,0,0,.6), 0 0 3px rgba(0,0,0,.55)";
 
 const FraseEl: React.FC<{ f: Frase; t: number }> = ({ f, t }) => {
   if (t < f.a || t > f.b) return null;
   const inn = r(t, f.a, f.a + 0.18);
   const out = r(t, f.b - 0.15, f.b);
   return (
-    <div style={{ position: "absolute", left: 120, width: 840, top: LEG_TOP, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "baseline", columnGap: 18, rowGap: 0,
-      opacity: inn * (1 - out), transform: `translateY(${(1 - inn) * 14 - out * 8}px)` }}>
+    <div style={{ position: "absolute", left: LEG_X, width: LEG_W, top: LEG_TOP, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "baseline", columnGap: 13, rowGap: 0,
+      opacity: inn * (1 - out), transform: `translateY(${(1 - inn) * 10 - out * 6}px)` }}>
       {f.words.map((w, i) => {
         const k = r(t, w.at - 0.03, w.at + 0.12);
         const e = 1 - Math.pow(1 - k, 3);
-        const cor = w.key ? `rgb(${Math.round(110 + (232 - 110) * e)},${Math.round(110 + (176 - 110) * e)},${Math.round(110 + (75 - 110) * e)})` : `rgb(${Math.round(105 + 150 * e)},${Math.round(105 + 150 * e)},${Math.round(105 + 150 * e)})`;
+        const cor = w.key ? `rgb(${Math.round(255 + (232 - 255) * e)},${Math.round(255 + (176 - 255) * e)},${Math.round(255 + (75 - 255) * e)})` : "#fff";
         const glow = w.key ? Math.exp(-Math.max(0, t - w.at - 0.1) * 2.5) * e : 0;
         return (
           <React.Fragment key={i}>
           {w.br && <div style={{ flexBasis: "100%", height: 0 }} />}
-          <span style={{ fontFamily: "MontK", fontWeight: 900, fontSize: w.key ? 76 : 64, lineHeight: 1.12, letterSpacing: "-0.03em", color: cor,
-            display: "inline-block", transform: `translateY(${-6 * e * (1 - k * 0.6)}px) scale(${w.key ? 0.9 + 0.1 * e : 1})`,
-            textShadow: glow > 0 ? `0 0 ${Math.round(26 * glow)}px rgba(242,184,75,${0.75 * glow})` : "none" }}>{w.t}</span>
+          <span style={{ fontFamily: "MontK", fontWeight: 900, fontSize: w.key ? 52 : 46, lineHeight: 1.08, letterSpacing: "-0.03em", color: cor, opacity: 0.42 + 0.58 * e,
+            display: "inline-block", transform: `translateY(${-4 * e * (1 - k * 0.6)}px) scale(${w.key ? 0.92 + 0.08 * e : 1})`,
+            textShadow: glow > 0 ? `${SOMBRA}, 0 0 ${Math.round(22 * glow)}px rgba(242,184,75,${0.8 * glow})` : SOMBRA }}>{w.t}</span>
           </React.Fragment>
         );
       })}
@@ -137,7 +138,7 @@ export const CorteDecidir: React.FC = () => {
             <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)" }} />
           </div>
           {/* águia de marca d'água, canto superior esquerdo do quadrado */}
-          <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", left: 140, top: BAND_Y + 22, width: 56, opacity: 0.8, filter: "drop-shadow(0 2px 6px rgba(0,0,0,.5))" }} />
+          <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", left: 515, top: BAND_Y - 78, width: 50, opacity: 0.8, filter: "drop-shadow(0 2px 6px rgba(0,0,0,.5))" }} />
           {FRASES.map((f, i) => <FraseEl key={i} f={f} t={t} />)}
         </>
       )}
