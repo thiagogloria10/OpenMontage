@@ -6,7 +6,7 @@ import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
 // ícones e etiquetas que entram a cada frase da narração.
 const D = "primeiro_passo";
 const OFF = 0.3; // atraso da narração
-export const FALA_FIM = 64.2;
+export const FALA_FIM = 67.3;
 export const TOTAL = FALA_FIM + CARTAO_DUR;
 
 const GROUND = 860;
@@ -85,48 +85,86 @@ const SegO: React.FC<{ a: number[]; b: number[]; w: number }> = ({ a, b, w }) =>
   </>
 );
 
+const Junta: React.FC<{ p: number[]; r: number }> = ({ p, r }) => <circle cx={p[0]} cy={p[1]} r={r} fill="#fafafa" stroke="#8c8c8c" strokeWidth={2.2} />;
 const Boneco: React.FC<{ x: number; pose: Pose; walk?: number; alpha?: number; scale?: number; dim?: boolean }> = ({ x, pose, walk = -1, alpha = 1, scale = 1, dim = false }) => {
   let p = { ...pose };
   let bob = 0;
   if (walk >= 0) {
-    const s = Math.sin(walk * Math.PI * 2);
-    p = { ...p, hF: 26 * s, kF: s < 0 ? -30 * s : 8, hB: -26 * s, kB: s > 0 ? 30 * s : 8, sF: p.sF === P0.sF ? -22 * s : p.sF, sB: 22 * s, eF: p.sF === P0.sF ? 18 : p.eF, eB: 18 };
-    bob = Math.abs(Math.cos(walk * Math.PI * 2)) * -6;
+    const ph = walk * Math.PI * 2;
+    const s = Math.sin(ph);
+    // perna da frente/de trás em oposição; o joelho dobra na fase em que a perna volta (balanço)
+    const kneeF = Math.max(0, Math.cos(ph)) * 42 + 6, kneeB = Math.max(0, -Math.cos(ph)) * 42 + 6;
+    const livre = p.sF === P0.sF;
+    p = { ...p, hF: 28 * s, kF: kneeF, hB: -28 * s, kB: kneeB, sF: livre ? -24 * s : p.sF, eF: livre ? 16 + 10 * Math.max(0, -s) : p.eF, sB: 24 * s, eB: 16 + 10 * Math.max(0, s), lean: p.lean + 3 };
+    bob = -Math.abs(Math.cos(ph)) * 7;
   }
-  const hip = [0, -222 + bob];
-  const neck = pt(hip[0], hip[1], 180 - p.lean, 118);
-  const sh = pt(hip[0], hip[1], 180 - p.lean, 100);
-  const headC = pt(neck[0], neck[1], 180 - p.lean - p.head * 0.4, 42);
+  const hip = [0, -226 + bob];
+  const up = 180 - p.lean;
+  const waist = pt(hip[0], hip[1], up, 22);
+  const chest = pt(hip[0], hip[1], up, 78);
+  const sh = pt(hip[0], hip[1], up, 100);
+  const neckB = pt(hip[0], hip[1], up, 128);
+  const neckT = pt(neckB[0], neckB[1], up - p.head * 0.5, 16);
+  const headC = pt(neckT[0], neckT[1], up - p.head * 0.7, 30);
   const leg = (h: number, k: number) => {
     const knee = pt(hip[0], hip[1], h, 112);
-    const ank = pt(knee[0], knee[1], h - Math.abs(k), 104);
-    const toe = [ank[0] + 64, ank[1]];
+    const ank = pt(knee[0], knee[1], h - Math.abs(k), 102);
+    const toe = pt(ank[0], ank[1], 90 + (h - Math.abs(k)) * 0.6, 58);
     return { knee, ank, toe };
   };
-  const arm = (s: number, e: number) => {
-    const el = pt(sh[0], sh[1], s, 96);
-    const ha = pt(el[0], el[1], s + e, 88);
-    return { el, ha };
+  const arm = (sA: number, e: number) => {
+    const el = pt(sh[0], sh[1], sA, 92);
+    const ha = pt(el[0], el[1], sA + e, 84);
+    const tip = pt(ha[0], ha[1], sA + e, 18);
+    return { el, ha, tip };
   };
   const lB = leg(p.hB, p.kB), lF = leg(p.hF, p.kF), aB = arm(p.sB, p.eB), aF = arm(p.sF, p.eF);
-  const op = dim ? 0.55 : 1;
+  const perp = (q: number[], w: number, ang: number) => { const a = rad(ang + 90); return [[q[0] + Math.sin(a) * w, q[1] + Math.cos(a) * w], [q[0] - Math.sin(a) * w, q[1] - Math.cos(a) * w]]; };
+  // tronco: peito largo afinando na cintura
+
+  const L = (a: number[], b: number[], w: number) => (
+    <>
+      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#8c8c8c" strokeWidth={w + 4} strokeLinecap="round" />
+      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#f6f6f6" strokeWidth={w} strokeLinecap="round" />
+    </>
+  );
+  const perna = (l: ReturnType<typeof leg>, f: number) => (
+    <>
+      {L(hip, l.knee, 44 * f)}{L(l.knee, l.ank, 38 * f)}{L(l.ank, l.toe, 22 * f)}
+      <Junta p={l.knee} r={18 * f} /><Junta p={l.ank} r={13 * f} />
+    </>
+  );
+  const braco = (a: ReturnType<typeof arm>, f: number) => (
+    <>
+      {L(sh, a.el, 30 * f)}{L(a.el, a.ha, 26 * f)}
+      <Junta p={a.el} r={13 * f} />
+      <ellipse cx={(a.ha[0] + a.tip[0]) / 2} cy={(a.ha[1] + a.tip[1]) / 2} rx={14 * f} ry={11 * f} fill="#fafafa" stroke="#8c8c8c" strokeWidth={2.2} />
+      <Junta p={sh} r={15 * f} />
+    </>
+  );
   return (
-    <svg width={600} height={700} viewBox="-300 -560 600 700" style={{ position: "absolute", left: x - 300 * scale, top: GROUND - 560 * scale, width: 600 * scale, height: 700 * scale, transformOrigin: "50% 80%", opacity: alpha, overflow: "visible", filter: dim ? "drop-shadow(0 0 6px rgba(255,255,255,.35))" : GLOW }}>
-      <g opacity={op}>
-        {/* perna e braço de trás */}
-        <SegO a={hip} b={lB.knee} w={40} /><SegO a={lB.knee} b={lB.ank} w={36} /><SegO a={lB.ank} b={lB.toe} w={22} />
-        <SegO a={sh} b={aB.el} w={28} /><SegO a={aB.el} b={aB.ha} w={24} />
-        {/* tronco */}
-        <SegO a={[hip[0], hip[1] + 6]} b={neck} w={72} />
+    <svg width={600} height={700} viewBox="-300 -560 600 700" style={{ position: "absolute", left: x - 300 * scale, top: GROUND - 560 * scale, width: 600 * scale, height: 700 * scale, opacity: alpha, overflow: "visible", filter: dim ? "drop-shadow(0 0 6px rgba(255,255,255,.35))" : GLOW }}>
+      <g opacity={dim ? 0.55 : 1}>
+        {/* lado de trás um pouco mais escuro para dar profundidade */}
+        <g opacity={0.82}>{perna(lB, 0.96)}{braco(aB, 0.96)}</g>
+        {L(neckB, neckT, 22)}
+        {/* tronco: peito largo + barriga mais fina, com contorno */}
+        <line x1={chest[0]} y1={chest[1]} x2={sh[0]} y2={sh[1]} stroke="#8c8c8c" strokeWidth={80} strokeLinecap="round" />
+        <line x1={waist[0]} y1={waist[1]} x2={chest[0]} y2={chest[1]} stroke="#8c8c8c" strokeWidth={62} strokeLinecap="round" />
+        <line x1={chest[0]} y1={chest[1]} x2={sh[0]} y2={sh[1]} stroke="#f6f6f6" strokeWidth={76} strokeLinecap="round" />
+        <line x1={waist[0]} y1={waist[1]} x2={chest[0]} y2={chest[1]} stroke="#f6f6f6" strokeWidth={58} strokeLinecap="round" />
+        {/* quadril */}
+        <ellipse cx={hip[0]} cy={hip[1] + 2} rx={34} ry={26} transform={`rotate(${-p.lean} ${hip[0]} ${hip[1]})`} fill="#f6f6f6" stroke="#8c8c8c" strokeWidth={2.4} />
         {/* cabeça e boné */}
-        <circle cx={headC[0]} cy={headC[1]} r={36} fill="#f6f6f6" stroke="#9a9a9a" strokeWidth={2} />
-        <g transform={`rotate(${p.head * 0.6 - p.lean} ${headC[0]} ${headC[1]})`}>
-          <path d={`M ${headC[0] - 37} ${headC[1] - 4} A 37 37 0 0 1 ${headC[0] + 37} ${headC[1] - 4} Z`} fill="#e9e9e9" stroke="#9a9a9a" strokeWidth={2} />
-          <line x1={headC[0] + 26} y1={headC[1] - 6} x2={headC[0] + 70} y2={headC[1] + 2} stroke="#e9e9e9" strokeWidth={9} strokeLinecap="round" />
+        <g transform={`rotate(${p.head * 0.7 - p.lean} ${headC[0]} ${headC[1]})`}>
+          <ellipse cx={headC[0]} cy={headC[1]} rx={33} ry={37} fill="#f6f6f6" stroke="#8c8c8c" strokeWidth={2.2} />
+          <path d={`M ${headC[0] - 34} ${headC[1] - 6} A 34 36 0 0 1 ${headC[0] + 34} ${headC[1] - 6} Z`} fill="#e6e6e6" stroke="#8c8c8c" strokeWidth={2.2} />
+          <path d={`M ${headC[0] + 22} ${headC[1] - 8} L ${headC[0] + 70} ${headC[1] - 1}`} stroke="#8c8c8c" strokeWidth={12} strokeLinecap="round" />
+          <path d={`M ${headC[0] + 22} ${headC[1] - 8} L ${headC[0] + 70} ${headC[1] - 1}`} stroke="#e6e6e6" strokeWidth={8} strokeLinecap="round" />
         </g>
-        {/* perna e braço da frente */}
-        <SegO a={hip} b={lF.knee} w={42} /><SegO a={lF.knee} b={lF.ank} w={38} /><SegO a={lF.ank} b={lF.toe} w={24} />
-        <SegO a={sh} b={aF.el} w={30} /><SegO a={aF.el} b={aF.ha} w={26} />
+        {perna(lF, 1)}
+        <Junta p={hip} r={20} />
+        {braco(aF, 1)}
       </g>
     </svg>
   );
@@ -226,7 +264,17 @@ const Item: React.FC<{ e: El; t: number }> = ({ e, t }) => {
 };
 
 // ---------------------------------------------------------------- roteiro visual (tempos da narração)
-const T = (x: number) => x + OFF;
+// tempos escritos na narração anterior -> remapeados para a narração nova por âncoras (palavra a palavra)
+const ANC: [number, number][] = [[0.0, 0.0], [1.3, 0.34], [2.38, 2.28], [3.16, 3.12], [4.44, 4.22], [5.82, 5.5], [6.64, 6.78], [7.32, 7.2], [8.54, 8.18], [9.28, 8.92], [9.82, 9.78], [10.44, 10.62], [11.58, 11.72], [11.74, 12.1], [12.48, 12.72], [14.04, 14.28], [15.56, 15.5], [16.32, 16.62], [17.06, 17.24], [18.38, 19.0], [18.78, 19.92], [19.52, 20.58], [19.82, 21.42], [20.52, 22.06], [21.76, 23.54], [22.32, 24.22], [23.26, 24.34], [24.72, 26.5], [25.7, 27.76], [26.14, 28.22], [27.32, 29.0], [28.32, 30.14], [28.84, 31.06], [30.1, 32.18], [30.78, 32.8], [31.78, 33.48], [33.02, 35.06], [33.48, 35.5], [34.72, 36.84], [35.6, 37.78], [35.94, 38.16], [37.42, 39.68], [38.04, 40.34], [38.44, 40.82], [39.3, 41.96], [40.78, 43.0], [41.48, 43.72], [42.18, 44.46], [42.76, 45.08], [44.26, 46.9], [44.9, 47.78], [45.78, 48.5], [46.84, 49.58], [47.92, 50.56], [48.82, 51.46], [49.76, 52.44], [50.44, 53.28], [50.7, 53.74], [51.44, 54.62], [53.02, 56.14], [53.46, 56.84], [54.68, 58.0], [55.0, 58.3], [56.42, 59.88], [57.66, 61.16], [58.32, 61.78], [59.14, 62.74], [60.3, 63.96], [62.38, 65.5], [63.0, 66.1]];
+const T = (x: number) => {
+  if (x <= ANC[0][0]) return x + OFF;
+  for (let i = 1; i < ANC.length; i++) {
+    const [a0, b0] = ANC[i - 1], [a1, b1] = ANC[i];
+    if (x <= a1) return b0 + ((x - a0) / (a1 - a0)) * (b1 - b0) + OFF;
+  }
+  const [a, b] = ANC[ANC.length - 1];
+  return b + (x - a) + OFF;
+};
 const HX = 420; // posição do boneco
 const L = (a: number, b: number, x: number, y: number, txt: string, size?: number): El => ({ a: T(a), b: T(b), x, y, node: () => <Pill txt={txt} size={size} />, anim: "sobe" });
 const I = (a: number, b: number, x: number, y: number, node: (t: number) => React.ReactNode, anim?: El["anim"]): El => ({ a: T(a), b: T(b), x, y, node, anim });
@@ -235,9 +283,9 @@ const contar = (t: number, a: number, b: number, n0: number, n1: number) => Math
 const ELS: El[] = [
   // 1 — pensando em ficar rico
   L(0.0, 4.2, HX - 10, 330, "EU", 28),
-  L(0.56, 4.2, 1150, 128, "PENSANDO EM FICAR RICO"),
+  L(0.56, 4.2, 1150, 128, "FICAR RICO"),
   I(0.4, 4.2, 1150, 400, (t) => <Bolha k={r01(t, T(0.4), T(0.9))}><div style={{ opacity: r01(t, T(1.14), T(1.4)) }}><Nota /></div><div style={{ opacity: r01(t, T(1.3), T(1.55)), transform: `scale(${0.6 + 0.4 * back(r01(t, T(1.3), T(1.65)))})` }}><Txt t="$" size={96} /></div></Bolha>, "fade"),
-  I(3.16, 4.2, 1150, 610, () => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}><Pill txt="JÁ SABE QUE CONSEGUE" size={26} /><Check /></div>),
+  I(3.16, 4.2, 1150, 610, () => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}><Pill txt="VOCÊ É CAPAZ" size={26} /><Check /></div>),
   // 2 — demorei pra entender
   I(5.9, 7.1, 1250, 420, () => <Txt t="?" size={170} />),
   // 3 — imaginava
@@ -252,20 +300,20 @@ const ELS: El[] = [
   I(11.74, 13.9, 1330, 300, (t) => <Sol rot={(t - T(11.74)) * 40} />),
   I(12.48, 13.9, 1200, 560, (t) => <div style={{ display: "flex", gap: 30 }}>{[0, 1, 2].map((i) => <div key={i} style={{ opacity: r01(t, T(12.48 + i * 0.35), T(12.7 + i * 0.35)) }}><Check /></div>)}</div>, "fade"),
   I(14.04, 15.4, 1050, 380, () => <Igual />),
-  I(14.24, 15.4, 1050, 520, () => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}><Barra k={0.08} /><Pill txt="NADA DE DIFERENTE" size={24} /></div>),
+  I(14.24, 15.4, 1050, 520, () => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}><Barra k={0.08} /><Pill txt="NADA MUDAVA" size={24} /></div>),
   // 5 — por que nada mudou?
   I(15.56, 17.0, 1050, 420, () => <Calendario n={7} w={150} />),
   I(15.88, 17.0, 1280, 400, () => <Txt t="?" size={150} />),
-  I(17.06, 18.3, 1250, 300, () => <BalaoFala txt="SE EU PENSO TANTO NISSO," />),
-  I(18.38, 19.4, 1250, 300, () => <BalaoFala txt="POR QUE NADA MUDOU?" />),
+  I(17.06, 18.3, 1250, 300, () => <BalaoFala txt="SE ISSO OCUPA TANTO A MINHA CABEÇA," />),
+  I(18.38, 19.4, 1250, 300, () => <BalaoFala txt="POR QUE NADA SAIU DO LUGAR?" />),
   I(17.06, 19.4, 1250, 520, () => <Barra k={0.12} />),
   // 6 — aí eu entendi
   I(19.82, 20.45, 800, 300, (t) => <Lampada k={r01(t, T(19.85), T(20.2))} />),
   // 7 — era o sinal
   I(20.52, 22.2, 1100, 400, () => <Bolha k={1} w={400} h={220}><Txt t="$" size={110} /></Bolha>),
-  I(22.32, 23.1, 1100, 420, () => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 24 }}><Alerta /><Pill txt="ERA O SINAL" size={28} /></div>),
+  I(22.32, 23.1, 1100, 420, () => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 24 }}><Alerta /><Pill txt="ERA UM AVISO" size={28} /></div>),
   // 8 — eu podia mais / medo de começar
-  L(24.72, 25.5, 1100, 128, "EU PODIA MAIS"),
+  L(24.72, 25.5, 1100, 128, "CAPAZ DE MAIS"),
   I(24.72, 25.5, 1150, 560, () => <Seta len={220} />),
   I(25.6, 27.2, 260, 640, () => <svg width={10} height={470} style={{ overflow: "visible", filter: GLOW_S }}><line x1={5} y1={0} x2={5} y2={470} stroke="#fff" strokeWidth={4} strokeDasharray="14 12" /></svg>, "fade"),
   L(25.6, 27.2, 260, 380, "COMEÇAR", 24),
@@ -296,25 +344,25 @@ const ELS: El[] = [
   I(38.04, 39.2, 1300, 440, (t) => <Pote k={0.45 * eo(r01(t, T(38.2), T(38.9)))} />),
   L(38.44, 39.2, 1300, 590, "O PRIMEIRO VALOR", 22),
   // 13 — não foi da noite pro dia
-  L(39.3, 40.7, 1050, 128, "NÃO FOI DA NOITE PRO DIA"),
+  L(39.3, 40.7, 1050, 128, "NÃO FOI RÁPIDO"),
   I(39.3, 40.7, 1250, 440, (t) => <Calendario n={contar(t, 39.4, 40.5, 4, 25)} w={150} />),
   I(39.3, 40.7, 850, 330, (t) => <Sol rot={(t - T(39.3)) * 220} />),
   L(40.78, 44.1, 1080, 128, "MESES"),
   I(41.48, 44.1, 950, 430, () => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}><Caixa kind="q" /><Pill txt="DÚVIDA" size={22} /></div>),
   I(42.18, 44.1, 1200, 430, () => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}><Caixa kind="x" /><Pill txt="ERRO" size={22} /></div>),
-  L(42.76, 44.1, 1450, 450, "VONTADE DE DESISTIR", 22),
+  L(42.76, 44.1, 1450, 450, "VONTADE DE LARGAR TUDO", 22),
   // 14 — a virada
-  I(44.3, 45.6, 960, 200, (t) => <div style={{ transform: `scale(${1 + 0.04 * Math.sin((t - T(44.3)) * 30) * (1 - r01(t, T(44.3), T(45)))})` }}><Txt t="A VIRADA" size={120} /></div>),
+  I(44.3, 45.6, 960, 200, (t) => <div style={{ transform: `scale(${1 + 0.04 * Math.sin((t - T(44.3)) * 30) * (1 - r01(t, T(44.3), T(45)))})` }}><Txt t="TUDO VIROU" size={120} /></div>),
   // 15 — promessa x convite
   I(45.7, 47.8, 1050, 380, () => <Bolha k={1} w={400} h={220}><Txt t="$" size={110} /></Bolha>),
   I(46.84, 47.8, 1050, 580, (t) => (<div style={{ position: "relative" }}>
     <div style={{ fontFamily: "PopK", fontWeight: 800, fontSize: 32, color: "#fff", border: "5px solid #fff", borderRadius: 8, padding: "10px 34px", filter: GLOW_S }}>PROMESSA</div>
     <svg width={280} height={80} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", filter: GLOW_S }}><path d={`M 30 6 L ${30 + 200 * r01(t, T(47.0), T(47.3))} ${6 + 64 * r01(t, T(47.0), T(47.3))}`} {...S} strokeWidth={6} /><path d={`M 230 6 L ${230 - 200 * r01(t, T(47.15), T(47.45))} ${6 + 64 * r01(t, T(47.15), T(47.45))}`} {...S} strokeWidth={6} /></svg>
   </div>)),
-  I(47.92, 48.6, 1050, 430, () => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}><Envelope /><Pill txt="ERA O CONVITE" size={28} /></div>),
+  I(47.92, 48.6, 1050, 430, () => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}><Envelope /><Pill txt="ERA UM CONVITE" size={28} /></div>),
   // 16 — a certeza / primeiro passo repetido
   I(48.74, 50.3, 760, 330, () => <CirculoQ />),
-  L(48.82, 50.3, 1050, 440, "A CERTEZA NÃO VEM DA CABEÇA", 26),
+  L(48.82, 50.3, 1050, 440, "NÃO NASCE NA CABEÇA", 26),
   L(50.7, 52.9, 1000, 128, "O PRIMEIRO PASSO"),
   I(51.44, 52.9, 1400, 430, (t) => <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}><Calendario n={contar(t, 51.44, 52.6, 1, 3)} /><Pill txt="TODO DIA" size={22} /></div>),
   // 17 — sem garantias / quem começa hoje
