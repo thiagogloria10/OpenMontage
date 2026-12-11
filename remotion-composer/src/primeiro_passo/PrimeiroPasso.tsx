@@ -119,52 +119,21 @@ const Boneco: React.FC<{ x: number; pose: Pose; walk?: number; alpha?: number; s
     return { el, ha, tip };
   };
   const lB = leg(p.hB, p.kB), lF = leg(p.hF, p.kF), aB = arm(p.sB, p.eB), aF = arm(p.sF, p.eF);
-  const perp = (q: number[], w: number, ang: number) => { const a = rad(ang + 90); return [[q[0] + Math.sin(a) * w, q[1] + Math.cos(a) * w], [q[0] - Math.sin(a) * w, q[1] - Math.cos(a) * w]]; };
-  // tronco: peito largo afinando na cintura
-
-  const L = (a: number[], b: number[], w: number) => (
-    <>
-      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#8c8c8c" strokeWidth={w + 4} strokeLinecap="round" />
-      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#f6f6f6" strokeWidth={w} strokeLinecap="round" />
-    </>
-  );
-  const perna = (l: ReturnType<typeof leg>, f: number) => (
-    <>
-      {L(hip, l.knee, 44 * f)}{L(l.knee, l.ank, 38 * f)}{L(l.ank, l.toe, 22 * f)}
-      <Junta p={l.knee} r={18 * f} /><Junta p={l.ank} r={13 * f} />
-    </>
-  );
-  const braco = (a: ReturnType<typeof arm>, f: number) => (
-    <>
-      {L(sh, a.el, 30 * f)}{L(a.el, a.ha, 26 * f)}
-      <Junta p={a.el} r={13 * f} />
-      <ellipse cx={(a.ha[0] + a.tip[0]) / 2} cy={(a.ha[1] + a.tip[1]) / 2} rx={14 * f} ry={11 * f} fill="#fafafa" stroke="#8c8c8c" strokeWidth={2.2} />
-      <Junta p={sh} r={15 * f} />
-    </>
-  );
+  // boneco palito: traços redondos, curvas suaves passando pelas juntas (nada de canto reto)
+  const curva = (a: number[], j: number[], b: number[]) => { const cx = 2 * j[0] - (a[0] + b[0]) / 2, cy = 2 * j[1] - (a[1] + b[1]) / 2; return `M ${a[0]} ${a[1]} Q ${cx} ${cy} ${b[0]} ${b[1]}`; };
+  const W = 15;
+  const tr = { fill: "none", stroke: "#fafafa", strokeWidth: W, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  const perna = (l: ReturnType<typeof leg>) => (<><path d={curva(hip, l.knee, l.ank)} {...tr} /><path d={curva(l.ank, [(l.ank[0] + l.toe[0]) / 2, (l.ank[1] + l.toe[1]) / 2 + 2], [l.ank[0] + (l.toe[0] - l.ank[0]) * 0.75, l.ank[1] + (l.toe[1] - l.ank[1]) * 0.75])} {...tr} /></>);
+  const braco = (a: ReturnType<typeof arm>) => <path d={curva(sh, a.el, a.ha)} {...tr} />;
+  const meio = pt(hip[0], hip[1], up + p.lean * 0.3, 70);
   return (
     <svg width={600} height={700} viewBox="-300 -560 600 700" style={{ position: "absolute", left: x - 300 * scale, top: GROUND - 560 * scale, width: 600 * scale, height: 700 * scale, opacity: alpha, overflow: "visible", filter: dim ? "drop-shadow(0 0 6px rgba(255,255,255,.35))" : GLOW }}>
       <g opacity={dim ? 0.55 : 1}>
-        {/* lado de trás um pouco mais escuro para dar profundidade */}
-        <g opacity={0.82}>{perna(lB, 0.96)}{braco(aB, 0.96)}</g>
-        {L(neckB, neckT, 22)}
-        {/* tronco: peito largo + barriga mais fina, com contorno */}
-        <line x1={chest[0]} y1={chest[1]} x2={sh[0]} y2={sh[1]} stroke="#8c8c8c" strokeWidth={80} strokeLinecap="round" />
-        <line x1={waist[0]} y1={waist[1]} x2={chest[0]} y2={chest[1]} stroke="#8c8c8c" strokeWidth={62} strokeLinecap="round" />
-        <line x1={chest[0]} y1={chest[1]} x2={sh[0]} y2={sh[1]} stroke="#f6f6f6" strokeWidth={76} strokeLinecap="round" />
-        <line x1={waist[0]} y1={waist[1]} x2={chest[0]} y2={chest[1]} stroke="#f6f6f6" strokeWidth={58} strokeLinecap="round" />
-        {/* quadril */}
-        <ellipse cx={hip[0]} cy={hip[1] + 2} rx={34} ry={26} transform={`rotate(${-p.lean} ${hip[0]} ${hip[1]})`} fill="#f6f6f6" stroke="#8c8c8c" strokeWidth={2.4} />
-        {/* cabeça e boné */}
-        <g transform={`rotate(${p.head * 0.7 - p.lean} ${headC[0]} ${headC[1]})`}>
-          <ellipse cx={headC[0]} cy={headC[1]} rx={33} ry={37} fill="#f6f6f6" stroke="#8c8c8c" strokeWidth={2.2} />
-          <path d={`M ${headC[0] - 34} ${headC[1] - 6} A 34 36 0 0 1 ${headC[0] + 34} ${headC[1] - 6} Z`} fill="#e6e6e6" stroke="#8c8c8c" strokeWidth={2.2} />
-          <path d={`M ${headC[0] + 22} ${headC[1] - 8} L ${headC[0] + 70} ${headC[1] - 1}`} stroke="#8c8c8c" strokeWidth={12} strokeLinecap="round" />
-          <path d={`M ${headC[0] + 22} ${headC[1] - 8} L ${headC[0] + 70} ${headC[1] - 1}`} stroke="#e6e6e6" strokeWidth={8} strokeLinecap="round" />
-        </g>
-        {perna(lF, 1)}
-        <Junta p={hip} r={20} />
-        {braco(aF, 1)}
+        <g opacity={0.8}>{perna(lB)}{braco(aB)}</g>
+        <path d={curva(hip, meio, neckT)} {...tr} />
+        <circle cx={headC[0]} cy={headC[1] - 6} r={36} fill="#fafafa" />
+        {perna(lF)}
+        {braco(aF)}
       </g>
     </svg>
   );
