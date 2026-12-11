@@ -10,6 +10,7 @@ export const TOTAL = VIDEO_DUR + CARTAO_DUR;
 const GOLD = "#e8b04b";
 const BAND_Y = 620; // faixa 1080×606 (cena mais alta, laterais aparadas) de y=620 a 1226
 const BAND_H = 606;
+const FG_N = 316; // quadros com as pessoas recortadas (fg/0000.png...)
 
 const c = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 const r = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], c);
@@ -83,40 +84,32 @@ const WordEl: React.FC<{ w: Word; t: number }> = ({ w, t }) => {
   );
 };
 
-// ---- legenda v4: dentro da imagem, no espaço vazio de céu/coqueiro no alto à esquerda (entre a cabeça do menino e a do homem).
-// A frase entra inteira, apagada; cada palavra acende em branco quando é falada; a palavra-chave acende em dourado.
-type PW = { t: string; at: number; key?: boolean; br?: boolean };
-type Frase = { a: number; b: number; words: PW[] };
-const FRASES: Frase[] = [
-  { a: 0.2, b: 2.2, words: [{ t: "Tem", at: 0.36 }, { t: "uma", at: 0.9 }, { t: "hora", at: 1.22 }, { t: "em", at: 1.42 }, { t: "que", at: 1.62, br: true }, { t: "você", at: 1.74 }, { t: "precisa", at: 2.04 }] },
-  { a: 2.2, b: 6.5, words: [{ t: "decidir", at: 2.28, key: true }, { t: "quem", at: 2.76 }, { t: "você", at: 2.96, br: true }, { t: "quer", at: 3.18 }, { t: "ser.", at: 3.38 }] },
-  { a: 6.7, b: 7.54, words: [{ t: "Não", at: 6.84 }, { t: "deixe", at: 7.0 }, { t: "ninguém", at: 7.36, key: true }] },
-  { a: 7.5, b: 10.4, words: [{ t: "tomar", at: 7.58 }, { t: "essa", at: 7.9 }, { t: "decisão", at: 8.1 }, { t: "por", at: 8.48, key: true, br: true }, { t: "você.", at: 8.72, key: true }] },
+// ---- legenda v5: grande, dentro da imagem e ATRÁS das pessoas (as pessoas recortadas ficam por cima do texto).
+// Uma ou duas palavras por vez, no alto da cena, entre as cabeças; palavras-chave em dourado com brilho.
+type G = { t: string; a: number; b: number; key?: boolean };
+const GRUPOS: G[] = [
+  { t: "Tem uma", a: 0.3, b: 1.2 }, { t: "hora", a: 1.2, b: 1.42 }, { t: "em que", a: 1.42, b: 1.74 }, { t: "você", a: 1.74, b: 2.04 },
+  { t: "precisa", a: 2.04, b: 2.28 }, { t: "decidir", a: 2.28, b: 2.76, key: true }, { t: "quem você", a: 2.76, b: 3.18 }, { t: "quer ser.", a: 3.18, b: 6.6 },
+  { t: "Não deixe", a: 6.8, b: 7.36 }, { t: "ninguém", a: 7.36, b: 7.58, key: true }, { t: "tomar essa", a: 7.58, b: 8.1 }, { t: "decisão", a: 8.1, b: 8.48 },
+  { t: "por você.", a: 8.48, b: 10.4, key: true },
 ];
-const LEG_X = 120, LEG_W = 500, LEG_TOP = BAND_Y + 14;
-const SOMBRA = "0 2px 10px rgba(0,0,0,.6), 0 0 3px rgba(0,0,0,.55)";
+const LEG_CX = 385, LEG_W = 560, LEG_TOP = 60; // coordenadas dentro da faixa
+const SOMBRA = "0 4px 18px rgba(0,0,0,.45), 0 0 4px rgba(0,0,0,.35)";
 
-const FraseEl: React.FC<{ f: Frase; t: number }> = ({ f, t }) => {
-  if (t < f.a || t > f.b) return null;
-  const inn = r(t, f.a, f.a + 0.18);
-  const out = r(t, f.b - 0.15, f.b);
+const GrupoEl: React.FC<{ g: G; t: number }> = ({ g, t }) => {
+  if (t < g.a - 0.02 || t > g.b) return null;
+  const size = Math.min(170, LEG_W / (g.t.length * 0.6));
+  const k = r(t, g.a - 0.02, g.a + 0.12);
+  const e = 1 - Math.pow(1 - k, 3);
+  const out = r(t, g.b - 0.12, g.b);
+  const ultimo = g.b - g.a > 1; // grupos que ficam parados mais tempo somem devagar
+  const op = e * (ultimo ? 1 - out : 1);
+  const glow = g.key ? Math.exp(-Math.max(0, t - g.a - 0.08) * 2.2) * e : 0;
   return (
-    <div style={{ position: "absolute", left: LEG_X, width: LEG_W, top: LEG_TOP, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "baseline", columnGap: 13, rowGap: 0,
-      opacity: inn * (1 - out), transform: `translateY(${(1 - inn) * 10 - out * 6}px)` }}>
-      {f.words.map((w, i) => {
-        const k = r(t, w.at - 0.03, w.at + 0.12);
-        const e = 1 - Math.pow(1 - k, 3);
-        const cor = w.key ? `rgb(${Math.round(255 + (232 - 255) * e)},${Math.round(255 + (176 - 255) * e)},${Math.round(255 + (75 - 255) * e)})` : "#fff";
-        const glow = w.key ? Math.exp(-Math.max(0, t - w.at - 0.1) * 2.5) * e : 0;
-        return (
-          <React.Fragment key={i}>
-          {w.br && <div style={{ flexBasis: "100%", height: 0 }} />}
-          <span style={{ fontFamily: "MontK", fontWeight: 900, fontSize: w.key ? 52 : 46, lineHeight: 1.08, letterSpacing: "-0.03em", color: cor, opacity: 0.42 + 0.58 * e,
-            display: "inline-block", transform: `translateY(${-4 * e * (1 - k * 0.6)}px) scale(${w.key ? 0.92 + 0.08 * e : 1})`,
-            textShadow: glow > 0 ? `${SOMBRA}, 0 0 ${Math.round(22 * glow)}px rgba(242,184,75,${0.8 * glow})` : SOMBRA }}>{w.t}</span>
-          </React.Fragment>
-        );
-      })}
+    <div style={{ position: "absolute", left: LEG_CX - 540, width: 1080, top: LEG_TOP, textAlign: "center", opacity: op,
+      transform: `translateY(${(1 - e) * 18}px) scale(${0.86 + 0.14 * e})`, transformOrigin: `540px ${size * 0.6}px` }}>
+      <span style={{ fontFamily: "MontK", fontWeight: 900, fontSize: size, lineHeight: 1, letterSpacing: "-0.035em", whiteSpace: "nowrap",
+        color: g.key ? GOLD : "#fff", textShadow: glow > 0 ? `${SOMBRA}, 0 0 ${Math.round(40 * glow)}px rgba(242,184,75,${0.85 * glow})` : SOMBRA }}>{g.t}</span>
     </div>
   );
 };
@@ -134,12 +127,13 @@ export const CorteDecidir: React.FC = () => {
         <>
           <div style={{ position: "absolute", left: 0, top: BAND_Y, width: 1080, height: BAND_H, overflow: "hidden" }}>
             <OffthreadVideo src={staticFile(`${D}/faixa.mp4`)} muted style={{ width: 1080, height: BAND_H }} />
+            {GRUPOS.map((g, i) => <GrupoEl key={i} g={g} t={t} />)}
+            {frame < FG_N && <Img src={staticFile(`${D}/fg/${String(frame).padStart(4, "0")}.png`)} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: BAND_H }} />}
             {/* vinheta leve */}
             <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)" }} />
           </div>
           {/* águia de marca d'água, canto superior esquerdo do quadrado */}
           <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", left: 515, top: BAND_Y - 78, width: 50, opacity: 0.8, filter: "drop-shadow(0 2px 6px rgba(0,0,0,.5))" }} />
-          {FRASES.map((f, i) => <FraseEl key={i} f={f} t={t} />)}
         </>
       )}
       <Sequence from={Math.round(VIDEO_DUR * fps)}>
