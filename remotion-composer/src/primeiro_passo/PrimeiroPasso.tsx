@@ -52,6 +52,7 @@ const P0: Pose = { sF: 4, eF: 6, sB: -4, eB: 6, hF: 0, kF: 0, hB: 0, kB: 0, lean
 const POSES: Record<string, Pose> = {
   parado: P0,
   pensa: { ...P0, sF: 46, eF: 138, head: -4 },
+  duvida: { ...P0, sF: 6, eF: 10, sB: -4, eB: 8, head: 14, lean: 2 },
   ombros: { ...P0, sF: 62, eF: 38, sB: -62, eB: -38, head: -10, lean: -2 },
   ideia: { ...P0, sF: 168, eF: 4, head: -10 },
   triste: { ...P0, sF: 2, eF: 4, sB: -2, lean: 7, head: 22 },
@@ -368,12 +369,12 @@ const ELS: El[] = [
 
 // poses e posições do boneco principal
 const KFS: KF[] = [
-  { t: 0, pose: "pensa" }, { t: T(4.3), pose: "parado" }, { t: T(5.8), pose: "ombros" }, { t: T(7.2), pose: "pensa" },
-  { t: T(11.5), pose: "parado" }, { t: T(14.0), pose: "ombros" }, { t: T(15.5), pose: "pensa" }, { t: T(19.55), pose: "ideia" },
+  { t: 0, pose: "pensa" }, { t: T(4.3), pose: "parado" }, { t: T(5.8), pose: "duvida" }, { t: T(7.2), pose: "pensa" },
+  { t: T(11.5), pose: "parado" }, { t: T(14.0), pose: "duvida" }, { t: T(15.5), pose: "pensa" }, { t: T(19.55), pose: "ideia" },
   { t: T(20.5), pose: "pensa" }, { t: T(23.2), pose: "parado" }, { t: T(25.9), pose: "triste" }, { t: T(27.3), pose: "parado" },
   { t: T(28.84), pose: "segura" }, { t: T(31.7), pose: "parado" }, { t: T(34.7), pose: "segura" }, { t: T(37.4), pose: "parado" },
   { t: T(39.3), pose: "parado" }, { t: T(42.9), pose: "triste" }, { t: T(44.2), pose: "vibra" }, { t: T(45.6), pose: "pensa" },
-  { t: T(48.7), pose: "pensa" }, { t: T(53.2), pose: "ombros" }, { t: T(55.0), pose: "pensa" }, { t: T(59.1), pose: "parado" },
+  { t: T(48.7), pose: "pensa" }, { t: T(53.2), pose: "duvida" }, { t: T(55.0), pose: "pensa" }, { t: T(59.1), pose: "parado" },
   { t: T(60.4), pose: "pensa" }, { t: T(62.4), pose: "vibra" },
 ];
 // trechos andando: [início, fim, x0, x1]
