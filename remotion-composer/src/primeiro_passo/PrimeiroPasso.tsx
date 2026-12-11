@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AbsoluteFill, Audio, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Img, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
 
 // Vídeo deitado 1920×1080: boneco branco brilhante numa rua de cidade desenhada em linhas,
@@ -463,8 +463,10 @@ export const PrimeiroPasso: React.FC = () => {
           {/* passos no chão (primeiro passo repetido) */}
           {t > T(50.6) && t < T(53.0) && [0, 1, 2, 3].map((i) => <div key={i} style={{ position: "absolute", left: 480 + i * 90, top: GROUND - 8, width: 46, height: 14, borderRadius: 7, border: "4px solid #fff", filter: GLOW_S, opacity: r01(t, T(50.8 + i * 0.5), T(51.0 + i * 0.5)) * (1 - r01(t, T(52.8), T(53.0))) }} />)}
 
+          {/* marca d'água: águia da Foco no canto superior esquerdo */}
+          <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", left: 34, top: 28, width: 84, opacity: 0.75, filter: "drop-shadow(0 0 6px rgba(255,255,255,.35))" }} />
           {/* selo e rodapé */}
-          {t < T(4.3) && <div style={{ position: "absolute", left: 130, top: 44, opacity: 1 - r01(t, T(4.0), T(4.3)) }}><Pill txt="HISTÓRIA ILUSTRATIVA" size={22} /></div>}
+          {t < T(4.3) && <div style={{ position: "absolute", left: 150, top: 44, opacity: 1 - r01(t, T(4.0), T(4.3)) }}><Pill txt="HISTÓRIA ILUSTRATIVA" size={22} /></div>}
           <div style={{ position: "absolute", left: 0, right: 0, top: 1030, textAlign: "center", fontFamily: "PopM", fontWeight: 500, fontSize: 21, letterSpacing: 0.5, color: "rgba(255,255,255,.42)" }}>HISTÓRIA ILUSTRATIVA  ·  SEM PROMESSA DE RESULTADOS</div>
         </AbsoluteFill>
       )}
