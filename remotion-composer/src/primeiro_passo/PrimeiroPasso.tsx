@@ -119,27 +119,45 @@ const Boneco: React.FC<{ x: number; pose: Pose; walk?: number; alpha?: number; s
     return { el, ha, tip };
   };
   const lB = leg(p.hB, p.kB), lF = leg(p.hF, p.kF), aB = arm(p.sB, p.eB), aF = arm(p.sF, p.eF);
-  // boneco palito: traços redondos, curvas suaves passando pelas juntas (nada de canto reto)
+  // boneco em estilo pictograma: cabeça redonda com pescoço, tronco arredondado (ombro mais largo que a cintura),
+  // braços e pernas grossos que afinam nas pontas; os membros da frente têm um contorno escuro fino que separa
+  // do tronco, e os de trás são um tom mais cinza, para o corpo não virar "uma coisa só".
   const curva = (a: number[], j: number[], b: number[]) => { const cx = 2 * j[0] - (a[0] + b[0]) / 2, cy = 2 * j[1] - (a[1] + b[1]) / 2; return `M ${a[0]} ${a[1]} Q ${cx} ${cy} ${b[0]} ${b[1]}`; };
-  const W = 20;
-  const tr = { fill: "none", stroke: "#fafafa", strokeWidth: W, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-  const perna = (l: ReturnType<typeof leg>) => (<><path d={curva(hip, l.knee, l.ank)} {...tr} /><path d={curva(l.ank, [(l.ank[0] + l.toe[0]) / 2, (l.ank[1] + l.toe[1]) / 2 + 2], [l.ank[0] + (l.toe[0] - l.ank[0]) * 0.75, l.ank[1] + (l.toe[1] - l.ank[1]) * 0.75])} {...tr} /></>);
-  const braco = (a: ReturnType<typeof arm>) => <path d={curva(sh, a.el, a.ha)} {...tr} />;
-  const meio = pt(hip[0], hip[1], up + p.lean * 0.3, 52);
-  const cabeca = pt(sh[0], sh[1], up - p.head * 0.7, 47);
+  const BR = "#fafafa", CZ = "#bdbdbd", ESC = "#151515";
+  const traco = (d: string, w: number, cor: string, sep: boolean) => (
+    <>
+      {sep && <path d={d} fill="none" stroke={ESC} strokeWidth={w + 7} strokeLinecap="round" strokeLinejoin="round" />}
+      <path d={d} fill="none" stroke={cor} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  );
+  // cada braço/perna é UM traço só, curvo e suave, passando pela junta (sem emendas)
+  const membroD = (a: number[], j: number[], b: number[]) => { const c1 = [(a[0] + j[0]) / 2, (a[1] + j[1]) / 2]; return `M ${a[0]} ${a[1]} Q ${c1[0]} ${c1[1]} ${j[0]} ${j[1]} T ${b[0]} ${b[1]}`; };
+  const perna = (l: ReturnType<typeof leg>, cor: string, sep: boolean) => {
+    const pe = [l.ank[0] + (l.toe[0] - l.ank[0]) * 0.8, l.ank[1] + (l.toe[1] - l.ank[1]) * 0.8];
+    return traco(`${membroD(hip, l.knee, l.ank)} L ${pe[0]} ${pe[1]}`, 27, cor, sep);
+  };
+  const braco = (a: ReturnType<typeof arm>, cor: string, sep: boolean) => traco(membroD(sh, a.el, a.ha), 22, cor, sep);
+  // tronco: contorno com ombro largo e arredondado, cintura mais fina
+  const ax = (q: number[], dist: number, lado: number) => { const u = rad(up); return [q[0] + Math.sin(u) * dist + Math.cos(u) * lado, q[1] + Math.cos(u) * dist - Math.sin(u) * lado]; };
+  const tA = ax(hip, 112, 0); // topo do ombro
+  const P = (d: number, l: number) => ax(hip, d, l).map((v) => v.toFixed(1)).join(" ");
+  const tronco = `M ${P(0, -28)} Q ${P(-24, 0)} ${P(0, 28)} Q ${P(40, 26)} ${P(64, 32)} Q ${P(100, 40)} ${P(110, 22)} Q ${P(118, 0)} ${P(110, -22)} Q ${P(100, -40)} ${P(64, -32)} Q ${P(40, -26)} ${P(0, -28)} Z`;
+  const pescoco = ax(hip, 112, 0), cab = pt(tA[0], tA[1], up - p.head * 0.6, 44);
   return (
     <svg width={600} height={700} viewBox="-300 -560 600 700" style={{ position: "absolute", left: x - 300 * scale, top: GROUND - 560 * scale, width: 600 * scale, height: 700 * scale, opacity: alpha, overflow: "visible", filter: dim ? "drop-shadow(0 0 6px rgba(255,255,255,.35))" : GLOW }}>
       <g opacity={dim ? 0.55 : 1}>
-        <g opacity={0.8}>{perna(lB)}{braco(aB)}</g>
-        <path d={curva(hip, meio, sh)} {...tr} strokeWidth={30} />
-        {/* ombros arredondados; a cabeça fica solta, sem pescoço ligando */}
-        <ellipse cx={sh[0]} cy={sh[1] + 8} rx={42} ry={21} transform={`rotate(${-p.lean} ${sh[0]} ${sh[1]})`} fill="#fafafa" />
-        <circle cx={cabeca[0]} cy={cabeca[1]} r={37} fill="#fafafa" />
-        {perna(lF)}
-        {braco(aF)}
+        {perna(lB, CZ, false)}
+        {braco(aB, CZ, false)}
+        <path d={tronco} fill={BR} stroke={BR} strokeWidth={8} strokeLinejoin="round" />
+        {/* pescoço curto e cabeça */}
+        <line x1={pescoco[0]} y1={pescoco[1]} x2={cab[0]} y2={cab[1]} stroke={BR} strokeWidth={22} strokeLinecap="round" />
+        <circle cx={cab[0]} cy={cab[1] - 6} r={35} fill={BR} />
+        {perna(lF, BR, false)}
+        {braco(aF, BR, true)}
       </g>
     </svg>
   );
+
 };
 
 // ---------------------------------------------------------------- elementos
