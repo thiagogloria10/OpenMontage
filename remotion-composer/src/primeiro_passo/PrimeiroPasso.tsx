@@ -16,6 +16,10 @@ const tempoCena = (t: number) => {
 export const TOTAL = FALA_FIM + CARTAO_DUR;
 
 const GROUND = 860;
+const BAND_V = 580; // topo do palco no Reels
+let VERT = false; // versão Reels (1080×1920): o palco 1920×1080 entra escalado e recortado no meio
+const VX = (x: number) => (!VERT ? x : x === 260 ? 600 : x === 1250 ? 1000 : Math.min(Math.max(x, 470), 1330));
+const VS = () => (VERT ? 1.28 : 1);
 const c = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
 const r01 = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], c);
 const eo = (x: number) => 1 - Math.pow(1 - x, 3);
@@ -256,7 +260,7 @@ const Item: React.FC<{ e: El; t: number }> = ({ e, t }) => {
   const sc = anim === "pop" ? 0.55 + 0.45 * back(kin) : 1;
   const dy = anim === "sobe" ? (1 - eo(kin)) * 30 : 0;
   return (
-    <div style={{ position: "absolute", left: e.x, top: e.y, transform: `translate(-50%,-50%) translateY(${dy}px) scale(${sc})`, opacity: Math.min(eo(kin), kout) }}>{e.node(t)}</div>
+    <div style={{ position: "absolute", left: VX(e.x), top: e.y, transform: `translate(-50%,-50%) translateY(${dy}px) scale(${sc * VS()})`, opacity: Math.min(eo(kin), kout) }}>{e.node(t)}</div>
   );
 };
 
@@ -390,7 +394,8 @@ const WALKS: [number, number, number, number][] = [
 ];
 
 // ---------------------------------------------------------------- composição
-export const PrimeiroPasso: React.FC = () => {
+export const PrimeiroPasso: React.FC<{ vertical?: boolean }> = ({ vertical = false }) => {
+  VERT = vertical;
   const [h] = useState(() => delayRender("fontes"));
   useEffect(() => {
     const fs = [
@@ -428,12 +433,8 @@ export const PrimeiroPasso: React.FC = () => {
   // flash da ideia e brilho da virada
   const flash = Math.sin(Math.PI * r01(t, T(19.75), T(20.4))) * 0.12 + Math.sin(Math.PI * r01(t, T(44.2), T(45.2))) * 0.12;
   const fala = tReal < FALA_FIM;
-  return (
-    <AbsoluteFill style={{ background: "#141414" }}>
-      <Audio src={staticFile(`${D}/audio.wav`)} />
-      {fala && (
-        <AbsoluteFill>
-          <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, #2a2a2a 0%, #1a1a1a 45%, #0d0d0d 100%)" }} />
+  const palco = (
+    <>
           <Cidade />
           <AbsoluteFill style={{ background: `rgba(255,255,255,${flash})` }} />
           {/* raios da virada */}
@@ -462,12 +463,30 @@ export const PrimeiroPasso: React.FC = () => {
 
           {/* passos no chão (primeiro passo repetido) */}
           {t > T(50.6) && t < T(53.0) && [0, 1, 2, 3].map((i) => <div key={i} style={{ position: "absolute", left: 480 + i * 90, top: GROUND - 8, width: 46, height: 14, borderRadius: 7, border: "4px solid #fff", filter: GLOW_S, opacity: r01(t, T(50.8 + i * 0.5), T(51.0 + i * 0.5)) * (1 - r01(t, T(52.8), T(53.0))) }} />)}
-
+    </>
+  );
+  return (
+    <AbsoluteFill style={{ background: "#141414" }}>
+      <Audio src={staticFile(`${D}/audio.wav`)} />
+      {fala && !vertical && (
+        <AbsoluteFill>
+          <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, #2a2a2a 0%, #1a1a1a 45%, #0d0d0d 100%)" }} />
+          {palco}
           {/* marca d'água: águia da Foco no canto superior esquerdo */}
           <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", left: 34, top: 28, width: 84, opacity: 0.75, filter: "drop-shadow(0 0 6px rgba(255,255,255,.35))" }} />
           {/* selo e rodapé */}
           {t < T(4.3) && <div style={{ position: "absolute", left: 150, top: 44, opacity: 1 - r01(t, T(4.0), T(4.3)) }}><Pill txt="HISTÓRIA ILUSTRATIVA" size={22} /></div>}
           <div style={{ position: "absolute", left: 0, right: 0, top: 1030, textAlign: "center", fontFamily: "PopM", fontWeight: 500, fontSize: 21, letterSpacing: 0.5, color: "rgba(255,255,255,.42)" }}>HISTÓRIA ILUSTRATIVA  ·  SEM PROMESSA DE RESULTADOS</div>
+        </AbsoluteFill>
+      )}
+      {fala && vertical && (
+        <AbsoluteFill>
+          <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 50%, #2a2a2a 0%, #1a1a1a 40%, #0b0b0b 100%)" }} />
+          {/* palco 1920×1080 a 75%, mostrando do x=240 ao x=1680, com a rua em y≈1225 */}
+          <div style={{ position: "absolute", left: -240 * 0.75, top: BAND_V, width: 1920, height: 1080, transform: "scale(0.75)", transformOrigin: "0 0" }}>{palco}</div>
+          <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", left: 130, top: 250, width: 96, opacity: 0.75, filter: "drop-shadow(0 0 6px rgba(255,255,255,.35))" }} />
+          {t < T(4.3) && <div style={{ position: "absolute", left: 250, top: 262, opacity: 1 - r01(t, T(4.0), T(4.3)) }}><Pill txt="HISTÓRIA ILUSTRATIVA" size={26} /></div>}
+          <div style={{ position: "absolute", left: 0, right: 0, top: 1480, textAlign: "center", fontFamily: "PopM", fontWeight: 500, fontSize: 24, letterSpacing: 0.5, color: "rgba(255,255,255,.42)" }}>HISTÓRIA ILUSTRATIVA  ·  SEM PROMESSA DE RESULTADOS</div>
         </AbsoluteFill>
       )}
       <Sequence from={Math.round(FALA_FIM * fps)} durationInFrames={Math.round(CARTAO_DUR * fps)}>
