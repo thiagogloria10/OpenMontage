@@ -475,8 +475,6 @@ export const PrimeiroPasso: React.FC<{ vertical?: boolean }> = ({ vertical = fal
           {/* marca d'água: águia da Foco no canto superior esquerdo */}
           <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", left: 34, top: 28, width: 84, opacity: 0.75, filter: "drop-shadow(0 0 6px rgba(255,255,255,.35))" }} />
           {/* selo e rodapé */}
-          {t < T(4.3) && <div style={{ position: "absolute", left: 150, top: 44, opacity: 1 - r01(t, T(4.0), T(4.3)) }}><Pill txt="HISTÓRIA ILUSTRATIVA" size={22} /></div>}
-          <div style={{ position: "absolute", left: 0, right: 0, top: 1030, textAlign: "center", fontFamily: "PopM", fontWeight: 500, fontSize: 21, letterSpacing: 0.5, color: "rgba(255,255,255,.42)" }}>HISTÓRIA ILUSTRATIVA  ·  SEM PROMESSA DE RESULTADOS</div>
         </AbsoluteFill>
       )}
       {fala && vertical && (
@@ -485,8 +483,6 @@ export const PrimeiroPasso: React.FC<{ vertical?: boolean }> = ({ vertical = fal
           {/* palco 1920×1080 a 75%, mostrando do x=240 ao x=1680, com a rua em y≈1225 */}
           <div style={{ position: "absolute", left: -240 * 0.75, top: BAND_V, width: 1920, height: 1080, transform: "scale(0.75)", transformOrigin: "0 0" }}>{palco}</div>
           <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", left: 130, top: 250, width: 96, opacity: 0.75, filter: "drop-shadow(0 0 6px rgba(255,255,255,.35))" }} />
-          {t < T(4.3) && <div style={{ position: "absolute", left: 250, top: 262, opacity: 1 - r01(t, T(4.0), T(4.3)) }}><Pill txt="HISTÓRIA ILUSTRATIVA" size={26} /></div>}
-          <div style={{ position: "absolute", left: 0, right: 0, top: 1480, textAlign: "center", fontFamily: "PopM", fontWeight: 500, fontSize: 24, letterSpacing: 0.5, color: "rgba(255,255,255,.42)" }}>HISTÓRIA ILUSTRATIVA  ·  SEM PROMESSA DE RESULTADOS</div>
         </AbsoluteFill>
       )}
       <Sequence from={Math.round(FALA_FIM * fps)} durationInFrames={Math.round(CARTAO_DUR * fps)}>
