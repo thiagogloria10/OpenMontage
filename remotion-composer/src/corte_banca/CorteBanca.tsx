@@ -5,7 +5,7 @@ import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
 // Formato B (identidade Foco): filme quadrado no meio do vertical,
 // tipografia animada palavra por palavra, destaque dourado, águia de marca d'água, cartão final da Foco.
 const D = "corte_banca";
-export const VIDEO_DUR = 29.3;
+export const VIDEO_DUR = 22.88;
 export const TOTAL = VIDEO_DUR + CARTAO_DUR;
 const GOLD = "#e8b04b";
 const BAND_Y = 620; // faixa 1080×606 (cena mais alta, laterais aparadas) de y=620 a 1226
@@ -93,17 +93,16 @@ type PW = { t: string; at: number; key?: boolean };
 type Linha = { tipo: "p" | "g"; w: PW[] };
 type Bloco = { a: number; b: number; linhas: Linha[]; x?: number };
 const BLOCOS: Bloco[] = [
-  { a: 0.0, b: 2.55, linhas: [{ tipo: "p", w: [{ t: "É", at: 0.07 }, { t: "O", at: 0.27 }] }, { tipo: "g", w: [{ t: "compro-", at: 0.33, key: true }] }, { tipo: "g", w: [{ t: "metimento.", at: 0.6, key: true }] }] },
-  { a: 2.6, b: 5.2, linhas: [{ tipo: "p", w: [{ t: "AS", at: 2.67 }, { t: "PESSOAS", at: 2.85 }, { t: "SÃO", at: 2.99 }] }, { tipo: "g", w: [{ t: "pouco", at: 3.11 }] }, { tipo: "g", w: [{ t: "compro-", at: 3.35 }] }, { tipo: "g", w: [{ t: "metidas.", at: 3.55 }] }] },
-  { a: 5.3, b: 9.95, linhas: [{ tipo: "p", w: [{ t: "AS", at: 5.35 }, { t: "PESSOAS", at: 5.75 }, { t: "TÊM", at: 6.15 }] }, { tipo: "g", w: [{ t: "dificuldade", at: 6.57 }] }, { tipo: "p", w: [{ t: "MUITO", at: 7.55 }, { t: "GRANDE", at: 9.47 }] }] },
-  { a: 10.0, b: 13.6, linhas: [{ tipo: "p", w: [{ t: "DE", at: 10.03 }] }, { tipo: "g", w: [{ t: "decidir", at: 10.47, key: true }] }, { tipo: "p", w: [{ t: "POR", at: 10.93 }, { t: "SI", at: 11.25 }, { t: "E", at: 11.43 }] }, { tipo: "p", w: [{ t: "ASSUMIR", at: 11.71 }, { t: "A", at: 11.99 }] }, { tipo: "g", w: [{ t: "responsa-", at: 12.11, key: true }] }, { tipo: "g", w: [{ t: "bilidade.", at: 12.4, key: true }] }] },
-  { a: 13.65, b: 15.8, linhas: [{ tipo: "p", w: [{ t: "A", at: 13.75 }, { t: "MAIORIA", at: 14.11 }, { t: "DAS", at: 14.33 }] }, { tipo: "p", w: [{ t: "PESSOAS", at: 14.51 }, { t: "QUEREM", at: 14.87 }, { t: "QUE", at: 15.09 }] }, { tipo: "g", w: [{ t: "alguém", at: 15.17 }] }, { tipo: "g", w: [{ t: "decida,", at: 15.35, key: true }] }] },
-  { a: 15.85, b: 18.6, linhas: [{ tipo: "p", w: [{ t: "PORQUE", at: 15.89 }, { t: "AÍ", at: 15.95 }, { t: "ELA", at: 16.21 }] }, { tipo: "p", w: [{ t: "PODE", at: 16.63 }, { t: "DIZER:", at: 16.87 }] }, { tipo: "g", w: [{ t: "eu", at: 17.31 }, { t: "não", at: 17.79 }, { t: "tenho", at: 17.97 }] }, { tipo: "g", w: [{ t: "culpa.", at: 18.09, key: true }] }] },
-  { a: 18.65, b: 21.1, linhas: [{ tipo: "p", w: [{ t: "FOI", at: 18.73 }, { t: "MINHA", at: 18.85 }] }, { tipo: "g", w: [{ t: "mãe", at: 19.95, key: true }] }, { tipo: "p", w: [{ t: "QUE", at: 20.09 }, { t: "ME", at: 20.17 }, { t: "OBRIGOU", at: 20.31 }] }, { tipo: "p", w: [{ t: "A", at: 20.57 }, { t: "FAZER", at: 20.67 }, { t: "ISSO.", at: 20.77 }] }] },
-  { a: 21.15, b: 23.9, linhas: [{ tipo: "p", w: [{ t: "EU", at: 21.23 }, { t: "QUERIA", at: 21.31 }, { t: "SER", at: 21.49 }] }, { tipo: "g", w: [{ t: "policial,", at: 21.65 }] }, { tipo: "p", w: [{ t: "MAS", at: 21.97 }, { t: "MINHA", at: 22.07 }, { t: "MÃE", at: 22.19 }] }, { tipo: "g", w: [{ t: "reclamou.", at: 22.31 }] }] },
-  { a: 23.95, b: 25.45, linhas: [{ tipo: "p", w: [{ t: "ENTÃO", at: 24.01 }, { t: "A", at: 24.07 }, { t: "MÃE", at: 24.13 }] }, { tipo: "p", w: [{ t: "NÃO", at: 24.13 }, { t: "TEM", at: 24.27 }, { t: "QUE", at: 24.37 }] }, { tipo: "g", w: [{ t: "decidir", at: 24.49, key: true }] }, { tipo: "g", w: [{ t: "a", at: 24.77 }, { t: "tua", at: 24.85 }, { t: "vida.", at: 24.93 }] }] },
-  { a: 25.5, b: 26.95, linhas: [{ tipo: "p", w: [{ t: "VOCÊ", at: 25.55 }, { t: "JÁ", at: 25.71 }, { t: "É", at: 25.73 }] }, { tipo: "g", w: [{ t: "adulto.", at: 25.87, key: true }] }] },
-  { a: 27.05, b: 29.1, linhas: [{ tipo: "g", w: [{ t: "Você", at: 27.13 }, { t: "decide", at: 27.39, key: true }] }, { tipo: "p", w: [{ t: "E", at: 27.77 }, { t: "VOCÊ", at: 28.03 }] }, { tipo: "g", w: [{ t: "banca.", at: 28.31, key: true }] }] },
+  { a: 0.0, b: 1.65, linhas: [{ tipo: "g", w: [{ t: "Você", at: 0.08 }, { t: "decide", at: 0.34, key: true }] }, { tipo: "p", w: [{ t: "E", at: 0.72 }, { t: "VOCÊ", at: 0.98 }] }, { tipo: "g", w: [{ t: "banca.", at: 1.26, key: true }] }] },
+  { a: 1.72, b: 3.1, linhas: [{ tipo: "p", w: [{ t: "AS", at: 1.77 }, { t: "PESSOAS", at: 1.95 }, { t: "SÃO", at: 2.09 }] }, { tipo: "g", w: [{ t: "pouco", at: 2.21 }] }, { tipo: "g", w: [{ t: "compro-", at: 2.45 }] }, { tipo: "g", w: [{ t: "metidas.", at: 2.65 }] }] },
+  { a: 3.14, b: 7.8, linhas: [{ tipo: "p", w: [{ t: "AS", at: 3.18 }, { t: "PESSOAS", at: 3.58 }, { t: "TÊM", at: 3.98 }] }, { tipo: "g", w: [{ t: "dificuldade", at: 4.4 }] }, { tipo: "p", w: [{ t: "MUITO", at: 5.38 }, { t: "GRANDE", at: 7.3 }] }] },
+  { a: 7.82, b: 10.75, linhas: [{ tipo: "p", w: [{ t: "DE", at: 7.86 }] }, { tipo: "g", w: [{ t: "decidir", at: 8.3, key: true }] }, { tipo: "p", w: [{ t: "POR", at: 8.76 }, { t: "SI", at: 9.08 }, { t: "E", at: 9.26 }] }, { tipo: "p", w: [{ t: "ASSUMIR", at: 9.54 }, { t: "A", at: 9.82 }] }, { tipo: "g", w: [{ t: "responsa-", at: 9.94, key: true }] }, { tipo: "g", w: [{ t: "bilidade.", at: 10.2, key: true }] }] },
+  { a: 10.8, b: 12.95, linhas: [{ tipo: "p", w: [{ t: "A", at: 10.86 }, { t: "MAIORIA", at: 11.22 }, { t: "DAS", at: 11.44 }] }, { tipo: "p", w: [{ t: "PESSOAS", at: 11.62 }, { t: "QUEREM", at: 11.98 }, { t: "QUE", at: 12.2 }] }, { tipo: "g", w: [{ t: "alguém", at: 12.28 }] }, { tipo: "g", w: [{ t: "decida,", at: 12.46, key: true }] }] },
+  { a: 12.97, b: 15.75, linhas: [{ tipo: "p", w: [{ t: "PORQUE", at: 13.0 }, { t: "AÍ", at: 13.06 }, { t: "ELA", at: 13.32 }] }, { tipo: "p", w: [{ t: "PODE", at: 13.74 }, { t: "DIZER:", at: 13.98 }] }, { tipo: "g", w: [{ t: "eu", at: 14.42 }, { t: "não", at: 14.9 }, { t: "tenho", at: 15.08 }] }, { tipo: "g", w: [{ t: "culpa.", at: 15.2, key: true }] }] },
+  { a: 15.8, b: 18.25, linhas: [{ tipo: "p", w: [{ t: "FOI", at: 15.84 }, { t: "MINHA", at: 15.96 }] }, { tipo: "g", w: [{ t: "mãe", at: 17.06, key: true }] }, { tipo: "p", w: [{ t: "QUE", at: 17.2 }, { t: "ME", at: 17.28 }, { t: "OBRIGOU", at: 17.42 }] }, { tipo: "p", w: [{ t: "A", at: 17.68 }, { t: "FAZER", at: 17.78 }, { t: "ISSO.", at: 17.88 }] }] },
+  { a: 18.3, b: 19.88, linhas: [{ tipo: "p", w: [{ t: "EU", at: 18.34 }, { t: "QUERIA", at: 18.42 }, { t: "SER", at: 18.6 }] }, { tipo: "g", w: [{ t: "policial,", at: 18.76 }] }, { tipo: "p", w: [{ t: "MAS", at: 19.08 }, { t: "MINHA", at: 19.18 }, { t: "MÃE", at: 19.3 }] }, { tipo: "g", w: [{ t: "reclamou.", at: 19.42 }] }] },
+  { a: 19.9, b: 21.4, linhas: [{ tipo: "p", w: [{ t: "ENTÃO", at: 19.94 }, { t: "A", at: 20.0 }, { t: "MÃE", at: 20.06 }] }, { tipo: "p", w: [{ t: "NÃO", at: 20.06 }, { t: "TEM", at: 20.2 }, { t: "QUE", at: 20.3 }] }, { tipo: "g", w: [{ t: "decidir", at: 20.42, key: true }] }, { tipo: "g", w: [{ t: "a", at: 20.7 }, { t: "tua", at: 20.78 }, { t: "vida.", at: 20.86 }] }] },
+  { a: 21.44, b: 22.75, linhas: [{ tipo: "p", w: [{ t: "VOCÊ", at: 21.48 }, { t: "JÁ", at: 21.64 }, { t: "É", at: 21.66 }] }, { tipo: "g", w: [{ t: "adulto.", at: 21.8, key: true }] }] },
 ];
 const LEG_X = 120, LEG_TOP = 70;
 const SOMBRA = "0 3px 16px rgba(0,0,0,.55), 0 0 3px rgba(0,0,0,.45)";
