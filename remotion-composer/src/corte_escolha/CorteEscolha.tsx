@@ -147,7 +147,7 @@ export const CorteEscolha: React.FC = () => {
             <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)" }} />
           </div>
           {/* águia de marca d'água, canto superior esquerdo do quadrado */}
-          <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", left: 22, top: BAND_Y + 18, width: 58, opacity: 0.8, filter: "drop-shadow(0 2px 6px rgba(0,0,0,.5))" }} />
+          <div style={{ position: "absolute", right: 24, top: BAND_Y + 20, fontFamily: "Barlow Condensed", fontWeight: 700, fontSize: 30, letterSpacing: "0.16em", color: "rgba(255,255,255,.85)", textShadow: "0 2px 8px rgba(0,0,0,.6)", whiteSpace: "nowrap" }}>FOCO NO ESSENCIAL</div>
         </>
       )}
       <Sequence from={Math.round(VIDEO_DUR * fps)}>
