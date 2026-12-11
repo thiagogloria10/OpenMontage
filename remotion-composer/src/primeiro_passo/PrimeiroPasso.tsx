@@ -52,7 +52,7 @@ const P0: Pose = { sF: 4, eF: 6, sB: -4, eB: 6, hF: 0, kF: 0, hB: 0, kB: 0, lean
 const POSES: Record<string, Pose> = {
   parado: P0,
   pensa: { ...P0, sF: 46, eF: 138, head: -4 },
-  ombros: { ...P0, sF: 18, eF: 92, sB: -18, eB: -92, head: -12, lean: -3 },
+  ombros: { ...P0, sF: 62, eF: 38, sB: -62, eB: -38, head: -10, lean: -2 },
   ideia: { ...P0, sF: 168, eF: 4, head: -10 },
   triste: { ...P0, sF: 2, eF: 4, sB: -2, lean: 7, head: 22 },
   segura: { ...P0, sF: 62, eF: 58, head: 6 },
