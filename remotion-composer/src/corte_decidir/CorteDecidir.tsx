@@ -84,32 +84,43 @@ const WordEl: React.FC<{ w: Word; t: number }> = ({ w, t }) => {
   );
 };
 
-// ---- legenda v5: grande, dentro da imagem e ATRÁS das pessoas (as pessoas recortadas ficam por cima do texto).
-// Uma ou duas palavras por vez, no alto da cena, entre as cabeças; palavras-chave em dourado com brilho.
-type G = { t: string; a: number; b: number; key?: boolean };
-const GRUPOS: G[] = [
-  { t: "Tem uma", a: 0.3, b: 1.2 }, { t: "hora", a: 1.2, b: 1.42 }, { t: "em que", a: 1.42, b: 1.74 }, { t: "você", a: 1.74, b: 2.04 },
-  { t: "precisa", a: 2.04, b: 2.28 }, { t: "decidir", a: 2.28, b: 2.76, key: true }, { t: "quem você", a: 2.76, b: 3.18 }, { t: "quer ser.", a: 3.18, b: 6.6 },
-  { t: "Não deixe", a: 6.8, b: 7.36 }, { t: "ninguém", a: 7.36, b: 7.58, key: true }, { t: "tomar essa", a: 7.58, b: 8.1 }, { t: "decisão", a: 8.1, b: 8.48 },
-  { t: "por você.", a: 8.48, b: 10.4, key: true },
+// ---- legenda v6: em cima da cabeça da pessoa da esquerda (quem escuta), nunca em cima de quem fala.
+// Caixa alta, alinhada à esquerda; cada palavra surge quando é falada; a palavra da vez fica numa tarja dourada;
+// palavras-chave continuam douradas depois.
+type PW = { t: string; at: number; key?: boolean };
+type Bloco = { a: number; b: number; linhas: PW[][] };
+const BLOCOS: Bloco[] = [
+  { a: 0.3, b: 2.24, linhas: [[{ t: "TEM", at: 0.36 }, { t: "UMA", at: 0.9 }], [{ t: "HORA", at: 1.22 }, { t: "EM", at: 1.42 }], [{ t: "QUE", at: 1.62 }, { t: "VOCÊ", at: 1.74 }], [{ t: "PRECISA", at: 2.04 }]] },
+  { a: 2.24, b: 6.6, linhas: [[{ t: "DECIDIR", at: 2.28, key: true }], [{ t: "QUEM", at: 2.76 }, { t: "VOCÊ", at: 2.96 }], [{ t: "QUER", at: 3.18 }, { t: "SER.", at: 3.38 }]] },
+  { a: 6.75, b: 7.56, linhas: [[{ t: "NÃO", at: 6.84 }, { t: "DEIXE", at: 7.0 }], [{ t: "NINGUÉM", at: 7.36, key: true }]] },
+  { a: 7.56, b: 10.4, linhas: [[{ t: "TOMAR", at: 7.58 }, { t: "ESSA", at: 7.9 }], [{ t: "DECISÃO", at: 8.1 }], [{ t: "POR", at: 8.48, key: true }, { t: "VOCÊ.", at: 8.72, key: true }]] },
 ];
-const LEG_CX = 362, LEG_W = 470, LEG_TOP = 100; // coordenadas dentro da faixa
-const SOMBRA = "0 4px 18px rgba(0,0,0,.45), 0 0 4px rgba(0,0,0,.35)";
+const LEG_X = 124, LEG_TOP = 96, FS = 62; // dentro da faixa, sobre a cabeça do menino e o céu ao lado
 
-const GrupoEl: React.FC<{ g: G; t: number }> = ({ g, t }) => {
-  if (t < g.a - 0.02 || t > g.b) return null;
-  const size = Math.min(170, LEG_W / (g.t.length * 0.64));
-  const k = r(t, g.a - 0.02, g.a + 0.12);
-  const e = 1 - Math.pow(1 - k, 3);
-  const out = r(t, g.b - 0.12, g.b);
-  const ultimo = g.b - g.a > 1; // grupos que ficam parados mais tempo somem devagar
-  const op = e * (ultimo ? 1 - out : 1);
-  const glow = g.key ? Math.exp(-Math.max(0, t - g.a - 0.08) * 2.2) * e : 0;
+const BlocoEl: React.FC<{ b: Bloco; t: number }> = ({ b, t }) => {
+  if (t < b.a || t > b.b) return null;
+  const out = r(t, b.b - 0.14, b.b);
+  const todas = b.linhas.flat();
   return (
-    <div style={{ position: "absolute", left: LEG_CX - 540, width: 1080, top: LEG_TOP, textAlign: "center", opacity: op,
-      transform: `translateY(${(1 - e) * 18}px) scale(${0.86 + 0.14 * e})`, transformOrigin: `540px ${size * 0.6}px` }}>
-      <span style={{ fontFamily: "MontK", fontWeight: 900, fontSize: size, lineHeight: 1, letterSpacing: "-0.035em", whiteSpace: "nowrap",
-        color: g.key ? GOLD : "#fff", textShadow: glow > 0 ? `${SOMBRA}, 0 0 ${Math.round(40 * glow)}px rgba(242,184,75,${0.85 * glow})` : SOMBRA }}>{g.t}</span>
+    <div style={{ position: "absolute", left: LEG_X, top: LEG_TOP, opacity: 1 - out, transform: `translateX(${-out * 20}px)` }}>
+      {b.linhas.map((ln, li) => (
+        <div key={li} style={{ display: "flex", gap: 4, marginBottom: 2 }}>
+          {ln.map((w, wi) => {
+            const k = r(t, w.at - 0.04, w.at + 0.1);
+            if (k <= 0) return <span key={wi} style={{ fontFamily: "MontK", fontWeight: 900, fontSize: FS, lineHeight: 1.12, letterSpacing: "-0.02em", opacity: 0, padding: "0 7px" }}>{w.t}</span>;
+            const e = 1 - Math.pow(1 - k, 3);
+            const idx = todas.indexOf(w); const prox = todas[idx + 1];
+            const ativa = t < (prox ? prox.at - 0.04 : w.at + 0.45);
+            const fundo = ativa ? GOLD : "rgba(0,0,0,0)";
+            const cor = ativa ? "#1a1205" : w.key ? GOLD : "#fff";
+            return (
+              <span key={wi} style={{ fontFamily: "MontK", fontWeight: 900, fontSize: FS, lineHeight: 1.12, letterSpacing: "-0.02em", color: cor, background: fundo,
+                padding: "0 7px", borderRadius: 8, display: "inline-block", opacity: e, transform: `translateY(${(1 - e) * 16}px) scale(${0.8 + 0.2 * e})`,
+                textShadow: ativa ? "none" : "0 3px 12px rgba(0,0,0,.65), 0 0 3px rgba(0,0,0,.6)", boxShadow: ativa ? "0 6px 18px rgba(0,0,0,.35)" : "none" }}>{w.t}</span>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 };
@@ -127,8 +138,7 @@ export const CorteDecidir: React.FC = () => {
         <>
           <div style={{ position: "absolute", left: 0, top: BAND_Y, width: 1080, height: BAND_H, overflow: "hidden" }}>
             <OffthreadVideo src={staticFile(`${D}/faixa.mp4`)} muted style={{ width: 1080, height: BAND_H }} />
-            {GRUPOS.map((g, i) => <GrupoEl key={i} g={g} t={t} />)}
-            {frame < FG_N && <Img src={staticFile(`${D}/fg/${String(frame).padStart(4, "0")}.png`)} style={{ position: "absolute", left: 0, top: 0, width: 1080, height: BAND_H }} />}
+            {BLOCOS.map((b, i) => <BlocoEl key={i} b={b} t={t} />)}
             {/* vinheta leve */}
             <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)" }} />
           </div>
