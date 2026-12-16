@@ -103,16 +103,16 @@ const hipX = (t: number) => {
 
 // ------------------------------------------------------------------ rosto
 // brow > 0 = sobrancelha em V (firme/bravo), < 0 = preocupado/triste; smile -1..1; open 0..1; eye 0..1
-type Face = { brow: number; browUp: number; smile: number; open: number; eye: number };
+type Face = { brow: number; browUp: number; smile: number; open: number; eye: number; lid: number; look: number; blush: number };
 const FACE: Record<string, Face> = {
-  tranquilo: { brow: 0, browUp: 0.006, smile: 0.55, open: 0, eye: 0.95 },
-  preocupado: { brow: -0.45, browUp: 0.014, smile: -0.35, open: 0, eye: 1.05 },
-  susto: { brow: -0.55, browUp: 0.022, smile: 0, open: 0.95, eye: 1.3 },
-  triste: { brow: -0.6, browUp: 0.01, smile: -0.9, open: 0, eye: 0.42 },
-  firme: { brow: 0.35, browUp: -0.004, smile: 0.05, open: 0, eye: 0.9 },
-  feliz: { brow: -0.12, browUp: 0.012, smile: 1, open: 0, eye: 0.62 },
+  tranquilo: { brow: 0, browUp: 0, smile: 0.55, open: 0, eye: 1, lid: 0.15, look: 0, blush: 0.25 },
+  preocupado: { brow: -0.5, browUp: 0.012, smile: -0.45, open: 0.18, eye: 1.05, lid: 0, look: 0.4, blush: 0 },
+  susto: { brow: -0.4, browUp: 0.026, smile: 0, open: 1, eye: 1.25, lid: 0, look: 0, blush: 0 },
+  triste: { brow: -0.8, browUp: 0.01, smile: -1, open: 0, eye: 0.95, lid: 0.55, look: -1, blush: 0 },
+  firme: { brow: 0.45, browUp: -0.006, smile: 0.12, open: 0, eye: 0.95, lid: 0.32, look: 0.25, blush: 0 },
+  feliz: { brow: -0.18, browUp: 0.014, smile: 1, open: 0, eye: 1, lid: 0.25, look: 0.1, blush: 0.85 },
 };
-const mixFace = (a: Face, b: Face, k: number): Face => ({ brow: lerp(a.brow, b.brow, k), browUp: lerp(a.browUp, b.browUp, k), smile: lerp(a.smile, b.smile, k), open: lerp(a.open, b.open, k), eye: lerp(a.eye, b.eye, k) });
+const mixFace = (a: Face, b: Face, k: number): Face => { const o: any = {}; (Object.keys(a) as (keyof Face)[]).forEach((n) => (o[n] = lerp(a[n], b[n], k))); return o; };
 const faceAt = (t: number): Face => {
   let f = { ...FACE.tranquilo };
   f = mixFace(f, FACE.preocupado, er(t, 2.3, 2.6));
@@ -124,33 +124,68 @@ const faceAt = (t: number): Face => {
   f = mixFace(f, FACE.feliz, er(t, TXT[1] - 0.2, TXT[1] + 0.5));
   // piscar
   const bl = [1.4, 7.2, 10.0, 14.6, 18.2].some((b) => t > b && t < b + 0.12);
-  if (bl) f = { ...f, eye: 0.08 };
+  if (bl) f = { ...f, lid: 1 };
   return f;
 };
-const FaceMesh: React.FC<{ f: Face; M: any; t: number }> = ({ f, M, t }) => {
-  const arc = 2.2, sm = Math.abs(f.smile);
-  // lágrimas quando está encolhido
-  const tears = [6.2, 7.4, 8.6, 9.8].map((t0, i) => {
+// cada traço fica colado na superfície da cabeça (raio 0.2): gira em yaw/elevação e sai até a casca
+const On: React.FC<{ yaw: number; elev: number; r?: number; children: React.ReactNode }> = ({ yaw, elev, r = 0.2, children }) => (
+  <group rotation-y={yaw}><group rotation-z={elev}><group position={[r, 0, 0]}>{children}</group></group></group>
+);
+const FaceMesh: React.FC<{ f: Face; M: any; G: any; t: number }> = ({ f, M, G, t }) => {
+  const arc = 2.1, sm = Math.abs(f.smile);
+  const eyeH = 1.12 * f.eye;
+  M.blush.opacity = 0.45 * f.blush;
+  const tears = [6.2, 7.4, 8.6, 9.8, 11.0].map((t0, i) => {
     const age = t - t0; if (age < 0 || age > 1.1) return null;
     const z = i % 2 ? 1 : -1;
-    return <mesh key={i} material={M.tear} position={[0.175 + age * 0.03, 0.0 - age * age * 0.35, 0.07 * z]} scale={[0.7, 1.1, 0.7]}><sphereGeometry args={[0.016, 10, 8]} /></mesh>;
+    return <mesh key={i} material={M.tear} position={[0.185 + age * 0.02, -0.01 - age * age * 0.33, 0.072 * z]} scale={[0.7, 1.15, 0.7]}><sphereGeometry args={[0.017, 10, 8]} /></mesh>;
   });
   return (
     <group rotation-y={-1.0 - 0.35 * er(t, T_CURL, T_CURL + 0.6) * (1 - er(t, T_RISE, T_WALK2))}>
-      {[1, -1].map((z) => (
-        <group key={z}>
-          <mesh material={M.eye} position={[0.182, 0.035, 0.068 * z]} scale={[0.4, Math.max(0.1, f.eye), 1]}><sphereGeometry args={[0.03, 16, 10]} /></mesh>
-          {f.eye > 0.3 && <mesh material={M.shine} position={[0.194, 0.045, 0.06 * z]}><sphereGeometry args={[0.007, 8, 6]} /></mesh>}
-          <mesh material={M.eye} position={[0.19, 0.098 + f.browUp, 0.07 * z]} rotation-x={-f.brow * z}><boxGeometry args={[0.012, 0.016, 0.062]} /></mesh>
+      {[1, -1].map((side) => (
+        <group key={side}>
+          {/* olho: branco + pupila + brilho; a pálpebra "corta" o olho por cima e deixa um traço de cílio inclinado */}
+          {(() => {
+            const vis = Math.max(0.08, 1 - f.lid * 0.75);      // quanto do olho aparece
+            const h = eyeH * vis, cy = -eyeH * 0.05 * (1 - vis); // olho fica mais baixo quando a pálpebra desce
+            const tilt = side * (f.brow < 0 ? -0.5 : 0.35) * Math.abs(f.brow) * Math.min(1, f.lid * 2.5);
+            return (
+              <On yaw={0.37 * side} elev={0.1}>
+                <mesh material={M.white} position={[0, cy, 0]} scale={[0.32, h, 0.82]}><sphereGeometry args={[0.05, 20, 14]} /></mesh>
+                {vis > 0.15 && <mesh material={M.eye} position={[0.012, cy + f.look * 0.012 * vis, -0.004 * side]} scale={[0.35, Math.min(1, h * 1.2), 1]}><sphereGeometry args={[0.03, 16, 12]} /></mesh>}
+                {vis > 0.3 && <mesh material={M.shine} position={[0.022, cy + 0.01 + f.look * 0.012 * vis, 0.008 * side]}><sphereGeometry args={[0.008, 8, 6]} /></mesh>}
+                {f.lid > 0.05 && (
+                  <group position={[0.017, cy + 0.05 * h, 0]} rotation-x={tilt}>
+                    <mesh material={M.eye} geometry={G.brow} scale={[0.8, 0.8, 1.05]} />
+                  </group>
+                )}
+              </On>
+            );
+          })()}
+          {/* sobrancelha grossa */}
+          <On yaw={0.37 * side} elev={0.4 + f.browUp * 6}>
+            <group rotation-x={f.brow * 0.85 * side}>
+              <mesh material={M.eye} geometry={G.brow} position={[0.004, 0, 0]} />
+            </group>
+          </On>
+          {/* bochecha corada */}
+          {f.blush > 0.02 && (
+            <On yaw={0.62 * side} elev={-0.12} r={0.199}>
+              <mesh material={M.blush} scale={[0.2, 0.6, 1]} renderOrder={2}><sphereGeometry args={[0.045, 14, 10]} /></mesh>
+            </On>
+          )}
         </group>
       ))}
-      <group position={[0.178, -0.075 + (f.smile > 0 ? 0.012 : -0.01) * sm, 0]} rotation-y={Math.PI / 2}>
-        {f.open > 0.08 ? (
-          <mesh material={M.mouth} scale={[1 + sm * 0.5, f.open, 0.35]}><sphereGeometry args={[0.04, 16, 10]} /></mesh>
-        ) : (
-          <mesh material={M.eye} rotation-z={f.smile >= 0 ? -Math.PI / 2 - arc / 2 : Math.PI / 2 - arc / 2} scale={[1, Math.max(0.25, sm), 1]}><torusGeometry args={[0.05, 0.009, 6, 20, arc]} /></mesh>
-        )}
-      </group>
+      {/* boca */}
+      <On yaw={0} elev={-0.36 + (f.smile > 0 ? 0.04 : -0.02) * sm}>
+        <group rotation-y={Math.PI / 2}>
+          {f.open > 0.12 ? (
+            <mesh material={M.mouth} position={[0, -0.01 * f.open, 0.004]} scale={[1 + sm * 0.4 - f.open * 0.25, f.open * 1.05, 0.35]}><sphereGeometry args={[0.045, 18, 12]} /></mesh>
+          ) : (
+            <mesh material={M.eye} rotation-z={f.smile >= 0 ? -Math.PI / 2 - arc / 2 : Math.PI / 2 - arc / 2} scale={[1, Math.max(0.22, sm), 1]}><torusGeometry args={[0.058, 0.012, 8, 24, arc]} /></mesh>
+          )}
+        </group>
+      </On>
       {tears}
     </group>
   );
@@ -233,7 +268,7 @@ const Figure: React.FC<{ r: Rig; mat: THREE.Material; G: any; M: any; t: number 
       ))}
       <group position={[r.head[0], 0.86 + r.head[1], 0]} rotation-z={r.lean * HEADUP(t)}>
         <mesh geometry={G.head} material={mat} />
-        <FaceMesh f={faceAt(t)} M={M} t={t} />
+        <FaceMesh f={faceAt(t)} M={M} G={G} t={t} />
       </group>
     </group>
   </group>
@@ -322,6 +357,9 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       core: new THREE.MeshBasicMaterial({ color: "#ffd27a", toneMapped: false }),
       glow: add("#ffae3c", 0.45), glow2: add("#ff9a2a", 0.18), far: new THREE.MeshBasicMaterial({ color: "#ffd27a", transparent: true, opacity: 0, toneMapped: false }), farGlow: add("#ffa63a", 0),
       eye: new THREE.MeshStandardMaterial({ color: "#1a1008", roughness: 0.4 }),
+      white: new THREE.MeshStandardMaterial({ color: "#fbf6ea", roughness: 0.3, emissive: "#3a3328", emissiveIntensity: 0.4 }),
+      lid: new THREE.MeshPhysicalMaterial({ color: "#f2bb56", metalness: 0.75, roughness: 0.28, clearcoat: 1, emissive: "#ff8a1a", emissiveIntensity: 0.16 }),
+      blush: new THREE.MeshBasicMaterial({ color: "#ff6a5a", transparent: true, opacity: 0.0, depthWrite: false }),
       shine: new THREE.MeshBasicMaterial({ color: "#ffffff" }),
       mouth: new THREE.MeshStandardMaterial({ color: "#2a0d0d", roughness: 0.6 }),
       tear: new THREE.MeshPhysicalMaterial({ color: "#bfe4ff", roughness: 0.05, transmission: 0.3, emissive: "#6fb8ff", emissiveIntensity: 0.5 }),
@@ -332,6 +370,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       limb: new THREE.CapsuleGeometry(0.075, 0.26, 6, 12), arm: new THREE.CapsuleGeometry(0.06, 0.2, 6, 12),
       foot: new THREE.CapsuleGeometry(0.06, 0.1, 6, 12).rotateZ(Math.PI / 2), torso: new THREE.CapsuleGeometry(0.15, 0.36, 8, 16),
       head: new THREE.SphereGeometry(0.2, 32, 20),
+      brow: new THREE.CapsuleGeometry(0.012, 0.056, 4, 8).rotateX(Math.PI / 2),
     };
     const glow = glowTex();
     const sp = (color: string, op: number) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
