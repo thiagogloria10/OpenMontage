@@ -154,11 +154,6 @@ const FaceMesh: React.FC<{ f: Face; M: any; G: any; t: number }> = ({ f, M, G, t
                 <mesh material={M.white} position={[0, cy, 0]} scale={[0.32, h, 0.82]}><sphereGeometry args={[0.05, 20, 14]} /></mesh>
                 {vis > 0.15 && <mesh material={M.eye} position={[0.012, cy + f.look * 0.012 * vis, -0.004 * side]} scale={[0.35, Math.min(1, h * 1.2), 1]}><sphereGeometry args={[0.03, 16, 12]} /></mesh>}
                 {vis > 0.3 && <mesh material={M.shine} position={[0.022, cy + 0.01 + f.look * 0.012 * vis, 0.008 * side]}><sphereGeometry args={[0.008, 8, 6]} /></mesh>}
-                {f.lid > 0.05 && (
-                  <group position={[0.017, cy + 0.05 * h, 0]} rotation-x={tilt}>
-                    <mesh material={M.eye} geometry={G.brow} scale={[0.8, 0.8, 1.05]} />
-                  </group>
-                )}
               </On>
             );
           })()}
@@ -177,7 +172,7 @@ const FaceMesh: React.FC<{ f: Face; M: any; G: any; t: number }> = ({ f, M, G, t
         </group>
       ))}
       {/* boca */}
-      <On yaw={0} elev={-0.36 + (f.smile > 0 ? 0.04 : -0.02) * sm}>
+      <On yaw={0} elev={-0.52 + (f.smile > 0 ? 0.03 : -0.02) * sm}>
         <group rotation-y={Math.PI / 2}>
           {f.open > 0.12 ? (
             <mesh material={M.mouth} position={[0, -0.01 * f.open, 0.004]} scale={[1 + sm * 0.4 - f.open * 0.25, f.open * 1.05, 0.35]}><sphereGeometry args={[0.045, 18, 12]} /></mesh>
