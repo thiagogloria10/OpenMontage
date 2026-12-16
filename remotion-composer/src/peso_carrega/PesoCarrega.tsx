@@ -74,8 +74,8 @@ const ROCK_GAP = 3.3;
 // ------------------------------------------------------------------ rosto
 type Face = { brow: number; browUp: number; smile: number; open: number; eye: number; lid: number; look: number; blush: number };
 const FACE: Record<string, Face> = {
-  esforco: { brow: -0.45, browUp: 0.006, smile: -0.55, open: 0.3, eye: 0.95, lid: 0.35, look: -0.2, blush: 0.35 },
-  cansado: { brow: -0.6, browUp: 0.01, smile: -0.7, open: 0.2, eye: 0.9, lid: 0.55, look: -0.6, blush: 0.3 },
+  esforco: { brow: 0.7, browUp: -0.006, smile: -0.6, open: 0.22, eye: 0.85, lid: 0.62, look: 0.1, blush: 0.85 },
+  cansado: { brow: -0.5, browUp: 0.012, smile: -0.75, open: 0.35, eye: 0.9, lid: 0.55, look: -0.4, blush: 0.7 },
   firme: { brow: 0.45, browUp: -0.006, smile: -0.1, open: 0, eye: 0.95, lid: 0.32, look: 0.2, blush: 0.2 },
   deboche: { brow: 0.3, browUp: 0.004, smile: 0.8, open: 0, eye: 1, lid: 0.45, look: 0, blush: 0 },
   curioso: { brow: -0.25, browUp: 0.016, smile: 0.2, open: 0, eye: 1.1, lid: 0.1, look: 0, blush: 0 },
@@ -85,7 +85,7 @@ const mixFace = (a: Face, b: Face, k: number): Face => { const o: any = {}; (Obj
 const blink = (t: number, list: number[]) => list.some((b) => t > b && t < b + 0.12);
 const heroFace = (t: number): Face => {
   let f = { ...FACE.esforco };
-  f = mixFace(f, FACE.cansado, er(t, T_SAY1 + 0.6, T_SAY1 + 1.2) * (1 - er(t, T_REVEAL_END - 0.5, T_REVEAL_END)));
+  f = mixFace(f, FACE.cansado, 0.45 * er(t, T_SAY1 + 0.6, T_SAY1 + 1.2) * (1 - er(t, T_REVEAL_END - 0.5, T_REVEAL_END)));
   f = mixFace(f, FACE.firme, er(t, T_REVEAL_END - 0.5, T_REVEAL_END + 0.4));
   f.open = f.open * (0.6 + 0.4 * Math.abs(Math.sin(t * 3.2)));   // ofegante
   if (blink(t, [1.6, 6.1, 9.0, 13.8, 16.4])) f = { ...f, lid: 1 };
@@ -149,7 +149,7 @@ const FaceMesh: React.FC<{ f: Face; M: any; G: any; yaw: number; blush: THREE.Ma
 
 // ------------------------------------------------------------------ boneco
 const L1 = 0.37, L2 = 0.37, ANK = 0.065;
-type Rig = { hx: number; hy: number; lean: number; head: [number, number]; headTurn: number; a: [number, number]; b: [number, number]; sw: [number, number]; fo: [number, number] };
+type Rig = { ax?: number; hx: number; hy: number; lean: number; head: [number, number]; headTurn: number; a: [number, number]; b: [number, number]; sw: [number, number]; fo: [number, number] };
 const walkRig = (w: Walker, t: number, o: { lean: number; swing: number; fo: number; lift: number; bob: number; carry?: boolean }): Rig => {
   const feet = [footAt(w, 0, t), footAt(w, 1, t)];
   const hx = (feet[0].x + feet[1].x) / 2;
@@ -187,7 +187,7 @@ const Figure: React.FC<{ turn?: number; r: Rig; z: number; mat: THREE.Material; 
     <group rotation-z={-r.lean}>
       <mesh geometry={G.torso} material={mat} position={[0, 0.3, 0]} castShadow />
       {[0, 1].map((s) => (
-        <group key={s} position={[0, 0.55, s ? -0.15 : 0.15]} rotation-z={r.sw[s]}>
+        <group key={s} position={[0, 0.55, s ? -0.15 : 0.15]} rotation={[r.ax ? (s ? -r.ax : r.ax) : 0, 0, r.sw[s]]}>
           <mesh geometry={G.arm} material={mat} position={[0, -0.16, 0]} castShadow />
           <group position={[0, -0.31, 0]} rotation-z={r.fo[s]}><mesh geometry={G.arm} material={mat} position={[0, -0.14, 0]} castShadow /></group>
         </group>
@@ -329,6 +329,13 @@ const World: React.FC<{ t: number }> = ({ t }) => {
   M.floor.color.set("#8a6f52").multiplyScalar(0.22 + 0.78 * L);
   M.floor.envMapIntensity = 0.02 * L;
   const hero = walkRig(HERO, t, HERO_OPT);
+  {
+    const ph = t * 3.2;   // puxadas no ritmo da respiração
+    const moving = t < T_REVEAL + 0.4 ? 1 : 0.35;
+    hero.sw = [0.82 + 0.16 * moving * Math.sin(ph), 0.82 + 0.16 * moving * Math.sin(ph + 0.9)];
+    hero.fo = [1.55 - 0.2 * moving * Math.sin(ph), 1.55 - 0.2 * moving * Math.sin(ph + 0.9)];
+    hero.ax = 0.38;
+  }
   hero.lean += Math.sin(t * 3.2) * 0.03;
   const g1 = walkRig(G1, t, GREY_OPT), g2 = walkRig(G2, t, GREY_OPT);
   // quem fala vira a cabeça para ele por um instante
@@ -359,10 +366,21 @@ const World: React.FC<{ t: number }> = ({ t }) => {
   const wob = Math.sin(t * 3.2) * 0.012;
   const rockH = 2.15;
   // corda: do anel da pedra até o cinto dele, com uma leve barriga
-  const a = new THREE.Vector3(rx + 1.12, 0.62, 0.05), b = new THREE.Vector3(hero.hx - 0.12, hero.hy + 0.07, 0.12);
+  const a = new THREE.Vector3(rx + 1.12, 0.62, 0.05);
+  const torsoM = new THREE.Matrix4().makeTranslation(hero.hx, hero.hy, 0.12).multiply(new THREE.Matrix4().makeRotationZ(-hero.lean));
+  const handW = (sd: number) => {
+    const zs = sd ? -0.15 : 0.15, ax = sd ? -(hero.ax ?? 0) : hero.ax ?? 0;
+    const m = torsoM.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.55, zs))
+      .multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(ax, 0, hero.sw[sd])))
+      .multiply(new THREE.Matrix4().makeTranslation(0, -0.31, 0)).multiply(new THREE.Matrix4().makeRotationZ(hero.fo[sd]));
+    return new THREE.Vector3(0, -0.27, 0).applyMatrix4(m);
+  };
+  const h0 = handW(0), h1 = handW(1);
+  const loc = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(torsoM);
+  const neckBack = loc(-0.17, 0.66, 0.02), shoulderTop = loc(-0.02, 0.73, 0.13), chest = loc(0.2, 0.66, 0.14);
+  const b = neckBack;
   const mid = a.clone().lerp(b, 0.5); mid.y -= 0.05;
-  const ropeGeo = useMemo(() => new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, b), 40, 0.028, 8, false), [Math.round(t * FPS)]);
-  const rope2 = useMemo(() => new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a.clone().add(new THREE.Vector3(0, -0.08, -0.06)), mid.clone().add(new THREE.Vector3(0, -0.1, -0.06)), b.clone().add(new THREE.Vector3(0, -0.02, -0.04))), 40, 0.024, 8, false), [Math.round(t * FPS)]);
+  const ropeGeo = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, mid, neckBack, shoulderTop, chest, h0, h1.clone().add(new THREE.Vector3(-0.02, -0.06, 0))]), 90, 0.03, 8, false), [Math.round(t * FPS)]);
 
   const dust = Array.from({ length: 14 }, (_, i) => {
     const life = (t * 0.6 + hash(i, 1)) % 1;
@@ -392,10 +410,10 @@ const World: React.FC<{ t: number }> = ({ t }) => {
         ))}
       </group>
       <mesh geometry={ropeGeo} material={M.rope} castShadow />
-      <mesh geometry={rope2} material={M.rope} />
+      {[h0, h1].map((h, i) => <mesh key={i} material={M.guy} position={h} castShadow><sphereGeometry args={[0.07, 16, 12]} /></mesh>)}
       {dust}
 
-      <Figure r={hero} z={0.12} mat={M.guy} G={G} M={M} face={heroFaceNow} faceYaw={-0.95} blush={B.hero} belt sweat={sweatT} />
+      <Figure r={hero} z={0.12} mat={M.guy} G={G} M={M} face={heroFaceNow} faceYaw={-0.95} blush={B.hero} sweat={sweatT} />
       <Figure turn={-Math.PI * turnK} r={g1} z={-0.85} mat={M.grey} G={G} M={M} face={greyFace(t, T_SAY1, 0, FACE.deboche)} faceYaw={lerp(-1.0, 1.0, turnK)} blush={B.g1} box={t < T_SHOCK} />
       <Figure turn={-Math.PI * turnK} r={g2} z={-1.35} mat={M.grey} G={G} M={M} face={greyFace(t, T_SAY2, 0, FACE.deboche)} faceYaw={lerp(-1.0, 1.0, turnK)} blush={B.g2} box={t < T_SHOCK + 0.12} />
       {boxes}
