@@ -262,6 +262,36 @@ const noiseTex = (seed: number, base: string, spread: number, cracks: number) =>
   return tx;
 };
 // pedra alta e arredondada, irregular
+// textura de corda: 3 fios torcidos (u = comprimento, v = volta)
+const ropeTex = (rep: number) => {
+  const W = 128, H = 64, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d")!, img = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const ph = ((x / W + y / H) * 3) % 1;               // posição dentro do fio
+    const shade = Math.pow(Math.sin(ph * Math.PI), 0.6); // fio arredondado, vão escuro entre fios
+    const fiber = 0.9 + 0.1 * Math.sin((x * 0.9 - y * 2.3) * 1.7) * Math.sin(y * 1.3 + x * 0.21);
+    const v = Math.max(0, Math.min(1, (0.18 + 0.82 * shade) * fiber));
+    const i = (y * W + x) * 4;
+    img.data[i] = 255 * v; img.data[i + 1] = 214 * v; img.data[i + 2] = 140 * v; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(rep, 1); tx.anisotropy = 8;
+  tx.colorSpace = THREE.SRGBColorSpace;
+  return tx;
+};
+// anel que encosta na superfície da pedra (raio medido na própria malha)
+const ringOnRock = (geo: THREE.BufferGeometry, y: number, off: number) => {
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const rc = new THREE.Raycaster(); const pts: THREE.Vector3[] = [];
+  for (let k = 0; k < 96; k++) {
+    const th = (k / 96) * Math.PI * 2, d = new THREE.Vector3(Math.cos(th), 0, Math.sin(th));
+    rc.set(new THREE.Vector3(0, y, 0), d);
+    const hit = rc.intersectObject(mesh)[0];
+    const r = hit ? hit.distance : 1.1;
+    pts.push(new THREE.Vector3(d.x * (r + off), y, d.z * (r + off)));
+  }
+  return pts;
+};
 const rockGeo = () => {
   const g = new THREE.SphereGeometry(1, 64, 48);
   const p = g.attributes.position as THREE.BufferAttribute;
@@ -276,6 +306,9 @@ const rockGeo = () => {
   return g;
 };
 
+const ROCK_G = rockGeo();
+const RINGS = [0.62, 0.76].map((y) => ringOnRock(ROCK_G, y - 2.15, 0.03));
+const RING_GEOS = RINGS.map((pts) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 200, 0.03, 10, true));
 // ------------------------------------------------------------------ mundo
 const HERO_OPT = { lean: 0.5, swing: 0.2, fo: 1.1, lift: 0.06, bob: 0.05 };
 const GREY_OPT = { lean: 0.04, swing: 0.3, fo: 0.3, lift: 0.1, bob: 0, carry: true };
@@ -294,7 +327,8 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     const M = {
       floor: new THREE.MeshStandardMaterial({ map: floorT, bumpMap: floorT, bumpScale: 1.5, roughness: 0.85, color: "#8a6f52", envMapIntensity: 0.02 }),
       rock: new THREE.MeshStandardMaterial({ map: rockT, bumpMap: rockT, bumpScale: 4, roughness: 0.95, color: "#b8a68e", envMapIntensity: 0.15 }),
-      rope: new THREE.MeshStandardMaterial({ color: "#e9b54a", roughness: 0.55, metalness: 0.2, emissive: "#a8661a", emissiveIntensity: 0.35 }),
+      rope: (() => { const tx = ropeTex(60); return new THREE.MeshStandardMaterial({ map: tx, bumpMap: tx, bumpScale: 3, color: "#f3c766", roughness: 0.85, metalness: 0.05, emissive: "#6a3e10", emissiveIntensity: 0.25 }); })(),
+      ringRope: (() => { const tx = ropeTex(110); return new THREE.MeshStandardMaterial({ map: tx, bumpMap: tx, bumpScale: 3, color: "#f3c766", roughness: 0.85, metalness: 0.05, emissive: "#6a3e10", emissiveIntensity: 0.25 }); })(),
       box: new THREE.MeshStandardMaterial({ color: "#c9b28c", roughness: 0.8 }),
       eye: new THREE.MeshStandardMaterial({ color: "#1a1008", roughness: 0.4 }),
       white: new THREE.MeshStandardMaterial({ color: "#fbf6ea", roughness: 0.3, emissive: "#3a3328", emissiveIntensity: 0.4 }),
@@ -309,7 +343,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       limb: new THREE.CapsuleGeometry(0.075, 0.26, 6, 12), arm: new THREE.CapsuleGeometry(0.06, 0.2, 6, 12),
       foot: new THREE.CapsuleGeometry(0.06, 0.1, 6, 12).rotateZ(Math.PI / 2), torso: new THREE.CapsuleGeometry(0.15, 0.36, 8, 16),
       head: new THREE.SphereGeometry(0.2, 32, 20), brow: new THREE.CapsuleGeometry(0.012, 0.056, 4, 8).rotateX(Math.PI / 2),
-      rock: rockGeo(),
+      rock: ROCK_G,
     };
     const glow = glowTex();
     const S = { pool: new THREE.SpriteMaterial({ map: glow, color: "#ffb860", transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }), dust: new THREE.SpriteMaterial({ map: glow, color: "#d9c3a0", transparent: true, opacity: 0.35, depthWrite: false }) };
@@ -366,7 +400,10 @@ const World: React.FC<{ t: number }> = ({ t }) => {
   const wob = Math.sin(t * 3.2) * 0.012;
   const rockH = 2.15;
   // corda: do anel da pedra até o cinto dele, com uma leve barriga
-  const a = new THREE.Vector3(rx + 1.12, 0.62, 0.05);
+  const RR = 0.03;
+  const ringA = RINGS[0];
+  const fr = ringA.reduce((m, p) => (p.x > m.x ? p : m), ringA[0]);  // ponto da frente do anel
+  const a = new THREE.Vector3(fr.x + RR, fr.y, fr.z).applyAxisAngle(new THREE.Vector3(0, 0, 1), wob).add(new THREE.Vector3(rx, rockH - 0.05, -0.1));
   const torsoM = new THREE.Matrix4().makeTranslation(hero.hx, hero.hy, 0.12).multiply(new THREE.Matrix4().makeRotationZ(-hero.lean));
   const handW = (sd: number) => {
     const zs = sd ? -0.15 : 0.15, ax = sd ? -(hero.ax ?? 0) : hero.ax ?? 0;
@@ -377,10 +414,42 @@ const World: React.FC<{ t: number }> = ({ t }) => {
   };
   const h0 = handW(0), h1 = handW(1);
   const loc = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(torsoM);
-  const neckBack = loc(-0.17, 0.66, 0.02), shoulderTop = loc(-0.02, 0.73, 0.13), chest = loc(0.2, 0.66, 0.14);
+  const neckBack = loc(-0.2, 0.62, 0.02), shoulderTop = loc(-0.01, 0.7, 0.14), chest = loc(0.21, 0.58, 0.14);
+  const inv = torsoM.clone().invert();
+  // colisores no espaço do tronco: tronco (cápsula), cabeça, ombros
+  const pushOut = (w: THREE.Vector3) => {
+    const p = w.clone().applyMatrix4(inv);
+    for (let it = 0; it < 3; it++) {
+      const cy = Math.max(0.12, Math.min(0.48, p.y)); const q = new THREE.Vector3(0, cy, 0);
+      const cols: [THREE.Vector3, number][] = [[q, 0.15], [new THREE.Vector3(0.03, 0.86, 0), 0.2], [new THREE.Vector3(0, 0.55, 0.15), 0.065], [new THREE.Vector3(0, 0.55, -0.15), 0.065]];
+      for (const [c, r] of cols) {
+        const d = p.clone().sub(c), L0 = d.length(), need = r + RR + 0.004;
+        if (L0 < need) p.copy(c).add(L0 > 1e-4 ? d.multiplyScalar(need / L0) : new THREE.Vector3(0, need, 0));
+      }
+    }
+    const o = p.applyMatrix4(torsoM); o.y = Math.max(RR, o.y); return o;
+  };
+  // trecho pedra → nuca: corda esticada com a barriga da gravidade (parábola) e sem entrar no chão
+  const pts: THREE.Vector3[] = [];
+  const span = a.distanceTo(neckBack), sag = 0.035 * span;
+  for (let i = 0; i <= 40; i++) {
+    const u = i / 40, p = a.clone().lerp(neckBack, u); p.y -= 4 * sag * u * (1 - u); p.y = Math.max(RR, p.y); pts.push(p);
+  }
+  // trecho no corpo: por cima do ombro e pela frente do peito até as mãos, sempre por fora do corpo
+  const body = new THREE.CatmullRomCurve3([neckBack, shoulderTop, chest, h0, h1]);
+  for (let i = 1; i <= 40; i++) pts.push(body.getPoint(i / 40));
+  // ponta solta: cai da mão de baixo pela gravidade
+  const low = h0.y < h1.y ? h0 : h1;
+  for (let i = 1; i <= 10; i++) { const u = i / 10; pts.push(new THREE.Vector3(low.x - 0.05 * u - 0.03 * u * u, Math.max(RR, low.y - 0.32 * u), low.z + 0.02 * u)); }
+  // relaxa e empurra para fora do corpo algumas vezes
+  let P = pts.map(pushOut);
+  for (let k = 0; k < 4; k++) {
+    P = P.map((p, i) => (i < 2 || i > P.length - 2 || (i === 70 || i === 80) ? p : p.clone().multiplyScalar(0.5).add(P[i - 1].clone().add(P[i + 1]).multiplyScalar(0.25))));
+    P = P.map((p, i) => (i <= 40 ? p : pushOut(p)));
+  }
   const b = neckBack;
   const mid = a.clone().lerp(b, 0.5); mid.y -= 0.05;
-  const ropeGeo = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, mid, neckBack, shoulderTop, chest, h0, h1.clone().add(new THREE.Vector3(-0.02, -0.06, 0))]), 90, 0.03, 8, false), [Math.round(t * FPS)]);
+  const ropeGeo = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 220, RR, 10, false), [Math.round(t * FPS)]);
 
   const dust = Array.from({ length: 14 }, (_, i) => {
     const life = (t * 0.6 + hash(i, 1)) % 1;
@@ -405,9 +474,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       {/* pedra + anéis de corda */}
       <group position={[rx, rockH - 0.05, -0.1]} rotation-z={wob}>
         <mesh geometry={G.rock} material={M.rock} castShadow receiveShadow />
-        {[0.6, 0.74].map((y, i) => (
-          <mesh key={i} material={M.rope} position={[0, y - rockH, 0]} rotation-x={Math.PI / 2} scale={[1.17 + i * 0.01, 1.03, 1]}><torusGeometry args={[1.0, 0.03, 8, 64]} /></mesh>
-        ))}
+        {RING_GEOS.map((g, i) => <mesh key={i} geometry={g} material={M.ringRope} castShadow />)}
       </group>
       <mesh geometry={ropeGeo} material={M.rope} castShadow />
       {[h0, h1].map((h, i) => <mesh key={i} material={M.guy} position={h} castShadow><sphereGeometry args={[0.07, 16, 12]} /></mesh>)}
