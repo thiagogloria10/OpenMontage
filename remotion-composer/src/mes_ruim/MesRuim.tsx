@@ -101,6 +101,61 @@ const hipX = (t: number) => {
   return (footAt(0, t).x + footAt(1, t).x) / 2;
 };
 
+// ------------------------------------------------------------------ rosto
+// brow > 0 = sobrancelha em V (firme/bravo), < 0 = preocupado/triste; smile -1..1; open 0..1; eye 0..1
+type Face = { brow: number; browUp: number; smile: number; open: number; eye: number };
+const FACE: Record<string, Face> = {
+  tranquilo: { brow: 0, browUp: 0.006, smile: 0.55, open: 0, eye: 0.95 },
+  preocupado: { brow: -0.45, browUp: 0.014, smile: -0.35, open: 0, eye: 1.05 },
+  susto: { brow: -0.55, browUp: 0.022, smile: 0, open: 0.95, eye: 1.3 },
+  triste: { brow: -0.6, browUp: 0.01, smile: -0.9, open: 0, eye: 0.42 },
+  firme: { brow: 0.35, browUp: -0.004, smile: 0.05, open: 0, eye: 0.9 },
+  feliz: { brow: -0.12, browUp: 0.012, smile: 1, open: 0, eye: 0.62 },
+};
+const mixFace = (a: Face, b: Face, k: number): Face => ({ brow: lerp(a.brow, b.brow, k), browUp: lerp(a.browUp, b.browUp, k), smile: lerp(a.smile, b.smile, k), open: lerp(a.open, b.open, k), eye: lerp(a.eye, b.eye, k) });
+const faceAt = (t: number): Face => {
+  let f = { ...FACE.tranquilo };
+  f = mixFace(f, FACE.preocupado, er(t, 2.3, 2.6));
+  f = mixFace(f, FACE.susto, er(t, T_TRIP - 0.05, T_TRIP + 0.15));
+  f = mixFace(f, FACE.preocupado, er(t, 4.2, 4.6) * 0.6);
+  f = mixFace(f, FACE.triste, er(t, T_SLIDE_END - 0.2, T_CURL));
+  f = mixFace(f, FACE.preocupado, er(t, T_BACK_END - 0.8, T_RISE) * 0.5);
+  f = mixFace(f, FACE.firme, er(t, T_RISE + 0.3, T_WALK2 + 0.3));
+  f = mixFace(f, FACE.feliz, er(t, TXT[1] - 0.2, TXT[1] + 0.5));
+  // piscar
+  const bl = [1.4, 7.2, 10.0, 14.6, 18.2].some((b) => t > b && t < b + 0.12);
+  if (bl) f = { ...f, eye: 0.08 };
+  return f;
+};
+const FaceMesh: React.FC<{ f: Face; M: any; t: number }> = ({ f, M, t }) => {
+  const arc = 2.2, sm = Math.abs(f.smile);
+  // lágrimas quando está encolhido
+  const tears = [6.2, 7.4, 8.6, 9.8].map((t0, i) => {
+    const age = t - t0; if (age < 0 || age > 1.1) return null;
+    const z = i % 2 ? 1 : -1;
+    return <mesh key={i} material={M.tear} position={[0.175 + age * 0.03, 0.0 - age * age * 0.35, 0.07 * z]} scale={[0.7, 1.1, 0.7]}><sphereGeometry args={[0.016, 10, 8]} /></mesh>;
+  });
+  return (
+    <group rotation-y={-1.0 - 0.35 * er(t, T_CURL, T_CURL + 0.6) * (1 - er(t, T_RISE, T_WALK2))}>
+      {[1, -1].map((z) => (
+        <group key={z}>
+          <mesh material={M.eye} position={[0.182, 0.035, 0.068 * z]} scale={[0.4, Math.max(0.1, f.eye), 1]}><sphereGeometry args={[0.03, 16, 10]} /></mesh>
+          {f.eye > 0.3 && <mesh material={M.shine} position={[0.194, 0.045, 0.06 * z]}><sphereGeometry args={[0.007, 8, 6]} /></mesh>}
+          <mesh material={M.eye} position={[0.19, 0.098 + f.browUp, 0.07 * z]} rotation-x={-f.brow * z}><boxGeometry args={[0.012, 0.016, 0.062]} /></mesh>
+        </group>
+      ))}
+      <group position={[0.178, -0.075 + (f.smile > 0 ? 0.012 : -0.01) * sm, 0]} rotation-y={Math.PI / 2}>
+        {f.open > 0.08 ? (
+          <mesh material={M.mouth} scale={[1 + sm * 0.5, f.open, 0.35]}><sphereGeometry args={[0.04, 16, 10]} /></mesh>
+        ) : (
+          <mesh material={M.eye} rotation-z={f.smile >= 0 ? -Math.PI / 2 - arc / 2 : Math.PI / 2 - arc / 2} scale={[1, Math.max(0.25, sm), 1]}><torusGeometry args={[0.05, 0.009, 6, 20, arc]} /></mesh>
+        )}
+      </group>
+      {tears}
+    </group>
+  );
+};
+
 // ------------------------------------------------------------------ boneco
 const L1 = 0.37, L2 = 0.37, ANK = 0.1;
 type Rig = { hx: number; hy: number; rot: number; lean: number; head: [number, number]; a: [number, number]; b: [number, number]; sw: [number, number]; fo: [number, number] };
@@ -146,7 +201,9 @@ const rigAt = (t: number): Rig => {
   return walkRig(t, clamp01(slope(hipX(t)) * 2));
 };
 
-const Figure: React.FC<{ r: Rig; mat: THREE.Material; G: any }> = ({ r, mat, G }) => (
+// quanto a cabeça compensa a inclinação do corpo (no chão ele ergue um pouco o rosto)
+const HEADUP = (t: number) => 0.25 + 0.45 * er(t, T_CURL, T_CURL + 0.6) * (1 - er(t, T_RISE, T_WALK2));
+const Figure: React.FC<{ r: Rig; mat: THREE.Material; G: any; M: any; t: number }> = ({ r, mat, G, M, t }) => (
   <group position={[r.hx, r.hy, 0.12]} rotation-z={r.rot}>
     {[0, 1].map((i) => {
       const kx = L1 * Math.sin(r.a[i]), ky = -L1 * Math.cos(r.a[i]);
@@ -174,7 +231,10 @@ const Figure: React.FC<{ r: Rig; mat: THREE.Material; G: any }> = ({ r, mat, G }
           </group>
         </group>
       ))}
-      <mesh geometry={G.head} material={mat} position={[r.head[0], 0.86 + r.head[1], 0]} />
+      <group position={[r.head[0], 0.86 + r.head[1], 0]} rotation-z={r.lean * HEADUP(t)}>
+        <mesh geometry={G.head} material={mat} />
+        <FaceMesh f={faceAt(t)} M={M} t={t} />
+      </group>
     </group>
   </group>
 );
@@ -261,6 +321,10 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       ground: new THREE.MeshStandardMaterial({ map: gt, bumpMap: gt, bumpScale: 2, roughness: 1, color: "#5a5048", envMapIntensity: 0.04 }),
       core: new THREE.MeshBasicMaterial({ color: "#fff3d6" }),
       glow: add("#ffae3c", 0.45), glow2: add("#ff9a2a", 0.18), far: add("#ffd38a", 0), farGlow: add("#ffa63a", 0),
+      eye: new THREE.MeshStandardMaterial({ color: "#1a1008", roughness: 0.4 }),
+      shine: new THREE.MeshBasicMaterial({ color: "#ffffff" }),
+      mouth: new THREE.MeshStandardMaterial({ color: "#2a0d0d", roughness: 0.6 }),
+      tear: new THREE.MeshPhysicalMaterial({ color: "#bfe4ff", roughness: 0.05, transmission: 0.3, emissive: "#6fb8ff", emissiveIntensity: 0.5 }),
       guy: new THREE.MeshPhysicalMaterial({ color: "#f2bb56", metalness: 0.75, roughness: 0.28, clearcoat: 1, emissive: "#ff8a1a", emissiveIntensity: 0.16, envMapIntensity: 1.0 }),
     };
     const G = {
@@ -316,7 +380,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       <mesh geometry={G.glow2} material={M.glow2} />
       {zf > 0.01 && <mesh geometry={G.far} material={M.far} />}
       {zf > 0.01 && <mesh geometry={G.farGlow} material={M.farGlow} />}
-      <Figure r={r} mat={M.guy} G={G} />
+      <Figure r={r} mat={M.guy} G={G} M={M} t={t} />
       <sprite material={S.guy} position={[hx, hy + 0.4, 0.4]} scale={[1.7, 2.1, 1]} />
       {dust}
     </>
