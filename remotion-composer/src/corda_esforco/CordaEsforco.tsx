@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { AbsoluteFill, Audio, Img, Sequence, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
-import PAL from "./palavras.json";
+import PAL_OLD from "./palavras.json";
+import PAL from "./palavras_voz2.json";
 
 // ==================================================================
 // "A corda" — Plano explicado: bonecos de traço com brilho dourado, uma cena por frase,
@@ -9,8 +10,17 @@ import PAL from "./palavras.json";
 // ==================================================================
 const D = "corda_esforco";
 export const FPS = 30;
-export const FALA = 35.0; // fim das cenas (narração termina em 34,4 s)
-export const TOTAL = FALA + CARTAO_DUR;
+export const FALA = 35.0; // fim das cenas no tempo da 1ª narração (34,4 s)
+// narração Voz 2 (36,5 s): as cenas foram escritas no tempo da 1ª narração e são reajustadas palavra por palavra
+const NEW_S = (PAL as [string, number, number][]).map((w) => w[1]);
+const OLD_S = (PAL_OLD as [string, number, number][]).map((w) => w[1]);
+export const FIM = (PAL as [string, number, number][])[NEW_S.length - 1][2] + 0.6;
+const warp = (t: number) => {
+  if (t <= NEW_S[0]) return t;
+  for (let i = 0; i < NEW_S.length - 1; i++) if (t < NEW_S[i + 1]) return OLD_S[i] + ((t - NEW_S[i]) / (NEW_S[i + 1] - NEW_S[i])) * (OLD_S[i + 1] - OLD_S[i]);
+  return OLD_S[OLD_S.length - 1] + (t - NEW_S[NEW_S.length - 1]);
+};
+export const TOTAL = FIM + CARTAO_DUR;
 const GOLD = "#e8b04b", GOLD2 = "#ffd98a", WHITE = "#f3f1ec", GRAY = "#8d8fa3", RED = "#ef6a5a", ROPE = "#c8964a";
 const BG1 = "#07080f", BG2 = "#141728";
 const MONT = "MontK", INTER = "InterK", BARLOW = "BarlowK";
@@ -394,7 +404,7 @@ const GROUPS: W[][] = (() => {
 })();
 const Caption: React.FC<{ t: number }> = ({ t }) => {
   const gi = GROUPS.findIndex((g, i) => t >= g[0][1] - 0.05 && (i === GROUPS.length - 1 || t < GROUPS[i + 1][0][1] - 0.05));
-  if (gi < 0 || t > FALA) return null;
+  if (gi < 0 || t > FIM) return null;
   const g = GROUPS[gi];
   const endG = g[g.length - 1][2];
   if (t > endG + 0.9) return null;
@@ -427,24 +437,25 @@ export const CordaEsforco: React.FC = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = f / fps;
+  const tw = Math.min(FALA, warp(t)); // tempo das cenas
   return (
     <AbsoluteFill style={{ background: `linear-gradient(180deg, ${BG1} 0%, ${BG2} 55%, ${BG1} 100%)` }}>
       <Audio src={staticFile(`${D}/audio.wav`)} />
-      {t < FALA && (
+      {t < FIM && (
         <>
           <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: "absolute" }}>
             <defs>
               <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="12" /></filter>
               <radialGradient id="vig" cx="50%" cy="45%" r="75%"><stop offset="60%" stopColor="#000" stopOpacity={0} /><stop offset="100%" stopColor="#000" stopOpacity={0.7} /></radialGradient>
             </defs>
-            {SCENES.map((S, i) => { const o = vis(t, i); return o > 0.001 ? <g key={i} opacity={o}><S t={t} /></g> : null; })}
+            {SCENES.map((S, i) => { const o = vis(tw, i); return o > 0.001 ? <g key={i} opacity={o}><S t={tw} /></g> : null; })}
             <rect width={1080} height={1920} fill="url(#vig)" />
           </svg>
           <Caption t={t} />
           <Assinatura />
         </>
       )}
-      <Sequence from={Math.round(FALA * fps)}><CartaoFoco /></Sequence>
+      <Sequence from={Math.round(FIM * fps)}><CartaoFoco /></Sequence>
     </AbsoluteFill>
   );
 };
