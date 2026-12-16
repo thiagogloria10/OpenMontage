@@ -216,7 +216,9 @@ const S3: React.FC<{ t: number }> = ({ t }) => {
       {/* pesquisador com prancheta */}
       <Stick x={250} s={0.8} t={t} col="#3a2f22" hand={[300, GROUND - 210]} hand2={[312, GROUND - 190]} />
       <rect x={280} y={GROUND - 250} width={56} height={74} rx={4} fill="#f6efdd" stroke="#3a2f22" strokeWidth={5} />
-      <path d={`M220,${GROUND - 336} L288,${GROUND - 336} M232,${GROUND - 336} L240,${GROUND - 372} L270,${GROUND - 372} L278,${GROUND - 336}`} stroke="#3a2f22" strokeWidth={8} fill="#3a2f22" />
+      <g transform={`translate(0,${Math.sin(t * 2.4) * 2 * 0.8})`}>
+        <path d={`M218,${GROUND - 276} L290,${GROUND - 276} M230,${GROUND - 276} L238,${GROUND - 314} L270,${GROUND - 314} L278,${GROUND - 276}`} stroke="#3a2f22" strokeWidth={8} fill="#3a2f22" />
+      </g>
       <g opacity={card} transform={`translate(540,${lerp(420, 400, card)})`}>
         <rect x={-330} y={-80} width={660} height={160} fill="#14110c" stroke="#e9dcc0" strokeWidth={4} />
         <rect x={-318} y={-68} width={636} height={136} fill="none" stroke="#e9dcc0" strokeWidth={1.5} />
@@ -452,7 +454,7 @@ export const CordaEsforco: React.FC = () => {
             <rect width={1080} height={1920} fill="url(#vig)" />
           </svg>
           <Caption t={t} />
-          <Assinatura />
+          <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", left: 540 - 40, top: 236, width: 80, opacity: 0.75, filter: "drop-shadow(0 2px 6px rgba(0,0,0,.6)) drop-shadow(0 0 2px rgba(0,0,0,.35))" }} />
         </>
       )}
       <Sequence from={Math.round(FIM * fps)}><CartaoFoco /></Sequence>
