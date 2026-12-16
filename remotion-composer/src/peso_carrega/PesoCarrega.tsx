@@ -374,7 +374,7 @@ const Fala: React.FC<{ t: number; a: number; b: number; x: number; y: number; te
   if (k <= 0 || o <= 0) return null;
   const cx = Math.max(300, Math.min(780, x));
   return (
-    <div style={{ position: "absolute", left: cx, top: Math.max(640, y), transform: `translate(-50%,-100%) translateY(${(1 - k) * 12}px)`, opacity: k * o, color: WHITE, fontFamily: BARLOW, fontWeight: 700, fontSize: 52, whiteSpace: "nowrap", textShadow: "0 3px 14px rgba(0,0,0,.85)" }}>{text}</div>
+    <div style={{ position: "absolute", left: cx, top: Math.max(585, Math.min(y, 610)), transform: `translate(-50%,-100%) translateY(${(1 - k) * 12}px)`, opacity: k * o, color: WHITE, fontFamily: BARLOW, fontWeight: 700, fontSize: 52, whiteSpace: "nowrap", textShadow: "0 3px 14px rgba(0,0,0,.85)" }}>{text}</div>
   );
 };
 
