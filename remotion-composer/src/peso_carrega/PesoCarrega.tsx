@@ -28,6 +28,15 @@ const T_SAY1 = 4.3, T_SAY1_END = 7.0;
 const T_SAY2 = 7.2, T_SAY2_END = 9.6;
 const T_REVEAL = 10.0, T_REVEAL_END = 12.6;
 const T_LABEL = 12.4;
+const T_LIGHT = T_REVEAL;                 // as luzes acendem (piscam 3 vezes)
+const T_TURN = T_REVEAL + 0.25;           // os cinza viram para trás
+const T_SHOCK = T_REVEAL + 0.95;          // susto: braços para cima, caixas caem
+const lightK = (t: number) => {
+  if (t < T_LIGHT) return 0;
+  const u = t - T_LIGHT;
+  if (u < 0.08) return 0.7; if (u < 0.16) return 0.05; if (u < 0.26) return 0.85; if (u < 0.36) return 0.15;
+  return clamp01(0.6 + (u - 0.36) * 1.5);
+};
 const CARD_T = 17.8;
 export const TOTAL = CARD_T + CARTAO_DUR;
 
@@ -55,10 +64,10 @@ const footAt = (w: Walker, f: number, t: number) => {
   return { x, lift };
 };
 // ele: passos curtos e pesados, com uma pausinha entre um e outro
-const HERO = makeWalker(0, 0.2, 0.36, 0.62, CARD_T + 1, 0.12);
+const HERO = makeWalker(0, 0.2, 0.36, 0.62, T_REVEAL + 0.4, 0.12);
 // os dois cinza: rápidos, entram por trás e passam
-const G1 = makeWalker(-1.7, T_ENTER, 0.62, 0.36, CARD_T + 1);
-const G2 = makeWalker(-1.75, T_ENTER + 0.9, 0.62, 0.36, CARD_T + 1);
+const G1 = makeWalker(-1.7, T_ENTER, 0.62, 0.36, 8.3);
+const G2 = makeWalker(-1.75, T_ENTER + 0.9, 0.62, 0.36, 9.95);
 const hipOf = (w: Walker, t: number) => (footAt(w, 0, t).x + footAt(w, 1, t).x) / 2;
 const ROCK_GAP = 3.3;
 
@@ -70,6 +79,7 @@ const FACE: Record<string, Face> = {
   firme: { brow: 0.45, browUp: -0.006, smile: -0.1, open: 0, eye: 0.95, lid: 0.32, look: 0.2, blush: 0.2 },
   deboche: { brow: 0.3, browUp: 0.004, smile: 0.8, open: 0, eye: 1, lid: 0.45, look: 0, blush: 0 },
   curioso: { brow: -0.25, browUp: 0.016, smile: 0.2, open: 0, eye: 1.1, lid: 0.1, look: 0, blush: 0 },
+  susto: { brow: -0.45, browUp: 0.028, smile: 0, open: 1, eye: 1.3, lid: 0, look: 0.5, blush: 0 },
 };
 const mixFace = (a: Face, b: Face, k: number): Face => { const o: any = {}; (Object.keys(a) as (keyof Face)[]).forEach((n) => (o[n] = lerp(a[n], b[n], k))); return o; };
 const blink = (t: number, list: number[]) => list.some((b) => t > b && t < b + 0.12);
@@ -85,7 +95,9 @@ const greyFace = (t: number, sayA: number, sayB: number, base: Face): Face => {
   let f = { ...base };
   const talking = t > sayA && t < sayA + 1.2;
   if (talking) f = { ...f, open: 0.25 + 0.3 * Math.abs(Math.sin((t - sayA) * 14)) };
-  if (blink(t, [3.1, 8.2, 11.5])) f = { ...f, lid: 1 };
+  f = mixFace(f, FACE.curioso, er(t, T_TURN, T_TURN + 0.3));
+  f = mixFace(f, FACE.susto, er(t, T_SHOCK - 0.1, T_SHOCK + 0.15));
+  if (blink(t, [3.1, 8.2])) f = { ...f, lid: 1 };
   return f;
 };
 
@@ -155,8 +167,8 @@ const walkRig = (w: Walker, t: number, o: { lean: number; swing: number; fo: num
   const sw = feet.map((f) => (o.carry ? 0.95 : -o.swing * ((f.x - hx) / 0.15))) as [number, number];
   return { hx, hy, lean: o.lean, head: [0.03, 0], headTurn: 0, a: [ab[0][0], ab[1][0]], b: [ab[0][1], ab[1][1]], sw, fo: o.carry ? [1.25, 1.25] : [o.fo, o.fo] };
 };
-const Figure: React.FC<{ r: Rig; z: number; mat: THREE.Material; G: any; M: any; face: Face; faceYaw: number; blush: THREE.Material; box?: boolean; belt?: boolean; sweat?: number }> = ({ r, z, mat, G, M, face, faceYaw, blush, box, belt, sweat }) => (
-  <group position={[r.hx, r.hy, z]}>
+const Figure: React.FC<{ turn?: number; r: Rig; z: number; mat: THREE.Material; G: any; M: any; face: Face; faceYaw: number; blush: THREE.Material; box?: boolean; belt?: boolean; sweat?: number }> = ({ turn = 0, r, z, mat, G, M, face, faceYaw, blush, box, belt, sweat }) => (
+  <group position={[r.hx, r.hy, z]} rotation-y={turn}>
     {[0, 1].map((i) => {
       const kx = L1 * Math.sin(r.a[i]), ky = -L1 * Math.cos(r.a[i]);
       const fx = kx + L2 * Math.sin(r.a[i] - r.b[i]), fy = ky - L2 * Math.cos(r.a[i] - r.b[i]);
@@ -201,9 +213,11 @@ const camAt = (t: number): Cam => {
   const close: Cam = { tx: hx + 0.25, ty: 0.85, d: 6.2 };
   // quando os cinza chegam, a câmera recua um pouco para caber os três
   const group: Cam = { tx: hx + 0.5, ty: 0.95, d: 7.6 };
-  const wide: Cam = { tx: hx - ROCK_GAP * 0.52, ty: 1.9, d: 18.5 };
+  const ahead: Cam = { tx: hx + 0.85, ty: 1.0, d: 8.6 };
+  const wide: Cam = { tx: hx - 1.35, ty: 2.0, d: 21 };
   let c = mixCam(close, group, er(t, T_ENTER + 0.8, T_SAY1));
-  c = mixCam(c, wide, er(t, T_REVEAL, T_REVEAL_END));
+  c = mixCam(c, ahead, er(t, T_SAY2 + 0.8, T_REVEAL - 0.2));
+  c = mixCam(c, wide, er(t, T_REVEAL + 0.35, T_REVEAL_END + 0.4));
   return c;
 };
 const FOV = 34;
@@ -310,12 +324,35 @@ const World: React.FC<{ t: number }> = ({ t }) => {
   cam.lookAt(c.tx, c.ty, 0);
   cam.updateProjectionMatrix();
 
+  const L = lightK(t);
+  S.pool.opacity = 0.28 * L;
+  M.floor.color.set("#8a6f52").multiplyScalar(0.22 + 0.78 * L);
+  M.floor.envMapIntensity = 0.02 * L;
   const hero = walkRig(HERO, t, HERO_OPT);
   hero.lean += Math.sin(t * 3.2) * 0.03;
   const g1 = walkRig(G1, t, GREY_OPT), g2 = walkRig(G2, t, GREY_OPT);
   // quem fala vira a cabeça para ele por um instante
   g1.headTurn = -0.5 * er(t, T_SAY1 - 0.3, T_SAY1) * (1 - er(t, T_SAY1 + 1.4, T_SAY1 + 1.8));
   g2.headTurn = -0.5 * er(t, T_SAY2 - 0.3, T_SAY2) * (1 - er(t, T_SAY2 + 1.4, T_SAY2 + 1.8));
+  const turnK = er(t, T_TURN, T_TURN + 0.5);
+  const shock = er(t, T_SHOCK - 0.05, T_SHOCK + 0.2);
+  [g1, g2].forEach((g, i) => {
+    const d = i * 0.12;
+    const sk = er(t, T_SHOCK - 0.05 + d, T_SHOCK + 0.2 + d);
+    g.sw = [lerp(g.sw[0], 2.5, sk), lerp(g.sw[1], 2.3, sk)];
+    g.fo = [lerp(g.fo[0], 0.35, sk), lerp(g.fo[1], 0.45, sk)];
+    g.lean = lerp(g.lean, -0.22, sk);
+    g.hy += 0.06 * Math.sin(clamp01((t - T_SHOCK - d) / 0.35) * Math.PI);
+  });
+  const boxes = [g1, g2].map((g, i) => {
+    const d = i * 0.12, z = i ? -1.35 : -0.85;
+    const td = t - (T_SHOCK + d);
+    if (td < 0) return null;
+    const x0 = g.hx - 0.36, y0 = g.hy + 0.42;
+    const y = Math.max(0.085, y0 - 4.9 * td * td);
+    const rot = Math.min(td, 0.4) * 2.2;
+    return <mesh key={i} material={M.box} position={[x0 - Math.min(td, 0.4) * 0.25, y, z]} rotation-z={rot} castShadow><boxGeometry args={[0.22, 0.17, 0.26]} /></mesh>;
+  });
 
   // pedra arrastada atrás dele
   const rx = hero.hx - ROCK_GAP;
@@ -336,12 +373,16 @@ const World: React.FC<{ t: number }> = ({ t }) => {
 
   return (
     <>
-      <ambientLight intensity={0.06} color="#b8a48c" />
-      <hemisphereLight args={["#6a5a4a", "#000000", 0.04]} />
-      <spotLight position={[hero.hx - 1.2, 7, 4]} target-position={[hero.hx - 1.2, 0, 0]} angle={0.55} penumbra={0.8} intensity={60} distance={20} decay={1.6} color="#ffd8a0" castShadow shadow-mapSize={[2048, 2048]} />
-      <pointLight position={[hero.hx, 1.2, 1.3]} intensity={3} distance={4} decay={1.6} color="#ffb04a" />
+      <ambientLight intensity={0.015 + 0.05 * L} color="#b8a48c" />
+      <hemisphereLight args={["#6a5a4a", "#000000", 0.04 * L]} />
+      {L > 0.01 && <spotLight position={[rx + 0.3, 9, 5]} target-position={[rx + 1.2, 0, 0]} angle={0.62} penumbra={0.7} intensity={95 * L} distance={30} decay={1.5} color="#ffd8a0" castShadow shadow-mapSize={[2048, 2048]} />}
+      {L > 0.01 && <spotLight position={[hero.hx + 1.5, 7, 4]} target-position={[hero.hx + 1.0, 0, 0]} angle={0.6} penumbra={0.8} intensity={45 * L} distance={20} decay={1.6} color="#ffe2b8" />}
+      {/* no escuro: só uma luz fraca sobre cada boneco */}
+      <pointLight position={[hero.hx + 0.3, 1.6, 1.6]} intensity={1.6} distance={2.6} decay={1.6} color="#ffb04a" />
+      <pointLight position={[g1.hx + 0.2, 1.7, 0.6]} intensity={1.2 * (1 - L) + 0.4} distance={2.6} decay={1.6} color="#b9c6e0" />
+      <pointLight position={[g2.hx + 0.2, 1.7, 0.2]} intensity={1.2 * (1 - L) + 0.4} distance={2.6} decay={1.6} color="#b9c6e0" />
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, 0]} material={M.floor} receiveShadow><planeGeometry args={[80, 40]} /></mesh>
-      <sprite material={S.pool} position={[hero.hx - 1.2, 0.02, 0.8]} scale={[9, 2.2, 1]} />
+      <sprite material={S.pool} position={[rx + 1.5, 0.02, 0.8]} scale={[11, 2.6, 1]} />
 
       {/* pedra + anéis de corda */}
       <group position={[rx, rockH - 0.05, -0.1]} rotation-z={wob}>
@@ -355,8 +396,9 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       {dust}
 
       <Figure r={hero} z={0.12} mat={M.guy} G={G} M={M} face={heroFaceNow} faceYaw={-0.95} blush={B.hero} belt sweat={sweatT} />
-      <Figure r={g1} z={-0.85} mat={M.grey} G={G} M={M} face={greyFace(t, T_SAY1, 0, FACE.deboche)} faceYaw={-1.0} blush={B.g1} box />
-      <Figure r={g2} z={-1.35} mat={M.grey} G={G} M={M} face={greyFace(t, T_SAY2, 0, FACE.deboche)} faceYaw={-1.0} blush={B.g2} box />
+      <Figure turn={-Math.PI * turnK} r={g1} z={-0.85} mat={M.grey} G={G} M={M} face={greyFace(t, T_SAY1, 0, FACE.deboche)} faceYaw={lerp(-1.0, 1.0, turnK)} blush={B.g1} box={t < T_SHOCK} />
+      <Figure turn={-Math.PI * turnK} r={g2} z={-1.35} mat={M.grey} G={G} M={M} face={greyFace(t, T_SAY2, 0, FACE.deboche)} faceYaw={lerp(-1.0, 1.0, turnK)} blush={B.g2} box={t < T_SHOCK + 0.12} />
+      {boxes}
     </>
   );
 };
@@ -402,7 +444,7 @@ export const PesoCarrega: React.FC = () => {
       <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(5,6,8,.75) 0%, rgba(5,6,8,0) 30%)" }} />
 
       <Fala t={t} a={T_SAY1} b={T_SAY1_END} x={s1x} y={s1y} text="Por que ele vai tão devagar?" />
-      <Fala t={t} a={T_SAY2} b={T_SAY2_END} x={s2x} y={s2y} text="Eu vou na frente." />
+      <Fala t={t} a={T_SAY2} b={T_SAY2_END} x={s2x} y={s2y} text="Vamos na frente." />
       {lab > 0 && (
         <div style={{ position: "absolute", left: Math.max(300, Math.min(780, lx)), top: Math.max(640, ly), transform: `translate(-50%,-100%) translateY(${(1 - lab) * 12}px)`, opacity: lab, color: WHITE, fontFamily: BARLOW, fontWeight: 700, fontSize: 56, whiteSpace: "nowrap", textShadow: "0 3px 14px rgba(0,0,0,.85)" }}>o que ele carrega</div>
       )}
