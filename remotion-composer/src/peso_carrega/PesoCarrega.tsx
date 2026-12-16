@@ -530,9 +530,6 @@ export const PesoCarrega: React.FC = () => {
 
       <Fala t={t} a={T_SAY1} b={T_SAY1_END} x={s1x} y={s1y} text="Por que ele vai tão devagar?" />
       <Fala t={t} a={T_SAY2} b={T_SAY2_END} x={s2x} y={s2y} text="Vamos na frente." />
-      {lab > 0 && (
-        <div style={{ position: "absolute", left: Math.max(300, Math.min(780, lx)), top: Math.max(640, ly), transform: `translate(-50%,-100%) translateY(${(1 - lab) * 12}px)`, opacity: lab, color: WHITE, fontFamily: BARLOW, fontWeight: 700, fontSize: 56, whiteSpace: "nowrap", textShadow: "0 3px 14px rgba(0,0,0,.85)" }}>o que ele carrega</div>
-      )}
 
       {/* frase fixa */}
       <div style={{ position: "absolute", top: 340, left: 120, right: 120, textAlign: "center", fontFamily: BARLOW, fontWeight: 700, fontSize: 66, lineHeight: 1.1, letterSpacing: 1, textShadow: "0 4px 18px rgba(0,0,0,.7)", opacity: top }}>
