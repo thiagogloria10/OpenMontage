@@ -63,7 +63,7 @@ const Stick: React.FC<StickP> = ({ x, y = GROUND, s = 1, lean = 0, hand = null, 
     return `M${sh[0]},${sh[1]} Q${e[0]},${e[1]} ${target[0]},${target[1]}`;
   };
   let h1: V, h2: V;
-  if (hand) { h1 = toL(hand); h2 = toL(hand2 ?? [hand[0] + 26 * s, hand[1] + 4 * s]); }
+  if (hand) { h1 = toL(hand); h2 = toL(hand2 ?? [hand[0] + 26 * s, hand[1]]); }
   else if (arms === "up") { h1 = [sh[0] - 60, sh[1] - 110]; h2 = [sh[0] + 60, sh[1] - 110]; }
   else if (arms === "shrug") { h1 = [sh[0] - 78, sh[1] - 20]; h2 = [sh[0] + 78, sh[1] - 20]; }
   else if (arms === "back") { h1 = [head[0] - 34, head[1] - 6]; h2 = [head[0] + 34, head[1] - 6]; }
@@ -83,6 +83,7 @@ const Stick: React.FC<StickP> = ({ x, y = GROUND, s = 1, lean = 0, hand = null, 
     <g transform={`translate(${x},${y}) scale(${s})`} opacity={op}>
       {glow > 0 && <g filter="url(#glow)" opacity={glow}>{React.cloneElement(body, { stroke: GOLD, strokeWidth: sw + 10 })}</g>}
       {body}
+      {hand && <g fill={col}><circle cx={h1[0]} cy={h1[1]} r={9} /><circle cx={h2[0]} cy={h2[1]} r={9} /></g>}
       {/* rosto */}
       <g fill={col}>
         <circle cx={head[0] - 12} cy={head[1] - 2 - face * 2} r={4.5} />
@@ -118,7 +119,7 @@ const Gauge: React.FC<{ x: number; y: number; r: number; v: number; max?: number
 
 // corda: de (x0,y0) até (x1,y1) com folga (0 = esticada)
 const Rope: React.FC<{ a: V; b: V; slack?: number; col?: string; w?: number }> = ({ a, b, slack = 0, col = ROPE, w = 9 }) => (
-  <path d={`M${a[0]},${a[1]} Q${(a[0] + b[0]) / 2},${Math.max(a[1], b[1]) + slack} ${b[0]},${b[1]}`} stroke={col} strokeWidth={w} fill="none" strokeLinecap="round" />
+  <path d={`M${a[0]},${a[1]} Q${(a[0] + b[0]) / 2},${(a[1] + b[1]) / 2 + slack} ${b[0]},${b[1]}`} stroke={col} strokeWidth={w} fill="none" strokeLinecap="round" />
 );
 
 // barrinha de esforço sobre a cabeça
@@ -174,7 +175,7 @@ const S2: React.FC<{ t: number }> = ({ t }) => {
       <Moon x={860} y={430} r={34} />
       <Ground />
       <Gauge x={gx} y={gy} r={100} v={gv} max={8} />
-      <Rope a={[327, 1004]} b={[1010, hy]} />
+      <Rope a={[gx + Math.sqrt(100 * 100 - (hy - gy) ** 2), hy]} b={[1010, hy]} />
       {Array.from({ length: 8 }, (_, i) => {
         const x = 400 + i * 74; const inn = spring(t, 3.35 + i * 0.09, 0.45);
         const ex = x + (1 - inn) * 500;
@@ -200,7 +201,7 @@ const S3: React.FC<{ t: number }> = ({ t }) => {
       <rect width={1080} height={1920} fill="#2b2015" opacity={0.08 + flick} />
       <path d={`M0,${GROUND} L1080,${GROUND} L1080,1920 L0,1920 Z`} fill="#7d6b52" />
       <Gauge x={520} y={960} r={120} v={3.9} sepia />
-      <Rope a={[640, 966]} b={[1000, GROUND - 100]} col="#5a4632" />
+      <Rope a={[599, GROUND - 100]} b={[1000, GROUND - 100]} col="#5a4632" />
       {Array.from({ length: 4 }, (_, i) => <Stick key={i} x={720 + i * 90} s={0.62} t={t} ph={i} lean={18} hand={[680 + i * 90, GROUND - 100]} stride={0.8} col="#3a2f22" />)}
       {/* pesquisador com prancheta */}
       <Stick x={250} s={0.8} t={t} col="#3a2f22" hand={[300, GROUND - 210]} hand2={[312, GROUND - 190]} />
@@ -366,7 +367,7 @@ const S10: React.FC<{ t: number }> = ({ t }) => {
       <Moon x={860} y={430} r={40} />
       <Ground />
       <Gauge x={gx} y={gy} r={110} v={gv} max={8} />
-      <Rope a={[312, 986]} b={[1010, hy]} />
+      <Rope a={[gx + Math.sqrt(110 * 110 - (hy - gy) ** 2), hy]} b={[1010, hy]} />
       {Array.from({ length: 5 }, (_, i) => {
         const x = 400 + i * 120; const me = i === 0;
         return (
