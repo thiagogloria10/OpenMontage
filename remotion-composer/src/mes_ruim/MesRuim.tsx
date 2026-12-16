@@ -319,8 +319,8 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     const add = (color: string, op: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
     const M = {
       ground: new THREE.MeshStandardMaterial({ map: gt, bumpMap: gt, bumpScale: 2, roughness: 1, color: "#5a5048", envMapIntensity: 0.04 }),
-      core: new THREE.MeshBasicMaterial({ color: "#fff3d6" }),
-      glow: add("#ffae3c", 0.45), glow2: add("#ff9a2a", 0.18), far: add("#ffd38a", 0), farGlow: add("#ffa63a", 0),
+      core: new THREE.MeshBasicMaterial({ color: "#ffd27a", toneMapped: false }),
+      glow: add("#ffae3c", 0.45), glow2: add("#ff9a2a", 0.18), far: new THREE.MeshBasicMaterial({ color: "#ffd27a", transparent: true, opacity: 0, toneMapped: false }), farGlow: add("#ffa63a", 0),
       eye: new THREE.MeshStandardMaterial({ color: "#1a1008", roughness: 0.4 }),
       shine: new THREE.MeshBasicMaterial({ color: "#ffffff" }),
       mouth: new THREE.MeshStandardMaterial({ color: "#2a0d0d", roughness: 0.6 }),
@@ -328,7 +328,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       guy: new THREE.MeshPhysicalMaterial({ color: "#f2bb56", metalness: 0.75, roughness: 0.28, clearcoat: 1, emissive: "#ff8a1a", emissiveIntensity: 0.16, envMapIntensity: 1.0 }),
     };
     const G = {
-      core: tube(0.035), glow: tube(0.09), glow2: tube(0.22), far: tube(0.32), farGlow: tube(1.1),
+      core: tube(0.05), glow: tube(0.09), glow2: tube(0.22), far: tube(0.32), farGlow: tube(1.1),
       limb: new THREE.CapsuleGeometry(0.075, 0.26, 6, 12), arm: new THREE.CapsuleGeometry(0.06, 0.2, 6, 12),
       foot: new THREE.CapsuleGeometry(0.06, 0.1, 6, 12).rotateZ(Math.PI / 2), torso: new THREE.CapsuleGeometry(0.15, 0.36, 8, 16),
       head: new THREE.SphereGeometry(0.2, 32, 20),
@@ -349,7 +349,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
   cam.updateProjectionMatrix();
 
   const zf = clamp01((c.d - 12) / 50);
-  M.far.opacity = 0.9 * zf; M.farGlow.opacity = 0.22 * zf;
+  M.far.opacity = zf; M.core.opacity = 1 - zf; M.core.transparent = true; M.farGlow.opacity = 0.22 * zf;
   M.glow.opacity = 0.45 * (1 - zf); M.glow2.opacity = 0.18 * (1 - zf);
 
   const r = rigAt(t);
@@ -376,10 +376,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       <mesh position={[0, -10, -0.9]} material={M.ground}><planeGeometry args={[500, 400]} /></mesh>
       {zf < 0.99 && halos}
       <mesh geometry={G.core} material={M.core} />
-      <mesh geometry={G.glow} material={M.glow} />
-      <mesh geometry={G.glow2} material={M.glow2} />
       {zf > 0.01 && <mesh geometry={G.far} material={M.far} />}
-      {zf > 0.01 && <mesh geometry={G.farGlow} material={M.farGlow} />}
       <Figure r={r} mat={M.guy} G={G} M={M} t={t} />
       <sprite material={S.guy} position={[hx, hy + 0.4, 0.4]} scale={[1.7, 2.1, 1]} />
       {dust}
