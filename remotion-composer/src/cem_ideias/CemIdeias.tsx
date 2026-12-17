@@ -175,18 +175,19 @@ const FaceMesh: React.FC<{ f: Face; FM: any; blush: THREE.MeshBasicMaterial; tal
 };
 
 // ------------------------------------------------------------------ boneco
-type Pose = { x: number; y: number; rot: number; lean: number; tilt: number; aR: [number, number, number]; aL: [number, number, number]; legR: number; legL: number; s: number; hy: number; hp: number; hr: number; face: Face };
+type A4 = [number, number, number, number];
+type Pose = { x: number; y: number; rot: number; lean: number; tilt: number; aR: A4; aL: A4; legR: number; legL: number; s: number; hy: number; hp: number; hr: number; face: Face };
 // aR/aL: [abre para o lado, gira para frente, dobra o cotovelo para a frente]
-const POSE0: Pose = { x: 0, y: 0, rot: 0, lean: 0, tilt: 0, aR: [0.12, 0, 0.1], aL: [0.12, 0, 0.1], legR: 0, legL: 0, s: 1, hy: 0, hp: 0, hr: 0, face: FACE.neutro };
-const mixArm = (a: [number, number, number], b: [number, number, number], k: number): [number, number, number] => [lerp(a[0], b[0], clamp01(k)), lerp(a[1], b[1], clamp01(k)), lerp(a[2], b[2], clamp01(k))];
-const Arm: React.FC<{ a: [number, number, number]; mat: THREE.Material }> = ({ a, mat }) => (
-  <group rotation-z={a[0]}><group rotation-x={-a[1]}>
+const POSE0: Pose = { x: 0, y: 0, rot: 0, lean: 0, tilt: 0, aR: [0.12, 0, 0.1, 0], aL: [0.12, 0, 0.1, 0], legR: 0, legL: 0, s: 1, hy: 0, hp: 0, hr: 0, face: FACE.neutro };
+const mixArm = (a: A4, b: A4, k: number): A4 => [lerp(a[0], b[0], clamp01(k)), lerp(a[1], b[1], clamp01(k)), lerp(a[2], b[2], clamp01(k)), lerp(a[3], b[3], clamp01(k))];
+const Arm: React.FC<{ a: A4; mat: THREE.Material }> = ({ a, mat }) => (
+  <group rotation-y={-a[3]}><group rotation-z={a[0]}><group rotation-x={-a[1]}>
     <mesh material={mat} position-y={-0.16} castShadow><capsuleGeometry args={[0.055, 0.22, 6, 10]} /></mesh>
     <group position-y={-0.32} rotation-x={-a[2]}>
       <mesh material={mat} position-y={-0.14} castShadow><capsuleGeometry args={[0.05, 0.2, 6, 10]} /></mesh>
       <mesh material={mat} position-y={-0.29}><sphereGeometry args={[0.06, 12, 10]} /></mesh>
     </group>
-  </group></group>
+  </group></group></group>
 );
 const Figure: React.FC<{ p: Pose; mat: THREE.Material; FM: any; blush: THREE.MeshBasicMaterial }> = ({ p, mat, FM, blush }) => (
   <group position={[p.x, p.y, 0]} rotation-y={p.rot} scale={p.s}>
@@ -290,50 +291,115 @@ const handPos = (p: Pose, side: 1 | -1) => {
   m.multiply(new THREE.Matrix4().makeTranslation(0, 0.78, 0)).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(p.lean, 0, p.tilt)));
   m.multiply(new THREE.Matrix4().makeTranslation(0.2 * side, 0.6, 0)).multiply(new THREE.Matrix4().makeScale(side, 1, 1));
   const a = side > 0 ? p.aR : p.aL;
-  m.multiply(new THREE.Matrix4().makeRotationZ(a[0])).multiply(new THREE.Matrix4().makeRotationX(-a[1])).multiply(new THREE.Matrix4().makeTranslation(0, -0.32, 0));
+  m.multiply(new THREE.Matrix4().makeRotationY(-a[3])).multiply(new THREE.Matrix4().makeRotationZ(a[0])).multiply(new THREE.Matrix4().makeRotationX(-a[1])).multiply(new THREE.Matrix4().makeTranslation(0, -0.32, 0));
   m.multiply(new THREE.Matrix4().makeRotationX(-a[2])).multiply(new THREE.Matrix4().makeTranslation(0, -0.29, 0));
   return new THREE.Vector3().setFromMatrixPosition(m);
 };
 
 // ------------------------------------------------------------------ boneco ao longo do tempo
-const ESCREVE: [number, number, number] = [-0.3, 0.7, 0.55];
-const ATRAS: [number, number, number] = [-0.2, 2.85, 1.3];
-const SOLTA: [number, number, number] = [1.25, 0.6, 0.3];
-const APOIA: [number, number, number] = [-0.05, 0.25, 1.4];
-const ALTO: [number, number, number] = [-0.05, 2.65, 0.25];
+// poses calculadas por cinemática inversa (cotovelo para frente, giro no ombro)
+const ESCREVE: A4 = [0.6, 0.15, 1.7, 0.7];
+const SEGURA: A4 = [0.15, 0.15, 1.8, 0.4];
+const AMASSA: A4 = [0.6, 0.4, 2.0, 0.6];
+const AMASSA_B: A4 = [0.5, 0.35, 1.95, 0.5];
+const LEVANTA: A4 = [1.7, -0.65, 1.9, 0];
+const ARMA: A4 = [2.4, -0.8, 1.05, 0];
+const SOLTA: A4 = [1.75, -0.45, 1.25, 0];
+const SEGUE: A4 = [0.85, -0.05, 1.9, 0];
+const BORDA: A4 = [0.15, -0.25, 2.0, 0.2];
+const QUEIXO: A4 = [0.6, 1.0, 2.5, 0.5];
+const QUEIXO2: A4 = [0.75, 1.2, 2.5, 0.2];
+const EUREKA: A4 = [-0.15, 2.95, 0.15, 0];
+const SOLTO: A4 = [0.15, 0.1, 0.3, 0];
+const ALTO: A4 = [-0.05, 2.65, 0.25, 0];
+const VIVA: A4 = [0.6, 0.15, 0.3, 0];
+const seq = (t: number, keys: [number, A4][]): A4 => {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) return mixArm(keys[i - 1][1], keys[i][1], ease((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])));
+  return keys[keys.length - 1][1];
+};
+const FAST0 = THROW[3] - 0.35;            // a partir daqui ele joga em ritmo (frenético)
+const REL_END = THROW[N - 1] + 0.12;
+const T_SIGH = REL_END + 0.15, T_DOWN = T_SIGH + 0.55, T_REST = T_DOWN + 0.6;
+
 const poseAt = (t: number): Pose => {
   const stand = er(t, T_STAND, T_STAND + 0.7);
   const turn = er(t, T_TURN - 0.6, T_TURN) * (1 - er(t, T_LIT + 0.3, T_LIT + 0.9));
   const sit = 1 - stand;
-  // fase do arremesso atual
-  let ph = -1;
-  for (let i = 0; i < N; i++) { const a = THROW[i] - (i < 3 ? 0.45 : Math.min(0.32, (THROW[i] - (THROW[i - 1] ?? 0)) * 0.85)); if (t >= a && t < THROW[i] + 0.18) ph = clamp01((t - a) / (THROW[i] + 0.18 - a)); }
-  const rel = (THROW[N - 1] + 0.2);
-  const tired = er(t, T_TIRED, T_TIRED + 0.7) * (1 - er(t, T_IDEA, T_IDEA + 0.35));
-  const frus = er(t, 4.0, 5.0) * (1 - er(t, T_TIRED, T_TIRED + 0.4));
-  // braço esquerdo: amassa e joga por cima do ombro
-  let aL: [number, number, number] = [0.15, 0.4, 1.0];
-  if (ph >= 0) aL = ph < 0.55 ? mixArm([0.15, 0.4, 1.0], ATRAS, ph / 0.55) : mixArm(ATRAS, SOLTA, (ph - 0.55) / 0.45);
-  else if (t > rel && t < T_TIRED) aL = mixArm(SOLTA, [0.15, 0.4, 1.0], er(t, rel, rel + 0.4));
-  // braço direito: escreve
-  const wr = Math.sin(t * 22) * 0.06;
-  let aR: [number, number, number] = [ESCREVE[0] + wr, ESCREVE[1] + wr * 0.5, ESCREVE[2]];
-  aL = mixArm(aL, APOIA, tired); aR = mixArm(aR, APOIA, tired);
-  // em pé: braços soltos, depois ergue a folha
-  const up = er(t, T_LAST - 0.35, T_LAST + 0.1) * (1 - er(t, T_LIT - 0.1, T_LIT + 0.3));
-  aR = mixArm(aR, [0.15, 0.1, 0.3], stand); aL = mixArm(aL, [0.15, 0.1, 0.3], stand);
-  aR = mixArm(aR, ALTO, up);
-  const cheer = er(t, T_LIT + 0.5, T_LIT + 1.0);
-  aR = mixArm(aR, [0.6, 0.15, 0.3], cheer); aL = mixArm(aL, [0.6, 0.15, 0.3], cheer);
+  const frus = er(t, 4.0, 5.0) * (1 - er(t, REL_END - 0.1, REL_END + 0.3));
+  let aR: A4, aL: A4;
+  let lean = 0.18, hp = 0.25, hr = 0, hy = 0, tilt = 0;
+  // 1) escreve, amassa e joga (os 3 primeiros com o gesto completo)
+  const scrib = Math.sin(t * 23) * 0.05, scrib2 = Math.cos(t * 17) * 0.04;
+  aR = [ESCREVE[0] + scrib, ESCREVE[1] + scrib2, ESCREVE[2] - scrib, ESCREVE[3]];
+  aL = SEGURA;
+  if (t < FAST0) {
+    for (let i = 0; i < 3; i++) {
+      const r = THROW[i], st = r - 0.62;
+      if (t < st || t > r + 0.45) continue;
+      const sq = Math.sin((t - st) * 40) * 0.08 * (t < r - 0.3 ? 1 : 0);
+      aR = seq(t, [[st, aR], [st + 0.12, AMASSA], [r - 0.3, [AMASSA[0], AMASSA[1], AMASSA[2] + sq, AMASSA[3]]], [r - 0.12, SEGURA], [r + 0.45, aR]]);
+      const amL: A4 = [AMASSA[0], AMASSA[1], AMASSA[2] + sq, AMASSA[3]];
+      aL = seq(t, [[st, SEGURA], [st + 0.12, AMASSA], [r - 0.3, amL], [r - 0.2, LEVANTA], [r - 0.07, ARMA], [r, SOLTA], [r + 0.2, SEGUE], [r + 0.45, SEGURA]]);
+      const k = er(t, r - 0.2, r - 0.05) * (1 - er(t, r + 0.05, r + 0.4));
+      hy = -0.35 * k; tilt = 0.06 * k; lean = 0.18 - 0.08 * k; hp = 0.25 - 0.25 * k; // olha o lixo
+    }
+  } else if (t < REL_END + 0.2) {
+    // ritmo: amassa com a direita, joga com a esquerda, cada vez mais rápido
+    const w = er(t, FAST0, FAST0 + 0.3) * (1 - er(t, REL_END - 0.05, REL_END + 0.2));
+    const per = lerp(0.42, 0.26, clamp01((t - 3) / 4));
+    const ph = ((t - FAST0) / per) % 1;
+    const cyc: [number, A4][] = [[0, SEGUE], [0.18, LEVANTA], [0.5, ARMA], [0.68, SOLTA], [1, SEGUE]];
+    const fl = seq(ph, cyc);
+    aL = mixArm(SEGURA, fl, w);
+    const sq = Math.sin(t * 38) * 0.1;
+    aR = mixArm(aR, [AMASSA_B[0], AMASSA_B[1] + sq * 0.5, AMASSA_B[2] + sq, AMASSA_B[3]], w);
+    const thr = Math.sin(ph * Math.PI * 2);
+    hy = -0.25 * w + 0.08 * thr * w; tilt = 0.05 * thr * w;
+    lean = 0.18 + 0.06 * frus * Math.sin(t * 9); hp = 0.15 + 0.1 * frus;
+    hr = 0.12 * frus * Math.sin(t * 6.5);
+  }
+  // 2) desânimo: suspira, apoia o queixo nas mãos e afunda
+  const sigh = er(t, REL_END, T_SIGH + 0.15), down = er(t, T_DOWN, T_REST), wake = er(t, T_IDEA, T_IDEA + 0.25);
+  if (t >= REL_END && t < T_IDEA + 0.6) {
+    const breath = Math.sin((t - T_SIGH) * 3.2);
+    const sink = er(t, T_REST, T_IDEA);
+    const up = er(t, T_SIGH - 0.1, T_SIGH + 0.25) * (1 - er(t, T_SIGH + 0.25, T_DOWN)); // ombros sobem no suspiro
+    const rest = mixArm(QUEIXO, QUEIXO2, sink);
+    const r2: A4 = [rest[0], rest[1], rest[2], rest[3] + 0.04 * breath];
+    aR = mixArm(mixArm(aR, BORDA, sigh), r2, down);
+    aL = mixArm(mixArm(aL, BORDA, sigh), r2, down);
+    lean = lerp(lerp(lean, 0.03 - 0.06 * up, sigh), lerp(0.42, 0.5, sink) + 0.015 * breath, down);
+    hp = lerp(lerp(hp, -0.2 - 0.15 * up, sigh), lerp(-0.22, -0.12, sink), down);
+    hr = lerp(lerp(hr, 0, sigh), 0.14 + 0.04 * Math.sin((t - T_DOWN) * 1.6), down);
+    hy = lerp(hy, 0, sigh); tilt = lerp(tilt, 0, sigh);
+    // a ideia: levanta a cabeça e ergue o braço
+    aR = mixArm(aR, EUREKA, wake); aL = mixArm(aL, BORDA, wake);
+    lean = lerp(lean, 0.02, wake); hp = lerp(hp, -0.18, wake); hr = lerp(hr, 0, wake);
+  } else if (t >= T_IDEA + 0.6) {
+    aR = EUREKA; aL = BORDA; lean = 0.02; hp = -0.18;
+  }
+  // 3) em pé: braços soltos, ergue a última folha, comemora
+  const upA = er(t, T_LAST - 0.35, T_LAST + 0.1) * (1 - er(t, T_LIT - 0.1, T_LIT + 0.3));
+  const sw = Math.sin(t * 5) * 0.08 * stand;
+  aR = mixArm(aR, [SOLTO[0], SOLTO[1] + sw, SOLTO[2], 0], stand); aL = mixArm(aL, [SOLTO[0], SOLTO[1] - sw, SOLTO[2], 0], stand);
+  aR = mixArm(aR, ALTO, upA);
+  const cheer = er(t, T_LIT + 0.5, T_LIT + 1.0), bounce = Math.sin(t * 9) * 0.12 * cheer;
+  aR = mixArm(aR, [VIVA[0] + bounce, VIVA[1], VIVA[2], 0], cheer); aL = mixArm(aL, [VIVA[0] - bounce, VIVA[1], VIVA[2], 0], cheer);
+  lean = lerp(lean, 0, stand); hp = lerp(hp, 0.05 - 0.15 * cheer, stand);
+  // rosto
   let face = FACE.focado;
   face = mixFace(face, FACE.frustrado, frus);
-  face = mixFace(face, FACE.cansado, tired);
+  face = mixFace(face, FACE.cansado, sigh);
+  face = mixFace(face, FACE.triste, down);
   if (t > T_IDEA && t < T_STAND + 0.5) face = mixFace(FACE.susto, FACE.feliz, er(t, T_IDEA + 0.5, T_STAND + 0.5));
   else if (t >= T_STAND + 0.5) face = t > T_LIT + 0.4 ? FACE.orgulho : FACE.determinado;
+  // suspiro com olhos fechados
+  const eyesShut = er(t, T_SIGH - 0.1, T_SIGH + 0.1) * (1 - er(t, T_SIGH + 0.45, T_SIGH + 0.65));
+  face = { ...face, lid: Math.max(face.lid, 0.95 * eyesShut) };
   return {
-    ...POSE0, x: 0.42, y: lerp(FY - 0.3, FY, stand) + 0.01 * Math.sin(t * 2.4), s: 1, rot: Math.PI * turn,
-    lean: 0.18 * sit + 0.75 * tired + 0.12 * frus * Math.sin(t * 9) * sit, hp: 0.25 * sit * (1 - tired) + 0.5 * tired - 0.2 * up,
-    hr: 0.15 * frus * Math.sin(t * 7), hy: 0,
+    ...POSE0, x: 0.42, y: lerp(FY - 0.3, FY, stand) + 0.01 * Math.sin(t * 2.4) * (1 - down), s: 1, rot: Math.PI * turn,
+    lean: lean * sit + lean * 0 , tilt: tilt * sit, hp, hr: hr * sit, hy: hy * sit,
     aR, aL, legR: 1.45 * sit, legL: 1.45 * sit, face: blinkAt(t, face, 2),
   };
 };
@@ -436,7 +502,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
   add(<Figure key="fig" p={p} mat={M.gold} FM={FM} blush={BL} />);
 
   // bolinhas: voam da mão para o monte; depois do monte para a parede
-  const release = handPos({ ...p, aL: SOLTA }, -1);
+  const relCache: THREE.Vector3[] = [];
   for (let i = 0; i < N; i++) {
     const t0 = THROW[i];
     if (t < t0) continue;
@@ -446,7 +512,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     const u = clamp01((t - t0) / FLY);
     let pos: [number, number, number];
     if (fu <= 0) {
-      const from = i < 3 ? [release.x, release.y, release.z] : [0.3, FY + 1.55, 0.0];
+      const rv = relCache[i] ?? (relCache[i] = handPos(poseAt(t0), -1)); const from = [rv.x, rv.y, rv.z];
       pos = [lerp(from[0], slot[0], u), lerp(from[1], slot[1], u) + hopYc(u, 0.45), lerp(from[2], slot[2], u)];
       add(<mesh key={`b${i}`} geometry={G.ball} material={M.ball} position={pos} rotation={[t0 * 3 + u * 6, i, u * 4]} castShadow />);
     } else {
@@ -458,6 +524,9 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       if (unfold > 0) add(<mesh key={`tl${k}`} geometry={G.tiles[k]} material={M.tile} position={pos} rotation={[(1 - unfold) * (hash(k, 1) - 0.5) * 3, (1 - unfold) * (hash(k, 2) - 0.5) * 3, (1 - unfold) * (hash(k, 3) - 0.5) * 2 + (hash(k, 4) - 0.5) * 0.04]} scale={unfold} />);
     }
   }
+  // bolinha na mão antes de cada arremesso
+  { const next = THROW.find((r) => r >= t); const prev = [...THROW].reverse().find((r) => r < t) ?? -9;
+    if (next !== undefined && next - t < 0.3 && t - prev > 0.05 && t < REL_END) { const h = handPos(p, -1); add(<mesh key="naMao" geometry={G.ball} material={M.ball} position={[h.x, h.y + 0.02, h.z + 0.03]} rotation={[t * 5, 0, 0]} castShadow />); } }
   // a 100ª folha: aparece na mão e vai para o buraco
   if (t > T_TURN - 0.2) {
     const hp = handPos(p, 1);
