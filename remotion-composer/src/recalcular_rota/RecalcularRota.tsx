@@ -179,13 +179,13 @@ const FaceMesh: React.FC<{ f: Face; FM: any; blush: THREE.MeshBasicMaterial; tal
 
 // ------------------------------------------------------------------ boneco
 type Pose = { x: number; y: number; rot: number; lean: number; tilt: number; aR: [number, number, number]; aL: [number, number, number]; legR: number; legL: number; s: number; hy: number; hp: number; hr: number; face: Face };
-// aR/aL: [abre para o lado, gira para frente, dobra o cotovelo]
+// aR/aL: [abre para o lado, gira para frente, dobra o cotovelo para a frente]
 const POSE0: Pose = { x: 0, y: 0, rot: 0, lean: 0, tilt: 0, aR: [0.12, 0, 0.1], aL: [0.12, 0, 0.1], legR: 0, legL: 0, s: 1, hy: 0, hp: 0, hr: 0, face: FACE.neutro };
 const mixArm = (a: [number, number, number], b: [number, number, number], k: number): [number, number, number] => [lerp(a[0], b[0], clamp01(k)), lerp(a[1], b[1], clamp01(k)), lerp(a[2], b[2], clamp01(k))];
 const Arm: React.FC<{ a: [number, number, number]; mat: THREE.Material }> = ({ a, mat }) => (
   <group rotation-z={a[0]}><group rotation-x={-a[1]}>
     <mesh material={mat} position-y={-0.16} castShadow><capsuleGeometry args={[0.055, 0.22, 6, 10]} /></mesh>
-    <group position-y={-0.32} rotation-z={a[2]}>
+    <group position-y={-0.32} rotation-x={-a[2]}>
       <mesh material={mat} position-y={-0.14} castShadow><capsuleGeometry args={[0.05, 0.2, 6, 10]} /></mesh>
       <mesh material={mat} position-y={-0.29}><sphereGeometry args={[0.06, 12, 10]} /></mesh>
     </group>
@@ -266,6 +266,29 @@ const cityMapTex = () => canvasTex(560, 640, (x) => {
   MZ.forEach((v) => { x.beginPath(); x.moveTo(0, pz(v)); x.lineTo(560, pz(v)); x.stroke(); });
 });
 
+const roadTex = () => { const tx = canvasTex(128, 256, (x) => {
+  x.fillStyle = "#1c1d22"; x.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 500; i++) { const v = 30 + hash(i, 1) * 25; x.fillStyle = `rgb(${v},${v},${v + 4})`; x.fillRect(hash(i, 2) * 128, hash(i, 3) * 256, 2, 2); }
+  x.fillStyle = "#d9d4c8"; x.fillRect(6, 0, 7, 256); x.fillRect(115, 0, 7, 256);
+  x.fillStyle = "#f2bb56"; x.fillRect(59, 20, 10, 110);
+}); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; return tx; };
+// fita de estrada que segue pontos, deitada sobre a superfície (normais dadas)
+const ribbonGeo = (pts: THREE.Vector3[], nrm: THREE.Vector3[], w: number) => {
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  let len = 0;
+  for (let i = 0; i < pts.length; i++) {
+    if (i) len += pts[i].distanceTo(pts[i - 1]);
+    const tg = pts[Math.min(i + 1, pts.length - 1)].clone().sub(pts[Math.max(i - 1, 0)]).normalize();
+    const side = new THREE.Vector3().crossVectors(tg, nrm[i]).normalize().multiplyScalar(w / 2);
+    const a = pts[i].clone().add(side), b = pts[i].clone().sub(side);
+    pos.push(a.x, a.y, a.z, b.x, b.y, b.z); uv.push(0, len / (w * 2), 1, len / (w * 2));
+    if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals(); return g;
+};
+
 // ------------------------------------------------------------------ caminhos
 type P2 = [number, number];
 const polyLen = (p: P2[]) => p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
@@ -292,19 +315,40 @@ const pathCurve = (pts: THREE.Vector3[]) => {
 };
 
 // ------------------------------------------------------------------ carrinho (frente = +x)
-const Car: React.FC<{ pos: [number, number, number]; ry: number; s: number; spin: number; M: any; S: any; lights?: number }> = ({ pos, ry, s, spin, M, S, lights = 1 }) => (
-  <group position={pos} rotation-y={ry} scale={s}>
-    <mesh material={M.gold} position-y={0.3} castShadow><boxGeometry args={[1.05, 0.26, 0.52]} /></mesh>
-    <mesh material={M.gold} position={[-0.08, 0.5, 0]} castShadow><boxGeometry args={[0.56, 0.2, 0.46]} /></mesh>
-    <mesh material={M.glass} position={[-0.08, 0.52, 0]}><boxGeometry args={[0.5, 0.16, 0.47]} /></mesh>
-    {[[0.33, 0.27], [0.33, -0.27], [-0.33, 0.27], [-0.33, -0.27]].map(([x, z], i) => (
+const extrudeSide = (pts: [number, number][], depth: number, bevel: number) => {
+  const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(([x, y]) => sh.lineTo(x, y));
+  const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 12 });
+  g.translate(0, 0, -depth / 2); g.computeVertexNormals(); return g;
+};
+// perfil lateral arredondado (curvas feitas com pontos)
+const arc = (cx: number, cy: number, r: number, a0: number, a1: number, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as [number, number]; });
+const CAR_G = (() => {
+  const body: [number, number][] = [[-0.5, 0.12], [0.44, 0.12], ...arc(0.44, 0.24, 0.12, -Math.PI / 2, 0), [0.56, 0.3], ...arc(0.48, 0.3, 0.08, 0, Math.PI / 2, 5), [0.18, 0.38], [-0.38, 0.4], ...arc(-0.42, 0.32, 0.08, Math.PI / 2, Math.PI, 5), [-0.52, 0.2], ...arc(-0.44, 0.2, 0.08, Math.PI, Math.PI * 1.5, 5)];
+  const cabin: [number, number][] = [[-0.36, 0.38], [0.2, 0.38], [0.06, 0.6], [-0.26, 0.6]];
+  const win: [number, number][] = [[-0.33, 0.41], [0.16, 0.41], [0.045, 0.575], [-0.245, 0.575]];
+  return {
+    body: extrudeSide(body, 0.46, 0.035),
+    cabin: extrudeSide(cabin, 0.4, 0.03),
+    win: extrudeSide(win, 0.45, 0.012),
+    tire: new THREE.TorusGeometry(0.1, 0.05, 12, 24),
+    rim: new THREE.CylinderGeometry(0.075, 0.075, 0.07, 20),
+    lamp: new THREE.BoxGeometry(0.03, 0.05, 0.1),
+  };
+})();
+const Car: React.FC<{ pos: [number, number, number]; ry?: number; quat?: THREE.Quaternion; s: number; spin: number; M: any; S: any; lights?: number }> = ({ pos, ry = 0, quat, s, spin, M, S, lights = 1 }) => (
+  <group position={pos} rotation-y={quat ? 0 : ry} quaternion={quat} scale={s}>
+    <mesh geometry={CAR_G.body} material={M.gold} castShadow />
+    <mesh geometry={CAR_G.cabin} material={M.gold} castShadow />
+    <mesh geometry={CAR_G.win} material={M.glass} />
+    {[[0.32, 0.25], [0.32, -0.25], [-0.32, 0.25], [-0.32, -0.25]].map(([x, z], i) => (
       <group key={i} position={[x, 0.15, z]} rotation-z={-spin}>
-        <mesh material={M.tire} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.15, 0.15, 0.1, 16]} /></mesh>
-        <mesh material={M.hub} rotation-x={Math.PI / 2} position-z={z > 0 ? 0.051 : -0.051}><cylinderGeometry args={[0.06, 0.06, 0.01, 10]} /></mesh>
+        <mesh geometry={CAR_G.tire} material={M.tire} />
+        <mesh geometry={CAR_G.rim} material={M.hub} rotation-x={Math.PI / 2} />
       </group>
     ))}
-    {lights > 0 && [0.15, -0.15].map((z) => <sprite key={z} material={S.soft} position={[0.56, 0.32, z]} scale={[0.32 * lights, 0.32 * lights, 1]} />)}
-    {lights > 0 && <sprite material={S.glow} position={[1.1, 0.2, 0]} scale={[1.2 * lights, 0.6 * lights, 1]} />}
+    {[0.15, -0.15].map((z) => <mesh key={`h${z}`} geometry={CAR_G.lamp} material={M.headLamp} position={[0.585, 0.29, z]} />)}
+    {[0.16, -0.16].map((z) => <mesh key={`t${z}`} geometry={CAR_G.lamp} material={M.tailLamp} position={[-0.555, 0.27, z]} />)}
+    {lights > 0 && <sprite material={S.soft} position={[0.75, 0.28, 0]} scale={[0.55 * lights, 0.3 * lights, 1]} />}
   </group>
 );
 const Flag: React.FC<{ pos: [number, number, number]; s: number; t: number; M: any; S: any }> = ({ pos, s, t, M, S }) => (
@@ -323,8 +367,8 @@ const RedX: React.FC<{ pos: [number, number, number]; s: number; M: any; S: any;
 );
 const Check: React.FC<{ pos: [number, number, number]; s: number; M: any; S: any }> = ({ pos, s, M, S }) => s <= 0.01 ? null : (
   <group position={pos} scale={s}>
-    <mesh material={M.ring} position={[-0.09, -0.04, 0]} rotation-z={Math.PI / 4}><boxGeometry args={[0.22, 0.07, 0.05]} /></mesh>
-    <mesh material={M.ring} position={[0.08, 0.04, 0]} rotation-z={-Math.PI / 3.2}><boxGeometry args={[0.42, 0.07, 0.05]} /></mesh>
+    <mesh material={M.ring} position={[-0.075, -0.035, 0]} rotation-z={-Math.PI / 4}><boxGeometry args={[0.2, 0.07, 0.05]} /></mesh>
+    <mesh material={M.ring} position={[0.1, 0.07, 0]} rotation-z={Math.PI / 3}><boxGeometry args={[0.42, 0.07, 0.05]} /></mesh>
     <sprite material={S.glow} scale={[1.1, 1.1, 1]} />
   </group>
 );
@@ -364,9 +408,11 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       gold: phys({ color: "#f2bb56", metalness: 0.8, roughness: 0.25, clearcoat: 1, emissive: "#ff8a1a", emissiveIntensity: 0.14 }),
       goldFlag: new THREE.MeshStandardMaterial({ color: "#ffc865", emissive: "#ff9a2a", emissiveIntensity: 0.8 }),
       pole: new THREE.MeshStandardMaterial({ color: "#d9d2c4", metalness: 0.6, roughness: 0.3 }),
-      glass: phys({ color: "#1b2230", metalness: 0.2, roughness: 0.05, clearcoat: 1 }),
+      glass: phys({ color: "#141a24", metalness: 0.3, roughness: 0.08, clearcoat: 1 }),
       tire: new THREE.MeshStandardMaterial({ color: "#141414", roughness: 0.8 }),
       hub: new THREE.MeshStandardMaterial({ color: "#c9c2b4", metalness: 0.9, roughness: 0.3 }),
+      headLamp: new THREE.MeshBasicMaterial({ color: "#fff4d6", toneMapped: false }),
+      tailLamp: new THREE.MeshBasicMaterial({ color: "#ff3a2a", toneMapped: false }),
       red: new THREE.MeshStandardMaterial({ color: RED, emissive: "#ff2a1a", emissiveIntensity: 1.1, roughness: 0.5 }),
       redLine: new THREE.MeshBasicMaterial({ color: "#ff4a3a", toneMapped: false, transparent: true, opacity: 0.85 }),
       ring: new THREE.MeshBasicMaterial({ color: "#ffc865", toneMapped: false }),
@@ -388,7 +434,8 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       coin: phys({ color: "#e3a640", metalness: 0.9, roughness: 0.3, emissive: "#ff8a1a", emissiveIntensity: 0.1 }),
       rock: new THREE.MeshLambertMaterial({ color: "#2a2621", emissive: "#e8b04b", emissiveIntensity: 0.04, side: THREE.DoubleSide }),
       rockEdge: new THREE.MeshBasicMaterial({ color: "#6a5430", wireframe: true, transparent: true, opacity: 0.35 }),
-      roadGold: new THREE.MeshStandardMaterial({ color: "#3a2f1e", roughness: 0.6, emissive: "#e8b04b", emissiveIntensity: 0.35 }),
+      roadMtn: new THREE.MeshStandardMaterial({ map: roadTex(), roughness: 0.85, emissive: "#ffffff", emissiveMap: roadTex(), emissiveIntensity: 0.22, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }),
+      roadStr: new THREE.MeshStandardMaterial({ map: roadTex(), roughness: 0.85, emissive: "#ffffff", emissiveMap: roadTex(), emissiveIntensity: 0.22, side: THREE.DoubleSide, transparent: true, polygonOffset: true, polygonOffsetFactor: -4 }),
       step: phys({ color: "#2a2b31", metalness: 0.3, roughness: 0.5, clearcoat: 0.5 }),
       bulb: new THREE.MeshStandardMaterial({ color: "#fff2c8", emissive: "#ffc865", emissiveIntensity: 2.2 }),
       book: phys({ color: "#e8b04b", metalness: 0.6, roughness: 0.3, emissive: "#ff8a1a", emissiveIntensity: 0.15 }),
@@ -422,22 +469,28 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     }
     // estrada em curvas na montanha (cone: raio MR na base, altura MH)
     const MR = 1.25, MH = 2.0, MZc = -0.3;
-    const zz: THREE.Vector3[] = [new THREE.Vector3(-1.15, FY + 0.03, MZc + 1.0)];
-    const N = 6, NS = 360;
+    const coneN = (p: THREE.Vector3) => { const dx = p.x, dz = p.z - MZc, rho = Math.hypot(dx, dz) || 1; return p.y < FY + 0.05 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(dx / rho, MR / MH, dz / rho).normalize(); };
+    const onCone = (x: number, h: number, off: number) => { const r = MR * (1 - h / MH); const p = new THREE.Vector3(x, FY + h, MZc + Math.sqrt(Math.max(0, r * r - x * x))); return p.add(coneN(p).multiplyScalar(off)); };
+    const zz: THREE.Vector3[] = [new THREE.Vector3(-1.3, FY + 0.012, MZc + 1.15), new THREE.Vector3(-0.95, FY + 0.012, MZc + 1.05)];
+    const N = 6, NS = 420;
     for (let j = 0; j <= NS; j++) {
       const sv = (j / NS) * N;
-      const h = 0.06 + (sv / N) * (MH - 0.3);
+      const h = 0.04 + (sv / N) * (MH - 0.3);
       const r = MR * (1 - h / MH);
       const xs = -Math.cos(Math.PI * sv) * r * 0.62 * (1 - Math.pow(sv / N, 6));
-      zz.push(new THREE.Vector3(xs, FY + h, MZc + Math.sqrt(Math.max(0, r * r - xs * xs)) * 0.985 + 0.07));
+      zz.push(onCone(xs, h, 0.012));
     }
     const serp = new THREE.CatmullRomCurve3(zz, false, "centripetal");
+    const serpPts = serp.getSpacedPoints(600);
+    const serpN = serpPts.map((p) => coneN(p));
+    const strPts = [new THREE.Vector3(0, FY + 0.02, MZc + MR + 0.45), ...Array.from({ length: 80 }, (_, i) => onCone(0, (i / 79) * (MH - 0.12), 0.022))];
+    const strN = strPts.map((p) => coneN(p));
     const G = {
       dust: (() => { const n = 220, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set([(hash(i, 1) - 0.5) * 9, (hash(i, 2) - 0.5) * 12, -2 - hash(i, 3) * 6], i * 3); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); return g; })(),
       board: roundRect(1.8, 1.25, 0.1), boardEdge: roundRect(1.86, 1.31, 0.12),
       phoneBody: (() => { const g = new THREE.ExtrudeGeometry((() => { const s = new THREE.Shape(); const w = PH_W + 0.14, h = PH_H + 0.22, r = 0.16; s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r); s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2); return s; })(), { depth: 0.1, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 3 }); g.translate(0, 0, -0.12); return g; })(),
       mtn: new THREE.ConeGeometry(MR, MH, 64, 1, true).toNonIndexed(), mtnS: new THREE.ConeGeometry(0.8, 1.2, 40, 1, true).toNonIndexed(), mtnL: new THREE.ConeGeometry(0.9, 1.5, 40, 1, true).toNonIndexed(),
-      serp, serpTube: new THREE.TubeGeometry(serp, 240, 0.05, 6, false), MR, MH, MZc,
+      serp, serpN, serpRoad: ribbonGeo(serpPts, serpN, 0.17), strRoad: ribbonGeo(strPts, strN, 0.2), MR, MH, MZc, coneN,
     };
     return { M, WIN, WINF, FM, BL, S, sky, blocks, G };
   }, [gl, sc]);
@@ -571,7 +624,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     const chin = 1 - point;
     const f = blinkAt(t, point > 0.5 ? FACE.determinado : FACE.curioso, 1);
     fig("f", { ...POSE0, y: FY + breathe(1), s: 1.05 * k, hr: 0.18 * chin, hp: -0.05, hy: 0.1 * Math.sin(t * 0.9),
-      aR: mixArm([0.35, 1.55, 2.2], [0.25, 1.45, 0.05], point), aL: [0.25, 0.25, 0.5], face: f });
+      aR: mixArm([0.5, 1.1, 2.2], [-0.1, 1.85, 0.05], point), aL: [0.08, 0.05, 0.25], face: f });
     // alfinete de GPS atrás
     add(<group key="pin" position={[0.85, CY + 0.35, -0.8]} scale={k * 0.6 * (1 + 0.04 * Math.sin(t * 3))}>
       <mesh material={M.gold} position-y={0.3}><torusGeometry args={[0.32, 0.12, 16, 40]} /></mesh>
@@ -595,7 +648,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     add(<RedX key="x" pos={[0.55, FY + 0.5, 0.35]} s={fail * k * 0.95 * (1 - up * 0.4)} M={M} S={S} />);
     const f = blinkAt(t, up > 0.5 ? FACE.determinado : mixFace(FACE.neutro, FACE.triste, fail), 2);
     fig("f", { ...POSE0, x: -0.6, y: FY + breathe(2), s: 0.95 * k, rot: lerp(0.55, 0.1, up), lean: 0.12 * fail * (1 - up), hp: 0.25 * fail * (1 - up) - 0.1 * up,
-      aR: mixArm([0.12, 0, 0.1], [0.4, 0.4, 0.3], up), aL: mixArm([0.12, 0, 0.1], [0.5, 2.6, 0.2], up), face: f });
+      aR: mixArm([0.1, 0.05, 0.25], [0.15, 0.3, 0.4], up), aL: mixArm([0.1, 0.05, 0.25], [-0.15, 2.9, 0.05], up), face: f });
     if (up > 0) {
       add(<mesh key="bulb" material={M.bulb} position={[-0.6, FY + 2.05, 0]} scale={backOut((t - ws(55)) / 0.35) * 0.12}><sphereGeometry args={[1, 20, 16]} /></mesh>);
       add(<sprite key="bg" material={S.spark} position={[-0.6, FY + 2.05, 0]} scale={[0.9 * up, 0.9 * up, 1]} />);
@@ -633,10 +686,10 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     }
     const f = blinkAt(t, learn > 0.5 ? (rise > 0.3 ? FACE.feliz : FACE.determinado) : FACE.frustrado, 3);
     fig("f", { ...POSE0, x: -0.78, y: FY + breathe(3), s: 0.92 * k, rot: 0.35,
-      aR: mixArm([0.5, 2.6, 1.9], [0.2, 1.1, 1.2], learn), aL: mixArm([0.5, 2.6, 1.9], [0.2, 1.1, 1.2], learn), hp: 0.2 * (1 - learn), face: f });
+      aR: mixArm([0.05, 2.2, 1.7], [-0.1, 0.4, 1.65], learn), aL: mixArm([0.05, 2.2, 1.7], [-0.1, 0.4, 1.65], learn), hp: 0.2 * (1 - learn), face: f });
     if (learn > 0) {
       const o = er(t, ws(60) + 0.2, ws(60) + 0.7);
-      add(<group key="book" position={[-0.6, FY + 1.05, 0.42]} rotation-x={-0.6} scale={learn * 0.9}>
+      add(<group key="book" position={[-0.66, FY + 1.14, 0.4]} rotation-y={0.35} rotation-x={-0.6} scale={learn * 0.9}>
         <group rotation-y={-o * 1.1}><mesh material={M.book} position-x={-0.13}><boxGeometry args={[0.26, 0.34, 0.03]} /></mesh></group>
         <group rotation-y={o * 1.1}><mesh material={M.book} position-x={0.13}><boxGeometry args={[0.26, 0.34, 0.03]} /></mesh>
           <mesh material={M.page} position={[0.13, 0, 0.02]}><boxGeometry args={[0.22, 0.3, 0.01]} /></mesh></group>
@@ -671,7 +724,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     add(<group key="board" position={[BX, BY, -0.3]} scale={k}>{b}</group>);
     const f = blinkAt(t, alt > 0.3 ? FACE.determinado : bad > 0.4 ? FACE.preocupado : FACE.neutro, 4);
     fig("f", { ...POSE0, x: -0.92, y: FY + breathe(4), s: 0.82 * k, rot: 0.6, hp: -0.1,
-      aR: mixArm([0.2, 0.2, 0.3], [0.35, 1.6, 0.1], alt), aL: bad > 0.4 && alt < 0.3 ? [0.4, 2.4, 1.6] : [0.15, 0.1, 0.2], face: f });
+      aR: mixArm([0.1, 0.05, 0.25], [0.55, 1.6, 0.05], alt), aL: mixArm([0.1, 0.05, 0.25], [0.5, 1.2, 2.2], clamp01(bad * 2) * (1 - alt)), face: f });
   }
   // ---------- cena 7: estrada bloqueada → desvio
   if (n === 7) {
@@ -697,7 +750,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     let cp: P2 = [0, lerp(1.4, 0.12, er(t, a + 0.1, ws(80)))], cd: P2 = [0, -1];
     if (t > ws(88)) { const pc = polyAt(det, er(t, ws(88), wE(90) + 0.5)); cp = pc.pt; cd = pc.dir; }
     const stopped = t > ws(80) && t < ws(88);
-    sub(<Car key="car" pos={[cp[0], 0.02, cp[1]]} ry={Math.atan2(-cd[1], cd[0])} s={0.38} spin={t > ws(80) && !stopped ? t * 14 : 0} M={M} S={S} lights={stopped ? 0.6 + 0.4 * Math.sin(t * 6) : 1} />);
+    sub(<Car key="car" pos={[cp[0], 0.02, cp[1]]} ry={Math.atan2(-cd[1], cd[0])} s={0.38} spin={t > ws(80) && !stopped ? t * 14 : 0} M={M} S={S} lights={1} />);
     const arrive = er(t, wE(90) + 0.4, wE(90) + 0.8);
     sub(<Flag key="fl" pos={[0, 0, -1.5]} s={0.75 * (1 + arrive * 0.3)} t={t} M={M} S={S} />);
     if (arrive > 0) sub(<sprite key="burst" material={S.spark} position={[0, 0.5, -1.5]} scale={[1.6 * arrive, 1.6 * arrive, 1]} />);
@@ -722,7 +775,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     const win = er(t, HOPS[3] + 0.4, HOPS[3] + 0.7);
     const f = blinkAt(t, win > 0.5 ? FACE.feliz : step >= 0 && air === 0 ? FACE.determinado : FACE.esforco, 5);
     fig("f", { ...POSE0, x: fx, y: fy, s: 0.6 * k, rot: lerp(0.9, 0.2, win), lean: air * 0.2,
-      aR: win > 0 ? mixArm([0.2, 0.3, 0.2], [2.6, 0.3, 0.2], win) : [0.3, air * 0.8, 0.3], aL: win > 0 ? mixArm([0.2, 0.3, 0.2], [2.6, 0.3, 0.2], win) : [0.3, -air * 0.6, 0.3], legR: air * 0.6, legL: -air * 0.3, face: f });
+      aR: win > 0 ? mixArm([0.15, 0.2, 0.3], [2.5, 0.25, 0.15], win) : [0.2, 0.2 + air * 0.9, 0.5], aL: win > 0 ? mixArm([0.15, 0.2, 0.3], [2.5, 0.25, 0.15], win) : [0.2, 0.2 - air * 0.5, 0.5], legR: air * 0.6, legL: -air * 0.3, face: f });
   }
   // ---------- cena 9: montanha, linha reta x estrada em curvas
   if (n === 9) {
@@ -735,21 +788,25 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     </group>);
     const top: [number, number, number] = [0, FY + G.MH - 0.02, G.MZc];
     add(<Flag key="fl" pos={top} s={0.6 * backOut((t - ws(103)) / 0.4) * (1 + 0.3 * er(t, T_END, T_END + 0.4))} t={t} M={M} S={S} />);
-    // linha reta (some em "reta")
-    const sl = er(t, ws(100), ws(103)) * (1 - er(t, wE(109) + 0.1, wE(109) + 0.5));
-    if (sl > 0) {
-      const A = new THREE.Vector3(0, FY + 0.05, G.MZc + G.MR + 0.05), B = new THREE.Vector3(0, FY + G.MH, G.MZc + 0.05);
-      const E = A.clone().lerp(B, er(t, ws(100), ws(103)));
+    // estrada reta (fica vermelha e some em "reta")
+    const sl = er(t, ws(100), ws(103));
+    const gone = er(t, wE(109) + 0.1, wE(109) + 0.6);
+    if (sl > 0 && gone < 1) {
       const red = er(t, ws(107), ws(109));
-      add(<mesh key="sl" material={red > 0.5 ? M.redLine : M.white} scale={[1, 1, 1]}><tubeGeometry args={[pathCurve([A, E]), 12, 0.022 * sl, 6, false]} /></mesh>);
-      add(<RedX key="slx" pos={[0, FY + 1.0, G.MZc + 0.75]} s={red * sl * 0.5} M={M} S={S} />);
+      const mat = M.roadStr as THREE.MeshStandardMaterial;
+      mat.color.setRGB(1, lerp(1, 0.35, red), lerp(1, 0.3, red)); mat.emissive.setRGB(1, lerp(1, 0.3, red), lerp(1, 0.25, red)); mat.opacity = 1 - gone;
+      const g = G.strRoad as THREE.BufferGeometry; g.setDrawRange(0, Math.floor((g.index!.count / 6) * sl) * 6);
+      add(<mesh key="sr" geometry={g} material={mat} />);
+      add(<RedX key="slx" pos={[0, FY + 0.9, G.MZc + 0.8]} s={red * (1 - gone) * 0.5} M={M} S={S} />);
     }
     // estrada em curvas
     const rk = er(t, ws(107), ws(110) + 0.2);
-    if (rk > 0) add(<mesh key="serp" material={M.roadGold}><tubeGeometry args={[new THREE.CatmullRomCurve3(G.serp.getSpacedPoints(120).slice(0, Math.max(2, Math.round(121 * rk))), false), 200, 0.05, 6, false]} /></mesh>);
-    const u = er(t, DRIVE[0], DRIVE[1]) * 0.985 + 0.0;
-    const pp = G.serp.getPointAt(u), tg = G.serp.getTangentAt(u);
-    if (t > ws(108)) add(<Car key="car" pos={[pp.x, pp.y + 0.01, pp.z]} ry={Math.atan2(-tg.z, tg.x)} s={0.17} spin={t * 14} M={M} S={S} lights={0.5} />);
+    if (rk > 0) { const g = G.serpRoad as THREE.BufferGeometry; g.setDrawRange(0, Math.floor((g.index!.count / 6) * rk) * 6); add(<mesh key="serp" geometry={g} material={M.roadMtn} />); }
+    const u = er(t, DRIVE[0], DRIVE[1]) * 0.985;
+    const pp = G.serp.getPointAt(u), tg = G.serp.getTangentAt(u), nn = G.coneN(pp);
+    const X = tg.clone().normalize(), Z = new THREE.Vector3().crossVectors(X, nn).normalize(), Y = new THREE.Vector3().crossVectors(Z, X);
+    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+    if (t > ws(108)) add(<Car key="car" pos={[pp.x, pp.y, pp.z]} quat={q} s={0.17} spin={t * 14} M={M} S={S} lights={0.5} />);
     const arrive = er(t, T_END, T_END + 0.4);
     if (arrive > 0) add(<sprite key="burst" material={S.spark} position={[top[0], top[1] + 0.4, top[2]]} scale={[2.4 * arrive, 2.4 * arrive, 1]} />);
   }
