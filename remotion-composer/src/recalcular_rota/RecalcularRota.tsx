@@ -221,7 +221,7 @@ const SC = [0, ws(14), ws(20), ws(40), ws(51), ws(58), ws(68), ws(77), ws(91), w
 const scene = (t: number) => { let k = 0; SC.forEach((a, i) => { if (t >= a) k = i; }); return k; }; // 0..9
 const T_END = wE(126);
 // contador "rotas recalculadas"
-const D_S3 = [[7.8, 9.05], [9.3, 10.35], [10.55, 11.45], [11.65, 12.95]];
+const D_S3 = [[ws(20) + 0.16, ws(24) + 0.2], [ws(25) + 0.2, ws(29) - 0.13], [ws(30) - 0.1, ws(33)], [ws(34) - 0.05, ws(39)]];
 const DRIVE = [ws(110) + 0.1, T_END - 0.1];
 const COUNT = [ws(17), D_S3[0][1], D_S3[1][1], D_S3[2][1], ws(55), ws(65), ws(74), ws(88), lerp(DRIVE[0], DRIVE[1], 0.32), lerp(DRIVE[0], DRIVE[1], 0.62), lerp(DRIVE[0], DRIVE[1], 0.9)];
 
@@ -522,7 +522,7 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       <mesh material={M.pole} position-y={0.45}><cylinderGeometry args={[0.02, 0.02, 0.9, 8]} /></mesh>
       <mesh material={M.L_vire} position={[0.25, 0.92, 0]}><boxGeometry args={[0.85, 0.27, 0.03]} /></mesh>
     </group>);
-    const k = er(t, 0, 3.4);
+    const k = er(t, 0, ws(7) + 1.4);
     const cx = lerp(-2.6, 0.55, k);
     add(<Car key="car" pos={[cx, -1.59, 0.05]} ry={0} s={0.7} spin={cx * 6} M={M} S={S} />);
     // passou da curva: X vermelho
