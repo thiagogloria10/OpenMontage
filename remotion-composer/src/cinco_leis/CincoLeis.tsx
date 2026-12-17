@@ -30,7 +30,7 @@ const backOut = (x: number) => { x = clamp01(x); const c = 1.7; return 1 + (c + 
 const hopYc = (k: number, h: number) => (k <= 0 || k >= 1 ? 0 : 4 * h * k * (1 - k));
 const vis = (t: number, a: number, b: number, fin = 0.4, fout = 0.3) => backOut((t - a) / fin) * (1 - er(t, b - fout, b));
 
-export const CARD_T = 57.8;
+export const CARD_T = 58.5;
 export const TOTAL = CARD_T + CARTAO_DUR;
 
 // ------------------------------------------------------------------ tempos (índices das palavras)
