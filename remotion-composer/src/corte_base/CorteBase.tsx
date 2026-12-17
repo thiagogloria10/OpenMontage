@@ -20,6 +20,7 @@ export type Props = {
   head: { t: string; key?: boolean }[][]; headSize: number; marca: "escrita" | "logo";
   g?: number; p?: number;
   faixa?: string; audio?: string;
+  headFrom?: number; // se definido, a frase de cima só aparece a partir desse segundo (mensagem final)
   leitura?: boolean; // v2: bloco inteiro de uma vez, letra maior, fundo escuro suave atrás (mais fácil de ler)
 };
 
@@ -80,8 +81,8 @@ const BlocoEl: React.FC<{ b: Bloco; t: number; g: number; p: number; leitura?: b
   );
 };
 
-const Headline: React.FC<{ head: Props["head"]; size: number }> = ({ head, size }) => (
-  <div style={{ position: "absolute", left: 120, width: 840, top: 220, height: 400, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
+const Headline: React.FC<{ head: Props["head"]; size: number; op?: number }> = ({ head, size, op = 1 }) => (
+  <div style={{ position: "absolute", left: 120, width: 840, top: 220, height: 400, opacity: op, transform: `translateY(${(1 - op) * 16}px)`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
     {head.map((ln, li) => (
       <div key={li} style={{ display: "flex", gap: Math.round(size * 0.26), justifyContent: "center", whiteSpace: "nowrap" }}>
         {ln.map((w, wi) => (
@@ -92,7 +93,7 @@ const Headline: React.FC<{ head: Props["head"]; size: number }> = ({ head, size 
   </div>
 );
 
-export const CorteBase: React.FC<Props> = ({ D, dur, off, blocos, head, headSize, marca, g = 66, p = 30, faixa = "faixa.mp4", audio = "audio.wav", leitura }) => {
+export const CorteBase: React.FC<Props> = ({ D, dur, off, blocos, head, headSize, marca, g = 66, p = 30, faixa = "faixa.mp4", audio = "audio.wav", leitura, headFrom }) => {
   useFonts(D);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -103,7 +104,7 @@ export const CorteBase: React.FC<Props> = ({ D, dur, off, blocos, head, headSize
       <Audio src={staticFile(`${D}/${audio}`)} />
       {t < dur && (
         <>
-          <Headline head={head} size={headSize} />
+          {(headFrom === undefined || t >= headFrom) && <Headline head={head} size={headSize} op={headFrom === undefined ? 1 : 1 - Math.pow(1 - r(t, headFrom, headFrom + 0.5), 3)} />}
           <div style={{ position: "absolute", left: 0, top: BAND_Y, width: 1080, height: BAND_H, overflow: "hidden" }}>
             <OffthreadVideo src={staticFile(`${D}/${faixa}`)} muted style={{ width: 1080, height: BAND_H }} />
             <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)" }} />
