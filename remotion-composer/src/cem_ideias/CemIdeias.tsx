@@ -579,8 +579,8 @@ const Frase: React.FC<{ t: number }> = ({ t }) => {
   if (a <= 0) return null;
   return (
     <div style={{ position: "absolute", top: 330, left: 120, width: 840, textAlign: "center", fontFamily: INTER, fontWeight: 800, fontSize: 60, lineHeight: 1.2, opacity: out, textShadow: "0 4px 18px rgba(0,0,0,.85)" }}>
-      <div style={{ color: WHITE, opacity: a, transform: `translateY(${(1 - a) * 14}px)` }}>99 ideias ruins.</div>
-      <div style={{ color: GOLD, opacity: b, transform: `translateY(${(1 - b) * 14}px)` }}>A 100ª mudou tudo.</div>
+      <div style={{ color: WHITE, opacity: a, transform: `translateY(${(1 - a) * 14}px)` }}>Os erros não te atrasam.</div>
+      <div style={{ color: GOLD, opacity: b, transform: `translateY(${(1 - b) * 14}px)` }}>Eles te constroem.</div>
     </div>
   );
 };
