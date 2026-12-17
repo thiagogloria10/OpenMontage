@@ -27,6 +27,7 @@ const er = (t: number, a: number, b: number) => ease((t - a) / (b - a));
 const hash = (i: number, k: number) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 const backOut = (x: number) => { x = clamp01(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 // aparece em a, some em b
+const hopYc = (k: number, h: number) => (k <= 0 || k >= 1 ? 0 : 4 * h * k * (1 - k));
 const vis = (t: number, a: number, b: number, fin = 0.4, fout = 0.3) => backOut((t - a) / fin) * (1 - er(t, b - fout, b));
 
 export const CARD_T = 57.8;
@@ -123,28 +124,92 @@ const brainPoints = (n: number) => {
   return g;
 };
 
+// ------------------------------------------------------------------ rosto
+type Face = { brow: number; browUp: number; smile: number; open: number; eye: number; lid: number; look: number; blush: number };
+const FACE: Record<string, Face> = {
+  neutro: { brow: 0, browUp: 0, smile: 0.35, open: 0, eye: 1, lid: 0.12, look: 0, blush: 0 },
+  feliz: { brow: -0.15, browUp: 0.008, smile: 1, open: 0.15, eye: 1, lid: 0.35, look: 0.1, blush: 0.35 },
+  preocupado: { brow: -0.75, browUp: 0.014, smile: -0.4, open: 0, eye: 1.1, lid: 0, look: -0.4, blush: 0 },
+  susto: { brow: -0.55, browUp: 0.026, smile: 0, open: 1, eye: 1.35, lid: 0, look: -0.3, blush: 0 },
+  frustrado: { brow: -0.85, browUp: 0.01, smile: -0.85, open: 0.3, eye: 0.9, lid: 0.55, look: -0.5, blush: 0.45 },
+  esforco: { brow: 0.8, browUp: -0.006, smile: -0.6, open: 0.25, eye: 0.85, lid: 0.65, look: 0.2, blush: 0.9 },
+  orgulho: { brow: 0.2, browUp: 0, smile: 0.95, open: 0, eye: 1, lid: 0.4, look: 0.3, blush: 0.4 },
+  desesperado: { brow: -0.8, browUp: 0.018, smile: -0.5, open: 0.75, eye: 1.2, lid: 0, look: 0.1, blush: 0.6 },
+  incomodado: { brow: -0.35, browUp: 0.004, smile: -0.4, open: 0, eye: 0.95, lid: 0.5, look: -0.2, blush: 0.1 },
+  bravo: { brow: 0.95, browUp: -0.008, smile: -0.8, open: 0.15, eye: 0.95, lid: 0.45, look: 0, blush: 0.9 },
+  alivio: { brow: -0.25, browUp: 0.01, smile: 0.9, open: 0.2, eye: 1, lid: 0.3, look: 0, blush: 0.3 },
+};
+const mixFace = (a: Face, b: Face, k: number): Face => { const o: any = {}; (Object.keys(a) as (keyof Face)[]).forEach((n) => (o[n] = lerp(a[n], b[n], clamp01(k)))); return o; };
+const blinkAt = (t: number, f: Face, seed: number) => {
+  const per = 2.7 + seed * 0.6, ph = ((t + seed * 1.3) % per);
+  return ph < 0.13 ? { ...f, lid: 1 } : f;
+};
+const On: React.FC<{ yaw: number; elev: number; r?: number; children: React.ReactNode }> = ({ yaw, elev, r = 0.2, children }) => (
+  <group rotation-y={yaw}><group rotation-z={elev}><group position={[r, 0, 0]}>{children}</group></group></group>
+);
+const FaceMesh: React.FC<{ f: Face; FM: any; blush: THREE.MeshBasicMaterial; talk?: number }> = ({ f, FM, blush }) => {
+  const arc = 2.1, sm = Math.abs(f.smile);
+  const eyeH = 1.12 * f.eye;
+  blush.opacity = 0.55 * f.blush;
+  return (
+    <group rotation-y={-Math.PI / 2}>
+      {[1, -1].map((side) => {
+        const v = Math.max(0.08, 1 - f.lid * 0.75);
+        const h = eyeH * v, cy = -eyeH * 0.05 * (1 - v);
+        return (
+          <group key={side}>
+            <On yaw={0.37 * side} elev={0.1}>
+              <mesh material={FM.white} position={[0, cy, 0]} scale={[0.32, h, 0.82]}><sphereGeometry args={[0.05, 20, 14]} /></mesh>
+              {v > 0.15 && <mesh material={FM.eye} position={[0.012, cy + f.look * 0.012 * v, -0.004 * side]} scale={[0.35, Math.min(1, h * 1.2), 1]}><sphereGeometry args={[0.03, 16, 12]} /></mesh>}
+              {v > 0.3 && <mesh material={FM.shine} position={[0.022, cy + 0.01 + f.look * 0.012 * v, 0.008 * side]}><sphereGeometry args={[0.008, 8, 6]} /></mesh>}
+            </On>
+            <On yaw={0.37 * side} elev={0.4 + f.browUp * 6}>
+              <group rotation-x={f.brow * 0.85 * side}><mesh material={FM.eye} position={[0.004, 0, 0]} rotation-x={Math.PI / 2}><capsuleGeometry args={[0.012, 0.056, 4, 8]} /></mesh></group>
+            </On>
+            {f.blush > 0.02 && <On yaw={0.62 * side} elev={-0.12} r={0.199}><mesh material={blush} scale={[0.2, 0.6, 1]} renderOrder={2}><sphereGeometry args={[0.045, 14, 10]} /></mesh></On>}
+          </group>
+        );
+      })}
+      <On yaw={0} elev={-0.52 + (f.smile > 0 ? 0.03 : -0.02) * sm}>
+        <group rotation-y={Math.PI / 2}>
+          {f.open > 0.12 ? (
+            <mesh material={FM.mouth} position={[0, -0.01 * f.open, 0.004]} scale={[1 + sm * 0.4 - f.open * 0.25, f.open * 1.05, 0.35]}><sphereGeometry args={[0.045, 18, 12]} /></mesh>
+          ) : (
+            <mesh material={FM.eye} rotation-z={f.smile >= 0 ? -Math.PI / 2 - arc / 2 : Math.PI / 2 - arc / 2} scale={[1, Math.max(0.22, sm), 1]}><torusGeometry args={[0.058, 0.012, 8, 24, arc]} /></mesh>
+          )}
+        </group>
+      </On>
+    </group>
+  );
+};
+
 // ------------------------------------------------------------------ boneco
-type Pose = { x: number; y: number; rot: number; lean: number; aR: [number, number, number]; aL: [number, number, number]; legR: number; legL: number; s: number };
+type Pose = { x: number; y: number; rot: number; lean: number; tilt: number; aR: [number, number, number]; aL: [number, number, number]; legR: number; legL: number; s: number; hy: number; hp: number; hr: number; face: Face };
 // aR/aL: [abre para o lado, gira para frente, dobra o cotovelo]
-const POSE0: Pose = { x: 0, y: 0, rot: 0, lean: 0, aR: [0.12, 0, 0.1], aL: [0.12, 0, 0.1], legR: 0, legL: 0, s: 1 };
+const POSE0: Pose = { x: 0, y: 0, rot: 0, lean: 0, tilt: 0, aR: [0.12, 0, 0.1], aL: [0.12, 0, 0.1], legR: 0, legL: 0, s: 1, hy: 0, hp: 0, hr: 0, face: FACE.neutro };
+const mixArm = (a: [number, number, number], b: [number, number, number], k: number): [number, number, number] => [lerp(a[0], b[0], clamp01(k)), lerp(a[1], b[1], clamp01(k)), lerp(a[2], b[2], clamp01(k))];
 const Arm: React.FC<{ a: [number, number, number]; mat: THREE.Material }> = ({ a, mat }) => (
   <group rotation-z={a[0]}><group rotation-x={-a[1]}>
     <mesh material={mat} position-y={-0.16} castShadow><capsuleGeometry args={[0.055, 0.22, 6, 10]} /></mesh>
     <group position-y={-0.32} rotation-z={a[2]}>
       <mesh material={mat} position-y={-0.14} castShadow><capsuleGeometry args={[0.05, 0.2, 6, 10]} /></mesh>
+      <mesh material={mat} position-y={-0.29}><sphereGeometry args={[0.06, 12, 10]} /></mesh>
     </group>
   </group></group>
 );
-const Figure: React.FC<{ p: Pose; mat: THREE.Material }> = ({ p, mat }) => (
+const Figure: React.FC<{ p: Pose; mat: THREE.Material; FM: any; blush: THREE.MeshBasicMaterial }> = ({ p, mat, FM, blush }) => (
   <group position={[p.x, p.y, 0]} rotation-y={p.rot} scale={p.s}>
     {[1, -1].map((sd) => (
       <group key={sd} position={[0.1 * sd, 0.78, 0]} rotation-x={sd > 0 ? p.legR : p.legL}>
         <mesh material={mat} position-y={-0.38} castShadow><capsuleGeometry args={[0.07, 0.62, 6, 10]} /></mesh>
       </group>
     ))}
-    <group position-y={0.78} rotation-x={p.lean}>
+    <group position-y={0.78} rotation-x={p.lean} rotation-z={p.tilt}>
       <mesh material={mat} position-y={0.33} castShadow><capsuleGeometry args={[0.15, 0.36, 8, 14]} /></mesh>
-      <mesh material={mat} position-y={0.82} castShadow><sphereGeometry args={[0.16, 24, 18]} /></mesh>
+      <group position-y={0.66}><group rotation-y={p.hy}><group rotation-x={p.hp} rotation-z={p.hr}>
+        <mesh material={mat} position-y={0.19} castShadow><sphereGeometry args={[0.19, 28, 20]} /></mesh>
+        <group position-y={0.19} scale={0.95}><FaceMesh f={p.face} FM={FM} blush={blush} /></group>
+      </group></group></group>
       <group position={[0.2, 0.6, 0]}><Arm a={p.aR} mat={mat} /></group>
       <group position={[-0.2, 0.6, 0]} scale={[-1, 1, 1]}><Arm a={p.aL} mat={mat} /></group>
     </group>
@@ -205,6 +270,13 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       brain: new THREE.PointsMaterial({ map: glow, color: "#d9d2ff", size: 0.05, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }),
       dust: new THREE.PointsMaterial({ map: glow, color: "#c9a26a", size: 0.06, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }),
     };
+    const FM = {
+      white: new THREE.MeshStandardMaterial({ color: "#fbf6ea", roughness: 0.3, emissive: "#3a3328", emissiveIntensity: 0.45 }),
+      eye: new THREE.MeshStandardMaterial({ color: "#1a1008", roughness: 0.4 }),
+      shine: new THREE.MeshBasicMaterial({ color: "#ffffff" }),
+      mouth: new THREE.MeshStandardMaterial({ color: "#2a0d0d", roughness: 0.6 }),
+    };
+    const BL = [0, 1].map(() => new THREE.MeshBasicMaterial({ color: "#ff5a4a", transparent: true, opacity: 0, depthWrite: false }));
     const NUM = [1, 2, 3, 4, 5].map((n) => phys({ map: numTex(n), metalness: 0.75, roughness: 0.28, clearcoat: 1, emissive: "#ff8a1a", emissiveIntensity: 0.12 }));
     const ct = coinTex(); ct.center.set(0.5, 0.5); ct.rotation = Math.PI / 2;
     const coinM = [phys({ color: "#d9a040", metalness: 0.9, roughness: 0.3 }), phys({ map: ct, metalness: 0.8, roughness: 0.3 }), phys({ map: ct, metalness: 0.8, roughness: 0.3 })];
@@ -217,9 +289,9 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       brain: brainPoints(5200),
       dust: (() => { const n = 260, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) p.set([(hash(i, 1) - 0.5) * 9, (hash(i, 2) - 0.5) * 12, -2 - hash(i, 3) * 6], i * 3); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); return g; })(),
     };
-    return { M, NUM, coinM, S, G };
+    return { M, NUM, coinM, S, G, FM, BL };
   }, [gl, scene]);
-  const { M, NUM, coinM, S, G } = R;
+  const { M, NUM, coinM, S, G, FM, BL } = R;
 
   const cam = makeCam(t);
   camera.position.copy(cam.position); camera.quaternion.copy(cam.quaternion);
@@ -306,12 +378,25 @@ const World: React.FC<{ t: number }> = ({ t }) => {
     if (k > 0) {
       const tFall = ws(26), tHead = ws(29);
       const fx = 0.45;
+      const see = er(t, tFall - 0.55, tFall - 0.25);         // vê a caneca escorregando
+      const reach = er(t, tFall - 0.4, tFall - 0.05) * (1 - er(t, tFall + 0.1, tFall + 0.3));
+      const shock = er(t, tFall + 0.02, tFall + 0.18) * (1 - er(t, tHead - 0.1, tHead + 0.2));
       const head = er(t, tHead, tHead + 0.35);
-      const shock = er(t, tFall + 0.35, tFall + 0.6) * (1 - head);
-      const p: Pose = { ...POSE0, x: fx, y: FY, s: 0.95 * k, rot: -0.25,
-        aR: [lerp(lerp(0.12, 0.9, shock), 2.75, head), 0, lerp(0.1, 1.55, head)],
-        aL: [lerp(lerp(0.15, 0.9, shock), 2.75, head), 0, lerp(0.1, 1.55, head)], lean: -0.08 * shock };
-      add(<Figure key="f1" p={p} mat={M.gold} />);
+      const breath = Math.sin(t * 2.4);
+      let face = mixFace(FACE.neutro, FACE.preocupado, see);
+      face = mixFace(face, FACE.susto, shock);
+      face = mixFace(face, FACE.frustrado, head);
+      const jump = shock > 0 && t < tFall + 0.45 ? hopYc((t - tFall) / 0.45, 0.09) : 0;
+      let aR: [number, number, number] = [0.18 + 0.03 * breath, 0.05, 0.15];
+      let aL: [number, number, number] = [0.18 + 0.03 * breath, 0.05, 0.15];
+      aL = mixArm(aL, [1.15, 0.75, 0.2], reach);                       // tenta pegar a caneca
+      aR = mixArm(aR, [1.5, 0.3, 1.2], shock); aL = mixArm(aL, [1.5, 0.3, 1.2], shock);   // susto
+      aR = mixArm(aR, [2.75, 0, 1.55], head); aL = mixArm(aL, [2.75, 0, 1.55], head);     // mãos na cabeça
+      const p: Pose = { ...POSE0, x: fx - 0.06 * reach, y: FY + 0.012 * breath + jump - 0.04 * head, s: 0.95 * k, rot: -0.25 - 0.25 * see * (1 - head),
+        aR, aL, lean: 0.12 * reach - 0.12 * shock + 0.18 * head, tilt: 0.08 * reach,
+        hy: -0.75 * see * (1 - head) + head * 0.3 * Math.sin((t - tHead) * 5.5), hp: 0.35 * see * (1 - shock) + 0.25 * shock - 0.1 * head, hr: 0.06 * breath * (1 - see),
+        face: blinkAt(t, face, 1) };
+      add(<Figure key="f1" p={p} mat={M.gold} FM={FM} blush={BL[0]} />);
       // mesa
       add(<group key="tab" position={[-0.45, FY, 0]} scale={k}>
         <mesh material={M.wood} position-y={0.9} castShadow receiveShadow><boxGeometry args={[1.2, 0.06, 0.6]} /></mesh>
@@ -426,9 +511,24 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       const goldK = er(t, ws(88), ws(88) + 0.5);
       (M.gearMat as any).color.set(new THREE.Color("#8d939c").lerp(new THREE.Color("#f2bb56"), goldK));
       (M.gearMat as any).emissiveIntensity = 0.18 * goldK;
-      const push = Math.sin(t * 3) * 0.05;
-      const p: Pose = { ...POSE0, x: -0.75 + push, y: FY, rot: Math.PI / 2 - 0.35, lean: 0.35, s: 0.9 * k, aR: [0.1, 1.45, 0], aL: [0.1, 1.45, 0], legR: 0.35 + Math.sin(t * 3) * 0.1, legL: -0.25 };
-      add(<Figure key="f3" p={p} mat={M.gold} />);
+      const done = er(t, ws(88) + 0.25, ws(88) + 0.6);     // engrenagem virou ouro: para de empurrar
+      const nod = t > ws(91) && t < ws(91) + 0.6 ? Math.sin(((t - ws(91)) / 0.6) * Math.PI * 2) * 0.25 : 0;
+      const yay = er(t, ws(93) + 0.1, ws(93) + 0.4);
+      const st = t * 4.2;
+      const pushK = 1 - done;
+      let face = mixFace(FACE.esforco, FACE.orgulho, done);
+      face = mixFace(face, FACE.feliz, yay);
+      const jump = yay > 0 && t < ws(93) + 0.75 ? hopYc((t - ws(93) - 0.25) / 0.45, 0.1) : 0;
+      let aR: [number, number, number] = [0.1, 1.45 + 0.12 * Math.sin(st) * pushK, 0.15];
+      let aL: [number, number, number] = [0.1, 1.45 - 0.12 * Math.sin(st) * pushK, 0.15];
+      aR = mixArm(aR, [0.25, 0.15, 0.2], done); aL = mixArm(aL, [0.25, 0.15, 0.2], done);
+      aR = mixArm(aR, [2.4, 0.3, 0.5], yay); aL = mixArm(aL, [2.4, 0.3, 0.5], yay);
+      const p: Pose = { ...POSE0, x: -0.75 - 0.18 * done + 0.04 * Math.sin(st) * pushK, y: FY + jump, rot: lerp(Math.PI / 2 - 0.35, 0.35, done), s: 0.9 * k,
+        lean: lerp(0.42 + 0.06 * Math.sin(st * 2), -0.06, done), aR, aL,
+        legR: pushK * (0.45 * Math.sin(st) + 0.1), legL: pushK * (-0.45 * Math.sin(st) + 0.1),
+        hy: lerp(-0.8, 0.25, done) + 0.35 * yay, hp: lerp(-0.25, -0.3, done) + nod + 0.25 * yay, hr: 0.05 * Math.sin(st) * pushK,
+        face: blinkAt(t, face, 2) };
+      add(<Figure key="f3" p={p} mat={M.gold} FM={FM} blush={BL[0]} />);
       add(<mesh key="gearA" geometry={G.gear} material={M.gearMat} position={[0.35, CY - 0.55, 0]} rotation-z={-t * 0.9} scale={k} castShadow />);
       const k2 = backOut((t - ws(91)) / 0.4);
       if (k2 > 0) add(<mesh key="gearB" geometry={G.gearS} material={M.gear2} position={[0.65, CY + 0.42, 0]} rotation-z={t * 1.55 + 0.2} scale={k2 * k} castShadow />);
@@ -451,9 +551,13 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       const u = t - a;
       const coinX = -0.2 + u * 0.75;
       const fx = -1.35 + u * 0.7;
-      const run = t * 11;
-      const p: Pose = { ...POSE0, x: Math.min(fx, coinX - 0.75), y: FY, rot: Math.PI / 2, lean: 0.3, s: 0.9 * k, aR: [0.12, 1.1 * Math.sin(run), 0.9], aL: [0.12, -1.1 * Math.sin(run), 0.9], legR: 0.75 * Math.sin(run), legL: -0.75 * Math.sin(run) };
-      add(<Figure key="f3b" p={p} mat={M.gold} />);
+      const run = t * 12;
+      const bob = Math.abs(Math.sin(run)) * 0.06;
+      const face = mixFace(FACE.desesperado, { ...FACE.desesperado, open: 0.45 }, 0.5 + 0.5 * Math.sin(run * 0.5));
+      const p: Pose = { ...POSE0, x: Math.min(fx, coinX - 0.75), y: FY + bob, rot: Math.PI / 2, lean: 0.38, s: 0.9 * k,
+        aR: [0.15, 1.55 + 0.08 * Math.sin(run * 2), 0.05], aL: [0.12, -1.2 * Math.sin(run), 1.1], legR: 0.85 * Math.sin(run), legL: -0.85 * Math.sin(run),
+        hy: -0.85, hp: -0.12, hr: 0.05 * Math.sin(run), face: blinkAt(t, face, 3) };
+      add(<Figure key="f3b" p={p} mat={M.gold} FM={FM} blush={BL[0]} />);
       add(<group key="rc" position={[coinX, FY + 0.32 + Math.abs(Math.sin(u * 6)) * 0.08, 0.1]} scale={k}>
         <group rotation-z={-u * 6}><mesh material={coinM as any} rotation-x={Math.PI / 2} castShadow><cylinderGeometry args={[0.3, 0.3, 0.06, 48]} /></mesh></group>
       </group>);
@@ -503,11 +607,34 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       const tint = new THREE.Color("#f2bb56").lerp(new THREE.Color("#ff7a4a"), redK * 0.8);
       const tint2 = new THREE.Color("#9aa3b2").lerp(new THREE.Color("#d98a8a"), redK * 0.8);
       (M.gold as any).color.set(tint); (M.grey as any).color.set(tint2);
-      const face = talk * 0.55;
-      const pA: Pose = { ...POSE0, x: -0.62, y: FY, s: 0.95 * k, rot: face, aR: [0.12 + talk * 0.5, talk * 0.6, 0.3], aL: [0.15, 0, 0.1] };
-      const pB: Pose = { ...POSE0, x: 0.62, y: FY, s: 0.95 * k, rot: -face, aL: [0.12 + talk * 0.4, talk * 0.5, 0.3], aR: [0.15, 0, 0.1] };
-      add(<Figure key="fa" p={pA} mat={M.gold} />);
-      add(<Figure key="fb" p={pB} mat={M.grey} />);
+      const away = er(t, ws(144), ws(144) + 0.5) * (1 - er(t, ws(152), ws(152) + 0.5));   // incomodados, olham para longe
+      const mad = grow * (1 - talk);                                                        // bravos, se encaram
+      const turnIn = Math.max(mad, talk);
+      const breath = Math.sin(t * 2.4);
+      const tremble = mad * 0.02 * Math.sin(t * 38);
+      let fA = mixFace(FACE.neutro, FACE.incomodado, away); fA = mixFace(fA, FACE.bravo, mad); fA = mixFace(fA, FACE.alivio, talk);
+      let fB = mixFace(FACE.neutro, FACE.incomodado, away); fB = mixFace(fB, FACE.bravo, mad); fB = mixFace(fB, FACE.feliz, talk);
+      if (talk > 0.3) fA = { ...fA, open: 0.15 + 0.3 * Math.abs(Math.sin((t - ws(160)) * 9)) * (t < ws(164) + 0.4 ? 1 : 0) };
+      const akimbo: [number, number, number] = [0.65, 0.1, -1.9];
+      const gest = talk * (0.5 + 0.5 * Math.sin((t - ws(160)) * 5));
+      const shake = er(t, ws(163), ws(163) + 0.5);                       // aperto de mão no fim
+      let aA: [number, number, number] = mixArm([0.18 + 0.03 * breath, 0.05, 0.15], akimbo, Math.max(away * 0.6, mad));
+      let aA2: [number, number, number] = mixArm([0.18 + 0.03 * breath, 0.05, 0.15], akimbo, mad);
+      aA = mixArm(aA, [0.35, 0.9 + 0.35 * gest, 0.5 - 0.3 * gest], talk * (1 - shake));
+      aA = mixArm(aA, [0.15, 1.2, 0.05], shake); aA2 = mixArm(aA2, [0.15, 0.05, 0.1], talk);
+      let aB: [number, number, number] = mixArm([0.18 + 0.03 * breath, 0.05, 0.15], akimbo, Math.max(away, mad));
+      let aB2: [number, number, number] = mixArm([0.18 + 0.03 * breath, 0.05, 0.15], akimbo, Math.max(away, mad));
+      aB = mixArm(aB, [0.15, 0.05, 0.1], talk); aB2 = mixArm(aB2, [0.15, 0.05, 0.1], talk);
+      aB2 = mixArm(aB2, [0.15, 1.2, 0.05], shake);
+      const nodB = talk > 0.5 && shake < 0.5 ? 0.18 * Math.sin((t - ws(160)) * 7) : 0;
+      const pA: Pose = { ...POSE0, x: -0.62 + tremble + 0.12 * mad + 0.1 * shake, y: FY + 0.01 * breath, s: 0.95 * k, rot: 0.6 * turnIn - 0.2 * away,
+        aR: aA, aL: aA2, lean: 0.14 * mad - 0.05 * away, tilt: 0.06 * away,
+        hy: -0.7 * away + 0.15 * mad, hp: -0.15 * mad + 0.12 * away, hr: 0.1 * away, face: blinkAt(t, fA, 1) };
+      const pB: Pose = { ...POSE0, x: 0.62 - tremble - 0.12 * mad - 0.1 * shake, y: FY + 0.01 * Math.sin(t * 2.4 + 1), s: 0.95 * k, rot: -0.6 * turnIn + 0.2 * away,
+        aR: aB, aL: aB2, lean: 0.14 * mad - 0.05 * away, tilt: -0.06 * away,
+        hy: 0.7 * away - 0.15 * mad, hp: -0.15 * mad + 0.12 * away + nodB, hr: -0.1 * away, face: blinkAt(t, fB, 2) };
+      add(<Figure key="fa" p={pA} mat={M.gold} FM={FM} blush={BL[0]} />);
+      add(<Figure key="fb" p={pB} mat={M.grey} FM={FM} blush={BL[1]} />);
       // raio de tensão
       const zz = (1 - talk) * tension;
       if (zz > 0.01) {
@@ -519,14 +646,14 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       }
       // balões
       [-1, 1].map((sd) => {
-        const bx = sd * 0.62, by = FY + 2.05;
+        const bx = sd * 0.62, by = FY + 2.3;
         const bk = backOut((t - ws(141) - (sd > 0 ? 0.15 : 0)) / 0.4) * k;
         if (bk <= 0) return;
         const shk = grow * (1 - talk) * 0.03 * Math.sin(t * 35 + sd);
         add(<group key={`bub${sd}`} position={[bx + shk, by, 0.3]} scale={bk}>
           <mesh geometry={G.bubbleEdge} material={talk > 0.5 ? M.textGold : M.bubbleEdge} position-z={-0.01} />
           <mesh geometry={G.bubble} material={M.bubble} />
-          <mesh material={M.bubble} position={[-sd * 0.18, -0.36, 0]} rotation-z={sd * 0.4}><coneGeometry args={[0.07, 0.16, 3]} /></mesh>
+          <mesh material={M.bubble} position={[-sd * 0.12, -0.36, 0]} rotation-z={Math.PI + sd * 0.3}><coneGeometry args={[0.06, 0.13, 3]} /></mesh>
           {talk < 1 && t > ws(148) && <mesh geometry={G.knots[sd > 0 ? 2 : 4]} material={M.red} position-z={0.05} scale={backOut((t - ws(148)) / 0.4) * (1 - talk) * (1 + grow * 0.25)} rotation={[t, t * 1.3, 0]} />}
           {talk > 0 && [0, 1, 2].map((i) => <mesh key={i} material={M.textGold} position={[-0.3 + 0.3 * clamp01(talk * 3 - i) , 0.14 - i * 0.14, 0.03]}><boxGeometry args={[0.6 * clamp01(talk * 3 - i) + 0.001, 0.045, 0.01]} /></mesh>)}
         </group>);
