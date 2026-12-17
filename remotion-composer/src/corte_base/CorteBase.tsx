@@ -20,6 +20,7 @@ export type Props = {
   head: { t: string; key?: boolean }[][]; headSize: number; marca: "escrita" | "logo";
   g?: number; p?: number;
   faixa?: string; audio?: string;
+  simples?: boolean; // legenda simples: uma fonte só, centralizada embaixo da imagem
   headFrom?: number; // se definido, a frase de cima só aparece a partir desse segundo (mensagem final)
   leitura?: boolean; // v2: bloco inteiro de uma vez, letra maior, fundo escuro suave atrás (mais fácil de ler)
 };
@@ -37,8 +38,19 @@ const useFonts = (D: string) => {
   }, [h, D]);
 };
 
-const BlocoEl: React.FC<{ b: Bloco; t: number; g: number; p: number; leitura?: boolean }> = ({ b, t, g, p, leitura }) => {
+const BlocoEl: React.FC<{ b: Bloco; t: number; g: number; p: number; leitura?: boolean; simples?: boolean }> = ({ b, t, g, p, leitura, simples }) => {
   if (t < b.a || t > b.b) return null;
+  if (simples) {
+    const e = r(t, b.a, b.a + 0.08) * (1 - r(t, b.b - 0.08, b.b));
+    const ws = b.linhas.flatMap((ln) => ln.w);
+    return (
+      <div style={{ position: "absolute", left: 120, width: 840, bottom: 36, textAlign: "center", opacity: e,
+        fontFamily: "MontK", fontWeight: 900, fontSize: 46, lineHeight: 1.18, letterSpacing: "-0.01em", color: "#fff",
+        textShadow: "0 3px 12px rgba(0,0,0,.9), 0 0 4px rgba(0,0,0,.9), 2px 2px 0 rgba(0,0,0,.6)" }}>
+        {ws.map((w, i) => <span key={i} style={{ color: w.key ? GOLD : "#fff" }}>{w.t}{i < ws.length - 1 ? " " : ""}</span>)}
+      </div>
+    );
+  }
   const out = r(t, b.b - (leitura ? 0.1 : 0.16), b.b);
   if (leitura) {
     const e = 1 - Math.pow(1 - r(t, b.a, b.a + 0.14), 3);
@@ -93,7 +105,7 @@ const Headline: React.FC<{ head: Props["head"]; size: number; op?: number }> = (
   </div>
 );
 
-export const CorteBase: React.FC<Props> = ({ D, dur, off, blocos, head, headSize, marca, g = 66, p = 30, faixa = "faixa.mp4", audio = "audio.wav", leitura, headFrom }) => {
+export const CorteBase: React.FC<Props> = ({ D, dur, off, blocos, head, headSize, marca, g = 66, p = 30, faixa = "faixa.mp4", audio = "audio.wav", leitura, headFrom, simples }) => {
   useFonts(D);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -108,7 +120,8 @@ export const CorteBase: React.FC<Props> = ({ D, dur, off, blocos, head, headSize
           <div style={{ position: "absolute", left: 0, top: BAND_Y, width: 1080, height: BAND_H, overflow: "hidden" }}>
             <OffthreadVideo src={staticFile(`${D}/${faixa}`)} muted style={{ width: 1080, height: BAND_H }} />
             <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)" }} />
-            {blocos.map((b, i) => <BlocoEl key={i} b={b} t={ts} g={g} p={p} leitura={leitura} />)}
+            {simples && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 220, background: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.5))" }} />}
+            {blocos.map((b, i) => <BlocoEl key={i} b={b} t={ts} g={g} p={p} leitura={leitura} simples={simples} />)}
           </div>
           {marca === "logo" ? (
             <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", right: 22, top: BAND_Y + 18, width: 58, opacity: 0.8, filter: "drop-shadow(0 2px 6px rgba(0,0,0,.5))" }} />
