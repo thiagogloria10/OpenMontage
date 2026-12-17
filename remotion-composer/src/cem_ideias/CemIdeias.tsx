@@ -226,7 +226,7 @@ const T_TIRED = 7.7, T_IDEA = 9.3, T_FLY0 = 9.9, T_STAND = 10.2, T_TURN = 11.6, 
 const tileOrder = Array.from({ length: 100 }, (_, i) => i);
 const GAP = 3 * 10 + 7; // linha 3, coluna 7
 const TILES = tileOrder.filter((i) => i !== GAP).sort((a, b) => hash(a, 7) - hash(b, 7));
-const WALL = { x: 0, y: -0.55, z: -1.0, w: 2.3, h: 2.45 };
+const WALL = { x: 0, y: 0.985, z: -1.0, w: 2.6, h: 2.77 };
 const tilePos = (k: number): [number, number, number] => { const r = Math.floor(k / 10), c = k % 10; return [WALL.x - WALL.w / 2 + (c + 0.5) * (WALL.w / 10), WALL.y + WALL.h / 2 - (r + 0.5) * (WALL.h / 10), WALL.z]; };
 // onde cada bolinha cai (lixo primeiro, depois o monte cresce)
 const pileSlot = (i: number): [number, number, number] => {
@@ -410,8 +410,8 @@ const makeCam = (t: number) => {
   const cam = new THREE.PerspectiveCamera(FOV, 1080 / 1920, 0.1, 100);
   const k = er(t, T_FLY0 - 0.3, T_FLY0 + 1.8);
   const push = 0.25 * clamp01(t / 9);
-  cam.position.set(lerp(-0.12, 0, k), lerp(-0.55, -0.15, k), lerp(7.9 - push, 8.4, k));
-  cam.lookAt(lerp(-0.12, 0, k), lerp(-1.15, -0.7, k), 0);
+  cam.position.set(lerp(-0.12, 0, k), lerp(-0.55, 0.9, k), lerp(7.9 - push, 8.0, k));
+  cam.lookAt(lerp(-0.12, 0, k), lerp(-1.15, 0.985, k), 0);
   cam.updateMatrixWorld(); cam.updateProjectionMatrix();
   return cam;
 };
