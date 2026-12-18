@@ -617,9 +617,9 @@ const World: React.FC<{ t: number; ok: boolean }> = ({ t, ok }) => {
         <mesh geometry={G.sofaBack} material={M.sofaDark} position={[0, SET_Y + 0.78, -12.85]} rotation-x={-0.12} />
         <mesh geometry={G.sofaArm} material={M.sofaDark} position={[-1.3, SET_Y + 0.4, -12.35]} />
         <mesh geometry={G.sofaArm} material={M.sofaDark} position={[1.3, SET_Y + 0.4, -12.35]} />
-        <mesh position={[-1.05, SET_Y + 1.5, -14.53]} material={M.jan}><planeGeometry args={[1.3, 0.87]} /></mesh>
-        <mesh position={[1.0, SET_Y + 1.55, -14.53]} material={M.mes}><planeGeometry args={[0.46, 0.46]} /></mesh>
-        <mesh position={[0.3, SET_Y + 2.12, -14.5]} material={M.leg}><planeGeometry args={[2.6, 0.65]} /></mesh>
+        <mesh position={[-1.05, SET_Y + 1.2, -14.53]} material={M.jan}><planeGeometry args={[1.3, 0.87]} /></mesh>
+        <mesh position={[1.0, SET_Y + 1.3, -14.53]} material={M.mes}><planeGeometry args={[0.46, 0.46]} /></mesh>
+        <mesh position={[0.3, SET_Y + 1.95, -14.5]} material={M.leg}><planeGeometry args={[2.6, 0.65]} /></mesh>
         {/* luminária */}
         <mesh geometry={G.cyl} material={M.pole} position={[1.85, SET_Y + 0.75, -13.4]} scale={[0.025, 1.5, 0.025]} />
         <mesh geometry={G.beam} material={M.lampShade} position={[1.85, SET_Y + 1.6, -13.4]} scale={[0.26, 0.32, 0.26]} />
