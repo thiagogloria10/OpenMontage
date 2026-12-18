@@ -18,6 +18,7 @@ const FLOOR = 1180;
 
 const W: { w: string; s: number; e: number }[] = (PAL as any).words;
 const ws = (i: number) => W[i].s;
+const NEVER = 999;
 const CARD_T = W[W.length - 1].e + 1.2;
 export const TOTAL = CARD_T + CARTAO_DUR;
 
@@ -35,13 +36,13 @@ const rad = (d: number) => (d * Math.PI) / 180;
 const P = (x: number, y: number, L: number, a: number): [number, number] => [x + L * Math.sin(rad(a)), y + L * Math.cos(rad(a))];
 
 // ------------------------------------------------------------------ tempos (palavras)
-const T_S1 = ws(22), T_S2 = ws(46), T_S3 = ws(75), T_S4 = ws(107), T_S5 = ws(138), T_S6 = ws(158);
+const T_S1 = ws(12), T_S2 = ws(28), T_S3 = ws(42), T_S4 = ws(58), T_S5 = ws(71), T_S6 = ws(83);
 const SC = [[0, T_S1], [T_S1, T_S2], [T_S2, T_S3], [T_S3, T_S4], [T_S4, T_S5], [T_S5, CARD_T + 0.3]];
 const XF = 0.35;
 const vis = (t: number, i: number) => {
   const [a, b] = SC[i];
   const fi = i === 0 ? 1 : er(t, a - XF / 2, a + XF / 2);
-  const fo = i === SC.length - 1 ? 1 : 1 - er(t, b - XF / 2, b + XF / 2);
+  const fo = i === SC.length - 1 ? 1 - er(t, CARD_T - 0.1, CARD_T + 0.3) : 1 - er(t, b - XF / 2, b + XF / 2);
   return Math.min(fi, fo);
 };
 
@@ -192,7 +193,7 @@ const Cena0: React.FC<{ t: number }> = ({ t }) => {
   const knot = 1 - er(t, ws(7) - 0.2, ws(7) + 0.4);
   const gridIn = er(t, ws(7), ws(8) + 0.2);
   const rowsLit = (r: number) => er(t, ws(8) + r * 0.18, ws(8) + r * 0.18 + 0.2);
-  const fourth = er(t, ws(14), ws(14) + 0.4);
+  const fourth = 0;
   const breathe = Math.sin(t * 2.2) * 2;
   return (
     <g>
@@ -241,19 +242,19 @@ const Bateria: React.FC<{ x: number; y: number; lvl: number; o: number; red: num
 );
 const Cena1: React.FC<{ t: number }> = ({ t }) => {
   const a = T_S1;
-  const walk = er(t, a + 1.0, ws(28)); // vai até a cama
-  const lie = er(t, ws(28), ws(28) + 0.6);
+  const walk = er(t, a + 1.0, ws(18)); // vai até a cama
+  const lie = er(t, ws(18), ws(18) + 0.6);
   const x = lerp(250, 650, walk);
   const ph = t * 9;
   const standPose = walk > 0 && walk < 1 ? walkPose(ph, 0.9) : STAND;
   const lyingPose: Pose = { torso: 0, head: 0, aL: [10, 10], aR: [-6, -6], lL: [3, 3], lR: [-3, -3] };
   const pose = mixP(standPose, lyingPose, lie);
-  const moonO = er(t, ws(32), ws(32) + 0.4), sunO = er(t, ws(33), ws(33) + 0.4);
-  const checks = (i: number) => er(t, ws(34) + i * 0.17, ws(34) + i * 0.17 + 0.15);
-  const phoneOut = er(t, ws(37) + 0.2, ws(38) + 0.5);
-  const bat = er(t, ws(41), ws(41) + 0.4);
-  const bad = er(t, ws(44), ws(44) + 0.3);
-  const sleepNight = lie * (1 - er(t, ws(41), ws(41) + 0.4));
+  const moonO = er(t, ws(22), ws(22) + 0.4), sunO = er(t, ws(23), ws(23) + 0.4);
+  const checks = (i: number) => er(t, ws(23) + i * 0.17, ws(23) + i * 0.17 + 0.15);
+  const phoneOut = er(t, ws(24) + 0.2, ws(25) + 0.5);
+  const bat = er(t, NEVER, NEVER + 0.4);
+  const bad = er(t, NEVER, NEVER + 0.3);
+  const sleepNight = lie * (1 - er(t, NEVER, NEVER + 0.4));
   const mood = bad > 0 ? mixM(NEUTRAL, TIRED, bad) : lie > 0.5 ? { smile: 0.4, brow: 0, eye: 0.08 } : NEUTRAL;
   return (
     <g>
@@ -272,7 +273,7 @@ const Cena1: React.FC<{ t: number }> = ({ t }) => {
       <Fig x={lie > 0 ? lerp(x, 650, lie) : x} y={lerp(FLOOR - HIP_H, FLOOR - 90, lie)} rot={-90 * lie} pose={pose} mood={mood} blink={blinkAt(t, 1.3)} />
       {sleepNight > 0.5 && [0, 1, 2].map((i) => { const p = ((t * 0.7 + i / 3) % 1); return <text key={i} x={560 + 20 + p * 60} y={FLOOR - 170 - p * 120} fontFamily={INTER} fontWeight={800} fontSize={30 + 14 * p} fill={WHITE} opacity={(1 - p) * sleepNight}>z</text>; })}
       {/* celular: na cama → criado-mudo longe */}
-      <Celular x={lerp(720, 920, phoneOut)} y={lerp(FLOOR - 92, FLOOR - 134, phoneOut) - Math.sin(phoneOut * Math.PI) * 120} s={0.6} rot={lerp(-90, 0, phoneOut)} glow={(1 - phoneOut) * er(t, ws(37) - 0.4, ws(37))} o={er(t, ws(36), ws(37) - 0.2)} />
+      <Celular x={lerp(720, 920, phoneOut)} y={lerp(FLOOR - 92, FLOOR - 134, phoneOut) - Math.sin(phoneOut * Math.PI) * 120} s={0.6} rot={lerp(-90, 0, phoneOut)} glow={(1 - phoneOut) * er(t, ws(24) - 0.4, ws(24))} o={er(t, ws(22), ws(24) - 0.2)} />
     </g>
   );
 };
@@ -304,20 +305,20 @@ const Cadeira: React.FC<{ x: number; y: number; pile: number }> = ({ x, y, pile 
 const Cena2: React.FC<{ t: number }> = ({ t }) => {
   const a = T_S2;
   const app = er(t, a + 0.9, a + 1.3);
-  const bedOk = er(t, ws(52), ws(54) + 0.2);
-  const dr = (i: number) => { const s0 = ws(55) + i * 0.45; return er(t, s0, s0 + 0.2) * (1 - er(t, s0 + 0.3, s0 + 0.5)); };
-  const drOk = (i: number) => er(t, ws(55) + i * 0.45 + 0.35, ws(55) + i * 0.45 + 0.55);
-  const pile = 1 - er(t, ws(60), ws(65));
-  const knot = er(t, ws(66), ws(66) + 0.5);
-  const calm = er(t, ws(73) + 0.3, ws(74) + 0.4);
+  const bedOk = er(t, ws(30), ws(33) + 0.2);
+  const dr = (i: number) => { const s0 = ws(34) + i * 0.45; return er(t, s0, s0 + 0.2) * (1 - er(t, s0 + 0.3, s0 + 0.5)); };
+  const drOk = (i: number) => er(t, ws(34) + i * 0.45 + 0.35, ws(34) + i * 0.45 + 0.55);
+  const pile = 1 - er(t, ws(37), ws(38));
+  const knot = er(t, ws(38), ws(38) + 0.5);
+  const calm = er(t, ws(40) + 0.3, ws(41) + 0.4);
   // boneco: arruma a cama → cômoda → cadeira
-  const xs = [[a, 250], [ws(52), 250], [ws(55), 400], [ws(60), 680], [ws(66), 390]] as const;
+  const xs = [[a, 250], [ws(30), 250], [ws(34), 400], [ws(37), 680], [ws(38), 390]] as const;
   let x = 250; let moving = false;
   for (let i = 1; i < xs.length; i++) { const [t0, x0] = xs[i - 1]; const [t1, x1] = xs[i]; if (t >= t0) { const k = er(t, t1 - 0.6, t1); x = lerp(x0, x1, k); moving = k > 0 && k < 1; } }
   const reach: Pose = { torso: 22, head: 10, aL: [70, 80], aR: [95, 95], lL: [-8, -8], lR: [8, 8] };
-  const starts = [ws(52), ws(55), ws(60)].filter((v) => v <= t);
+  const starts = [ws(30), ws(34), ws(37)].filter((v) => v <= t);
   const st0 = starts.length ? starts[starts.length - 1] : -1;
-  const ends = [ws(54) + 0.3, ws(58) + 0.6, ws(65) + 0.2];
+  const ends = [ws(33) + 0.3, ws(37) + 0.6, ws(38) + 0.2];
   const working = st0 > 0 && t < ends[starts.length - 1];
   const wk = working ? er(t, st0, st0 + 0.3) : 0;
   const pose = moving ? walkPose(t * 9, 0.8) : mixP(STAND, reach, wk * (0.7 + 0.3 * Math.sin(t * 8)));
@@ -349,14 +350,14 @@ const Icone: React.FC<{ k: number; x: number; y: number; o: number; s?: number }
 );
 const Cena3: React.FC<{ t: number }> = ({ t }) => {
   const a = T_S3;
-  const iconsIn = (i: number) => er(t, ws(77) + i * 0.12, ws(77) + i * 0.12 + 0.25);
-  const one = er(t, ws(81), ws(81) + 0.4);
-  const iconsOut = er(t, ws(86) - 0.2, ws(86) + 0.2);
-  const scroll = er(t, ws(86), ws(86) + 0.3) * (1 - er(t, ws(93) - 0.1, ws(93) + 0.3));
-  const walkOn = er(t, ws(93), ws(93) + 0.3) * (1 - er(t, ws(97) - 0.2, ws(97) + 0.2));
-  const will = er(t, ws(97), ws(97) + 0.3);
-  const drain = er(t, ws(97) + 0.2, ws(100) + 0.4);
-  const away = er(t, ws(101), ws(104) + 0.3);
+  const iconsIn = (i: number) => er(t, ws(44) + i * 0.12, ws(44) + i * 0.12 + 0.25);
+  const one = er(t, ws(48), ws(48) + 0.4);
+  const iconsOut = er(t, ws(50) - 0.2, ws(50) + 0.2);
+  const scroll = er(t, ws(50), ws(50) + 0.3) * (1 - er(t, ws(54) - 0.1, ws(54) + 0.3));
+  const walkOn = er(t, ws(54), ws(54) + 0.3) * (1 - er(t, NEVER - 0.2, NEVER + 0.2));
+  const will = er(t, NEVER, NEVER + 0.3);
+  const drain = er(t, NEVER + 0.2, NEVER + 0.4);
+  const away = er(t, NEVER, NEVER + 0.3);
   const holdPose: Pose = { torso: 4, head: 22, aL: [40, 150], aR: [30, 150], lL: [-5, -5], lR: [5, 5] };
   let pose = STAND; let x = 540; let mood: Mood = NEUTRAL;
   if (scroll > 0.01) { pose = mixP(STAND, holdPose, scroll); mood = mixM(NEUTRAL, TIRED, scroll); }
@@ -366,7 +367,7 @@ const Cena3: React.FC<{ t: number }> = ({ t }) => {
   const hand = handOf(pose, "R");
   const phoneInHand = scroll > 0.05;
   const phoneAway = away;
-  const timer = er(t, ws(93), ws(96) + 0.5);
+  const timer = er(t, ws(54), ws(57) + 0.5);
   return (
     <g>
       <Badge t={t} a={a} n="3" />
@@ -390,7 +391,7 @@ const Cena3: React.FC<{ t: number }> = ({ t }) => {
       )}
       {/* barra de força de vontade */}
       {will > 0.01 && (
-        <g transform="translate(540,660)" opacity={will * (1 - er(t, ws(104), ws(104) + 0.5) * 0.6)}>
+        <g transform="translate(540,660)" opacity={will * (1 - er(t, NEVER, NEVER + 0.5) * 0.6)}>
           <text y={-40} textAnchor="middle" fontFamily={INTER} fontWeight={800} fontSize={34} letterSpacing={4} fill={WHITE}>FORÇA DE VONTADE</text>
           <rect x={-200} y={-14} width={400} height={36} rx={18} {...ST} />
           <rect x={-192} y={-6} width={384 * (1 - 0.88 * drain)} height={20} rx={10} fill={drain > 0.7 ? RED : GOLD} />
@@ -399,7 +400,7 @@ const Cena3: React.FC<{ t: number }> = ({ t }) => {
       {/* chão andando na caminhada */}
       {walkOn > 0.01 && Array.from({ length: 8 }, (_, i) => { const xx = ((i * 150 - t * 260) % 1200 + 1200) % 1200 - 60; return <line key={i} x1={xx} y1={FLOOR + 1} x2={xx + 50} y2={FLOOR + 1} stroke={GOLD} strokeWidth={4} opacity={0.5 * walkOn} />; })}
       {/* porta e mesinha para onde vai o celular */}
-      <g opacity={er(t, ws(101) - 0.4, ws(101))}>
+      <g opacity={er(t, NEVER - 0.4, NEVER)}>
         <rect x={760} y={FLOOR - 250} width={110} height={250} {...ST} />
         <circle cx={850} cy={FLOOR - 125} r={5} fill={WHITE} />
         <path d="M900,1180 L900,1110 L980,1110 L980,1180" {...ST} />
@@ -408,7 +409,7 @@ const Cena3: React.FC<{ t: number }> = ({ t }) => {
       {phoneInHand && phoneAway < 0.01 && <Celular x={x + hand[0] - 6} y={FLOOR - HIP_H + hand[1] - 20} s={0.7} glow={scroll} scroll={t * 1.4} />}
       {phoneAway > 0.01 && <Celular x={lerp(560, 940, phoneAway)} y={lerp(FLOOR - 250, FLOOR - 98, phoneAway) - Math.sin(phoneAway * Math.PI) * 140} s={0.55} o={1} />}
       {phoneAway > 0.6 && (
-        <g opacity={er(t, ws(104), ws(104) + 0.4)}>
+        <g opacity={er(t, NEVER, NEVER + 0.4)}>
           <path d={`M${x + 70},${FLOOR + 40} L880,${FLOOR + 40}`} stroke={GOLD} strokeWidth={4} strokeDasharray="10 12" />
           <path d={`M${x + 84},${FLOOR + 28} L${x + 70},${FLOOR + 40} L${x + 84},${FLOOR + 52} M866,${FLOOR + 28} L880,${FLOOR + 40} L866,${FLOOR + 52}`} stroke={GOLD} strokeWidth={4} fill="none" />
         </g>
@@ -420,20 +421,20 @@ const Cena3: React.FC<{ t: number }> = ({ t }) => {
 // ------------------------------------------------------------------ cena 4: uma promessa
 const Cena4: React.FC<{ t: number }> = ({ t }) => {
   const a = T_S4;
-  const promise = er(t, ws(109), ws(111) + 0.3);
-  const small = er(t, ws(118), ws(120) + 0.3);
-  const days = (i: number) => er(t, ws(122) + i * 0.1, ws(122) + i * 0.1 + 0.12);
-  const push = t >= ws(125) - 0.2 && t < ws(127) - 0.1;
-  const read = t >= ws(127) - 0.1 && t < ws(129) - 0.1;
-  const shrug = t >= ws(129) - 0.1 && t < ws(131) - 0.1;
-  const trust = er(t, ws(131), ws(135) + 0.4);
+  const promise = er(t, ws(60), ws(62) + 0.3);
+  const small = er(t, ws(65), ws(65) + 0.3);
+  const days = (i: number) => er(t, ws(69) + i * 0.1, ws(69) + i * 0.1 + 0.12);
+  const push = t >= ws(65) - 0.2 && t < ws(67) - 0.1;
+  const read = t >= ws(67) - 0.1 && t < ws(69) - 0.1;
+  const shrug = t >= ws(69) - 0.1 && t < ws(69) - 0.1;
+  const trust = er(t, ws(69), ws(70) + 0.4);
   let pose: Pose = STAND; let rot = 0; let y = FLOOR - HIP_H; let x = 540; let mood: Mood = NEUTRAL;
   const handChest: Pose = { torso: 0, head: -4, aL: [-8, -4], aR: [-30, -150], lL: [-6, -6], lR: [6, 6] };
-  if (promise > 0 && t < ws(118)) { pose = mixP(STAND, handChest, promise); mood = mixM(NEUTRAL, FIRM, promise); }
-  if (t >= ws(118) && !push) { const holdOut: Pose = { torso: 0, head: 8, aL: [-8, -4], aR: [70, 120], lL: [-6, -6], lR: [6, 6] }; pose = mixP(handChest, holdOut, small); mood = HAPPY; }
+  if (promise > 0 && t < ws(65)) { pose = mixP(STAND, handChest, promise); mood = mixM(NEUTRAL, FIRM, promise); }
+  if (t >= ws(65) && !push) { const holdOut: Pose = { torso: 0, head: 8, aL: [-8, -4], aR: [70, 120], lL: [-6, -6], lR: [6, 6] }; pose = mixP(handChest, holdOut, small); mood = HAPPY; }
   let reps = 0;
   if (push) {
-    const k = clamp01((t - ws(125) + 0.2) / (ws(127) - ws(125) + 0.1));
+    const k = clamp01((t - ws(65) + 0.2) / (ws(67) - ws(65) + 0.1));
     reps = Math.min(10, Math.floor(k * 10.99));
     const b = (Math.sin(k * Math.PI * 2 * 10 - Math.PI / 2) + 1) / 2; // 0 em cima, 1 embaixo
     rot = lerp(62, 72, b); x = 500; y = lerp(FLOOR - 82, FLOOR - 54, b);
@@ -442,7 +443,7 @@ const Cena4: React.FC<{ t: number }> = ({ t }) => {
     mood = FIRM;
   }
   if (read) { pose = { torso: 0, head: 22, aL: [30, 150], aR: [40, 160], lL: [-6, -6], lR: [6, 6] }; mood = { smile: 0.5, brow: 0, eye: 0.6 }; }
-  if (shrug) { const k = er(t, ws(129) - 0.1, ws(129) + 0.2); pose = mixP(STAND, { torso: 0, head: 8, aL: [-60, -150], aR: [60, 150], lL: [-6, -6], lR: [6, 6] }, k); mood = { smile: 0.6, brow: 0.6, eye: 1 }; }
+  if (shrug) { const k = er(t, ws(69) - 0.1, ws(69) + 0.2); pose = mixP(STAND, { torso: 0, head: 8, aL: [-60, -150], aR: [60, 150], lL: [-6, -6], lR: [6, 6] }, k); mood = { smile: 0.6, brow: 0.6, eye: 1 }; }
   if (trust > 0) { pose = mixP(STAND, { torso: -3, head: -6, aL: [-14, -6], aR: [14, 6], lL: [-8, -8], lR: [8, 8] }, trust); mood = mixM(NEUTRAL, HAPPY, trust); }
   const hand = handOf(pose, "R");
   return (
@@ -453,9 +454,9 @@ const Cena4: React.FC<{ t: number }> = ({ t }) => {
       {trust > 0 && <circle cx={540} cy={FLOOR - 240} r={190 + 8 * Math.sin(t * 3)} fill={GOLD} opacity={0.16 * trust} filter="url(#glow20)" />}
       <Fig x={x} y={y} rot={rot} pose={pose} mood={mood} glow={1 + trust} blink={blinkAt(t, 1.9)} />
       {/* promessa: brilho no peito */}
-      {promise > 0 && t < ws(118) && <circle cx={540 + 6} cy={FLOOR - HIP_H - 95} r={18} fill={GOLD2} opacity={promise * (0.7 + 0.3 * Math.sin(t * 6))} filter="url(#glow8)" />}
+      {promise > 0 && t < ws(65) && <circle cx={540 + 6} cy={FLOOR - HIP_H - 95} r={18} fill={GOLD2} opacity={promise * (0.7 + 0.3 * Math.sin(t * 6))} filter="url(#glow8)" />}
       {/* coisa pequena: quadradinho dourado na mão */}
-      {t >= ws(118) && !push && !read && !shrug && trust < 0.01 && <rect x={540 + hand[0] - 14} y={FLOOR - HIP_H + hand[1] - 34} width={28} height={28} rx={6} fill={GOLD} opacity={small} filter="url(#glow4)" />}
+      {t >= ws(65) && !push && !read && !shrug && trust < 0.01 && <rect x={540 + hand[0] - 14} y={FLOOR - HIP_H + hand[1] - 34} width={28} height={28} rx={6} fill={GOLD} opacity={small} filter="url(#glow4)" />}
       {push && <text x={700} y={FLOOR - 230} fontFamily={INTER} fontWeight={800} fontSize={86} fill={GOLD}>{reps}</text>}
       {read && (
         <g transform={`translate(${540 + hand[0] - 6},${FLOOR - HIP_H + hand[1] - 40})`}>
@@ -464,7 +465,7 @@ const Cena4: React.FC<{ t: number }> = ({ t }) => {
           <text x={0} y={-62} textAnchor="middle" fontFamily={INTER} fontWeight={800} fontSize={44} fill={GOLD}>2</text>
         </g>
       )}
-      {shrug && <text x={540} y={FLOOR - 470} textAnchor="middle" fontFamily={INTER} fontWeight={800} fontSize={70} fill={GOLD} opacity={er(t, ws(129), ws(129) + 0.3)}>?</text>}
+      {shrug && <text x={540} y={FLOOR - 470} textAnchor="middle" fontFamily={INTER} fontWeight={800} fontSize={70} fill={GOLD} opacity={er(t, ws(69), ws(69) + 0.3)}>?</text>}
     </g>
   );
 };
@@ -473,16 +474,16 @@ const Cena4: React.FC<{ t: number }> = ({ t }) => {
 const Cena5: React.FC<{ t: number }> = ({ t }) => {
   const a = T_S5;
   const fill = (i: number) => er(t, a + 0.15 + i * 0.045, a + 0.3 + i * 0.045);
-  const xOn = er(t, ws(143), ws(143) + 0.3);
-  const icons = [er(t, ws(146), ws(146) + 0.3), er(t, ws(149), ws(149) + 0.3), er(t, ws(154), ws(154) + 0.3)];
-  const last = er(t, ws(158) + 0.5, ws(165) + 0.2); // o 30º quadradinho chega
-  const fill2 = (i: number) => (i === 29 ? last : i === 28 ? er(t, ws(158), ws(158) + 0.4) : fill(i));
-  const walkOn = er(t, ws(170), ws(170) + 0.3);
-  const err = xOn * (1 - er(t, ws(144), ws(144) + 0.3));
-  const proud = er(t, ws(144), ws(144) + 0.5);
+  const xOn = er(t, ws(76), ws(76) + 0.3);
+  const icons = [er(t, NEVER, NEVER + 0.3), er(t, NEVER, NEVER + 0.3), er(t, NEVER, NEVER + 0.3)];
+  const last = er(t, ws(83) + 0.5, ws(86) + 0.2); // o 30º quadradinho chega
+  const fill2 = (i: number) => (i === 29 ? last : i === 28 ? er(t, ws(83), ws(83) + 0.4) : fill(i));
+  const walkOn = er(t, ws(87), ws(87) + 0.3);
+  const err = xOn * (1 - er(t, ws(77), ws(77) + 0.3));
+  const proud = er(t, ws(77), ws(77) + 0.5);
   let pose = mixP(STAND, { torso: 0, head: 14, aL: [-10, -4], aR: [10, 4], lL: [-6, -6], lR: [6, 6] }, err);
   pose = mixP(pose, { torso: -2, head: -6, aL: [-30, -60], aR: [30, 60], lL: [-8, -8], lR: [8, 8] }, proud * (1 - walkOn));
-  const x = 540 + walkOn * (t - ws(170)) * 0;
+  const x = 540 + walkOn * (t - ws(87)) * 0;
   if (walkOn > 0.01) pose = walkPose(t * 8, walkOn);
   const mood = err > 0.1 ? mixM(NEUTRAL, SAD, err) : mixM(NEUTRAL, HAPPY, proud);
   const cell = 50, gap = cell * 0.22, gw = 7 * cell + 6 * gap;
@@ -510,7 +511,7 @@ const TITLES: { a: number; l1: string; l2: string }[] = [
   { a: T_S3 + 1.0, l1: "Semana 3", l2: "Um hábito ruim" },
   { a: T_S4 + 1.0, l1: "Semana 4", l2: "Uma promessa" },
   { a: T_S5, l1: "30 dias", l2: "" },
-  { a: ws(166), l1: "Não precisa ser perfeito.", l2: "Só não pode parar." },
+  { a: ws(83), l1: "Não precisa ser perfeito.", l2: "Só não pode parar." },
 ];
 const Titulo: React.FC<{ t: number }> = ({ t }) => {
   let i = -1;
