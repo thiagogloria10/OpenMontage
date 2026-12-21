@@ -882,8 +882,8 @@ export const SuaVaga: React.FC = () => {
       {tags}
       <AbsoluteFill style={{ background: "rgba(4,5,9,.72)", opacity: tx }} />
       <div style={{ position: "absolute", left: 120, width: 840, top: 820, textAlign: "center" }}>
-        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 60, color: WHITE, opacity: tx, transform: `translateY(${(1 - tx) * 18}px)`, lineHeight: 1.15 }}>Enquanto você descansa,</div>
-        <div style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 700, fontSize: 66, color: GOLD, opacity: tx2, transform: `translateY(${(1 - tx2) * 18}px)`, lineHeight: 1.18, marginTop: 14, textShadow: "0 0 30px rgba(232,176,75,.35)" }}>alguém está estudando<br />para a sua vaga.</div>
+        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 60, color: WHITE, opacity: tx, transform: `translateY(${(1 - tx) * 18}px)`, lineHeight: 1.15 }}>Cada noite que você adia,</div>
+        <div style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 700, fontSize: 66, color: GOLD, opacity: tx2, transform: `translateY(${(1 - tx2) * 18}px)`, lineHeight: 1.18, marginTop: 14, textShadow: "0 0 30px rgba(232,176,75,.35)" }}>alguém se prepara pra<br />ocupar seu lugar.</div>
       </div>
       <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", top: 228, left: 508, width: 64, opacity: 0.7, filter: "drop-shadow(0 2px 6px rgba(0,0,0,.6))" }} />
       <AbsoluteFill style={{ background: "#000", opacity: Math.max(fadeIn, dip) }} />
