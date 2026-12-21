@@ -521,6 +521,42 @@ const drawPiso = (x: CanvasRenderingContext2D) => {
   for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,220,180,${hash(i, 3) * 0.05})`; x.fillRect(hash(i, 1) * 256, hash(i, 2) * 256, 30, 1); }
 };
 
+
+// boneco palito: linhas finas, juntas redondas, cabeça com rosto
+const StickFigure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.Material; M: any; G: any; blush?: THREE.Material }> = ({ p, pos, yaw, rz = 0, mat, M, G, blush }) => {
+  const cl = Math.cos(p.lean), sl = Math.sin(p.lean);
+  const N = new THREE.Vector3(0, 0.6 * cl, 0.6 * sl);       // pescoço
+  const Hp = new THREE.Vector3(0, 0.0, 0);                  // quadril
+  const r = 0.03;
+  const parts: React.ReactNode[] = [];
+  [0, 1].forEach((i) => {
+    const sx = i === 0 ? 1 : -1;
+    const S = N.clone().add(new THREE.Vector3(sx * 0.03, -0.04 * cl, -0.04 * sl));
+    const a = ik(S, vec(p.hands[i]), UA, FA, p.pole ? vec(p.pole[i]) : new THREE.Vector3(sx * 0.7, -1, -0.5));
+    parts.push(<Bone key={`u${i}`} a={S} b={a.E} r={r} mat={mat} G={G} />);
+    parts.push(<mesh key={`e${i}`} geometry={G.ball} material={mat} position={a.E} scale={[r, r, r]} />);
+    parts.push(<Bone key={`f${i}`} a={a.E} b={a.T} r={r} mat={mat} G={G} />);
+    parts.push(<mesh key={`h${i}`} geometry={G.ball} material={mat} position={a.T} scale={[0.045, 0.045, 0.045]} />);
+    const Hj = new THREE.Vector3(sx * 0.04, 0.0, 0);
+    const l = ik(Hj, vec(p.feet[i]), TH, SH, new THREE.Vector3(sx * 0.15, 0.2, 1));
+    parts.push(<Bone key={`t${i}`} a={Hj} b={l.E} r={r} mat={mat} G={G} />);
+    parts.push(<mesh key={`k${i}`} geometry={G.ball} material={mat} position={l.E} scale={[r, r, r]} />);
+    parts.push(<Bone key={`s${i}`} a={l.E} b={l.T} r={r} mat={mat} G={G} />);
+    parts.push(<mesh key={`p${i}`} geometry={G.ball} material={mat} position={[l.T.x, l.T.y - 0.02, l.T.z + 0.05]} scale={[0.04, 0.03, 0.08]} />);
+  });
+  return (
+    <group position={pos} rotation={[0, yaw, rz]}>
+      <Bone a={Hp} b={N} r={0.034} mat={mat} G={G} />
+      <mesh geometry={G.ball} material={mat} position={Hp} scale={[0.04, 0.04, 0.04]} />
+      {parts}
+      <group position={[0, 0.76 * cl, 0.76 * sl]} rotation={[p.tilt, p.turn, p.roll, "YXZ"]} scale={0.8}>
+        <mesh geometry={G.head} material={mat} />
+        <FaceMesh f={p.face} M={M} G={G} blush={blush} />
+      </group>
+    </group>
+  );
+};
+
 // ------------------------------------------------------------------ roteiro dos dias
 type Wx = "sol" | "chuva" | "neve" | "noite" | "aurora";
 type DayDef = { t0: number; t1: number; n: number; wx: Wx };
@@ -750,6 +786,10 @@ const Quarto: React.FC<{ t: number }> = ({ t }) => {
       jan, janM: new THREE.MeshBasicMaterial({ map: jan.tx, toneMapped: false }),
       spill: new THREE.MeshBasicMaterial({ map: glowTex(), color: "#ffffff", transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }),
       doorLight: new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
+      eyeW: new THREE.MeshBasicMaterial({ color: "#ffffff" }),
+      stTal: new THREE.MeshStandardMaterial({ color: "#6e7383", roughness: 0.6, emissive: "#1c1e25", emissiveIntensity: 0.3 }),
+      stMot: new THREE.MeshStandardMaterial({ color: "#8a8fa0", roughness: 0.6, emissive: "#24262e", emissiveIntensity: 0.3 }),
+      stDis: new THREE.MeshStandardMaterial({ color: "#ffe2a0", roughness: 0.35, emissive: "#e8a640", emissiveIntensity: 0.9, toneMapped: false }),
       skinTal: skin("#f0c7a2"), skinMot: skin("#c98e64"), skinDis: skin("#a86b48"),
       hairTal: hair("#3b2416", "#9a6a44"), hairMot: hair("#8a5a2b", "#e0a868"), hairDis: hair("#16100c", "#5a4030"),
       teeMot: new THREE.MeshPhysicalMaterial({ color: "#d4552f", roughness: 0.75, sheen: 0.6, sheenColor: new THREE.Color("#ffb08a"), envMapIntensity: 0.4 }),
@@ -769,7 +809,7 @@ const Quarto: React.FC<{ t: number }> = ({ t }) => {
   (X.spill as THREE.MeshBasicMaterial).color.set(doorCol);
   (X.spill as THREE.MeshBasicMaterial).opacity = (fim ? 0.55 : 0.3) * door;
   const [wcol, wint] = WXLIGHT[p.wx];
-  const Mdis = { ...M, hood: X.hoodDis2, rib: X.ribDis, stripe: X.goldTrim, patch: X.goldTrim };
+  const Mst = { ...M, white: X.eyeW };
   const bed = (L: number, bl: THREE.Material, a: Act, k: number) => {
     // cobertor: cobre o corpo (0) ou dobrado nos pés (1)
     const b = a.blanket;
@@ -784,8 +824,8 @@ const Quarto: React.FC<{ t: number }> = ({ t }) => {
       </group>
     );
   };
-  const fig = (a: Act, mat: THREE.Material, hair: THREE.Material, o: any, Mx: any, key: string) => a.vis && (
-    <Figure key={key} p={a.pose} pos={a.pos} yaw={a.yaw} rz={a.rz} mat={mat} hair={hair} M={Mx} G={G} blush={M.blush} o={o} />
+  const fig = (a: Act, mat: THREE.Material, _h: any, _o: any, _M: any, key: string) => a.vis && (
+    <StickFigure key={key} p={a.pose} pos={a.pos} yaw={a.yaw} rz={a.rz} mat={mat} M={Mst} G={G} blush={M.blush} />
   );
   return (
     <>
@@ -838,9 +878,9 @@ const Quarto: React.FC<{ t: number }> = ({ t }) => {
       {bed(LV.tal, X.blTal, tal, 1)}
       {bed(LV.mot, X.blMot, mot, 2)}
       {bed(LV.dis, X.blDis, dis, 3)}
-      {fig(tal, X.skinTal, X.hairTal, { kind: "hoodie", top: M.hoodie, pants: M.jeans, shoes: M.sneaker }, M, "tal")}
-      {fig(mot, X.skinMot, X.hairMot, { kind: "shirt", top: X.teeMot, pants: X.pjMot, shoes: M.sneaker }, M, "mot")}
-      {fig(dis, X.skinDis, X.hairDis, { kind: "hoodie", top: X.hoodDis, pants: X.jog, shoes: M.sneaker }, Mdis, "dis")}
+      {fig(tal, X.stTal, X.hairTal, { kind: "hoodie", top: M.hoodie, pants: M.jeans, shoes: M.sneaker }, M, "tal")}
+      {fig(mot, X.stMot, X.hairMot, { kind: "shirt", top: X.teeMot, pants: X.pjMot, shoes: M.sneaker }, M, "mot")}
+      {fig(dis, X.stDis, X.hairDis, {}, M, "dis")}
     </>
   );
 };
@@ -884,7 +924,7 @@ const Hud: React.FC<{ t: number }> = ({ t }) => {
     if (!a.vis) return;
     const h = headW(a);
     const lying = a.rz < -1.2;
-    const [x, y] = project(t, lying ? [-0.95, a.pos[1] + 0.33, 0.2] : [h[0], h[1] + 0.3, h[2]]);
+    const [x, y] = project(t, lying ? [a.pos[1] > 2 ? -0.5 : -0.95, a.pos[1] + 0.33, 0.2] : [h[0], h[1] + 0.3, h[2]]);
     items.push(<Rotulo key={key} x={Math.max(170, Math.min(910, x))} y={y} txt={txt} gold={gold} op={lab} />);
     if (a.sleep && a.rz !== 0) { const [zx, zy] = project(t, [h[0], h[1] + 0.12, h[2]]); items.push(<Zs key={`z${key}`} x={zx} y={zy} t={t} seed={seed} op={1} />); }
   };
