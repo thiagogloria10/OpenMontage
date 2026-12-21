@@ -134,7 +134,7 @@ const Bone: React.FC<{ a: THREE.Vector3; b: THREE.Vector3; r: number; mat: THREE
 // roupas: moletom (com capuz, cordões, bolso canguru, punhos e barra canelados), jeans com barra dobrada e tênis;
 // camisa social com manga dobrada, botões e cinto; terno com lapela, botões, lenço no bolso, punho da camisa e abotoadura.
 type Outfit = { kind: "hoodie" | "shirt" | "suit"; top: THREE.Material; pants: THREE.Material; shoes: THREE.Material; tie?: THREE.Material; vest?: THREE.Material; lapel?: THREE.Material; square?: THREE.Material; pin?: boolean; btn?: THREE.Material };
-const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.Material; M: any; G: any; blush?: THREE.Material; extra?: React.ReactNode; o?: Outfit }> = ({ p, pos, yaw, rz = 0, mat, M, G, blush, extra, o }) => {
+const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.Material; M: any; G: any; blush?: THREE.Material; extra?: React.ReactNode; o?: Outfit; hair?: THREE.Material }> = ({ p, pos, yaw, rz = 0, mat, M, G, blush, extra, o, hair }) => {
   const top = o?.top ?? mat, pants = o?.pants ?? mat, shoes = o?.shoes ?? mat;
   const kind = o?.kind;
   const cl = Math.cos(p.lean), sl = Math.sin(p.lean);
@@ -263,6 +263,13 @@ const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.
       <group position={H} rotation={[p.tilt, p.turn, p.roll, "YXZ"]}>
         <mesh geometry={G.head} material={mat} />
         <FaceMesh f={p.face} M={M} G={G} blush={blush} />
+        {hair && <>
+          <mesh geometry={G.hairCap} material={hair} rotation-x={-0.5} />
+          <mesh geometry={G.ball} material={hair} position={[0.03, 0.15, 0.1]} rotation={[0.5, 0, -0.35]} scale={[0.15, 0.06, 0.09]} />
+          <mesh geometry={G.ball} material={hair} position={[-0.07, 0.14, 0.09]} rotation={[0.5, 0, 0.5]} scale={[0.1, 0.05, 0.08]} />
+          {[1, -1].map((k) => <mesh key={k} geometry={G.ball} material={hair} position={[k * 0.185, 0.02, -0.04]} scale={[0.035, 0.09, 0.07]} />)}
+          {[1, -1].map((k) => <mesh key={`e${k}`} geometry={G.ball} material={mat} position={[k * 0.2, -0.01, -0.01]} scale={[0.03, 0.05, 0.04]} />)}
+        </>}
       </group>
       {extra}
     </group>
@@ -477,7 +484,8 @@ const useKit = () => {
       opening: wrap([[0.002, 0.13], [0.006, 0.13], [0.03, 0.02], [0.07, -0.07], [0.066, -0.072], [0.026, 0.02]], 0.004, 0.176, 0.001),
       skirt: new THREE.CylinderGeometry(0.162, 0.184, 0.3, 32),
       btn: new THREE.CylinderGeometry(0.012, 0.012, 0.006, 20),
-      backCollar: new THREE.TorusGeometry(0.1, 0.028, 10, 20, Math.PI), cylFlare: new THREE.CylinderGeometry(0.16, 0.178, 0.16, 24),
+      backCollar: new THREE.TorusGeometry(0.1, 0.028, 10, 20, Math.PI),
+      hairCap: new THREE.SphereGeometry(0.213, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.52), cylFlare: new THREE.CylinderGeometry(0.16, 0.178, 0.16, 24),
     };
     const glow = glowTex();
     const sp = (color: string, op: number) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -669,6 +677,8 @@ const House: React.FC<{ v: View; aspect: number }> = ({ v, aspect }) => {
       box: new THREE.MeshPhysicalMaterial({ color: "#e8f0ff", roughness: 0.2, transmission: 0.3, transparent: true, opacity: 0.9 }), food: std("#8bc34a", 0.7),
       shirts: SHIRT_C.map((c) => std(c, 0.85)), plant: std("#2f6b3a", 0.8), pot: std("#b5653a", 0.7),
       tv: add2("#7fa8ff"), spot: add2("#ffd9a0"),
+      skin: new THREE.MeshPhysicalMaterial({ color: "#e2aa80", roughness: 0.52, sheen: 0.6, sheenColor: new THREE.Color("#ffcfb0"), clearcoat: 0.15, envMapIntensity: 0.45 }),
+      hair: new THREE.MeshPhysicalMaterial({ color: "#2e1c12", roughness: 0.45, sheen: 1, sheenColor: new THREE.Color("#8a5a3a"), envMapIntensity: 0.5 }),
     };
   }, []);
   setCam(camera as THREE.PerspectiveCamera, v, aspect);
@@ -763,7 +773,7 @@ const House: React.FC<{ v: View; aspect: number }> = ({ v, aspect }) => {
       <mesh geometry={G.plane} material={M.jan} position={[11.3, 2.2, -1.155]} scale={[0.78, 0.78, 1]} />
       {/* boneco */}
       <Shadow K={K} x={a.pos[0]} z={a.pos[2] + 0.1} w={0.8} />
-      <Figure p={a.pose} pos={a.pos} yaw={a.yaw} mat={M.guy} M={M} G={G} o={{ kind: "shirt", top: M.shirt, pants: M.slacks, shoes: M.shoeBrown }} />
+      <Figure p={a.pose} pos={a.pos} yaw={a.yaw} mat={X.skin} hair={X.hair} blush={M.blush} M={M} G={G} o={{ kind: "shirt", top: M.shirt, pants: M.slacks, shoes: M.shoeBrown }} />
       {a.hold === "shirt" && <Box K={K} p={[hp[0] + 0.05, hp[1] - 0.18, hp[2] + 0.12]} s={[0.3, 0.38, 0.03]} r={[0, 0.3, 0]} m={X.shirts[v.day === 1 ? Math.floor(lt * 2.4) % 8 : 1]} round />}
       {a.hold === "box" && <Box K={K} p={[hp[0], hp[1] - 0.02, hp[2]]} s={[0.17, 0.1, 0.17]} r={[0, a.yaw, 0]} m={X.box} round />}
       {a.hold === "phone" && <>
