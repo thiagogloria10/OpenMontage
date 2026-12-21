@@ -133,7 +133,9 @@ const Bone: React.FC<{ a: THREE.Vector3; b: THREE.Vector3; r: number; mat: THREE
     </>
   );
 };
-const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.Material; M: any; G: any; blush?: THREE.Material; extra?: React.ReactNode }> = ({ p, pos, yaw, rz = 0, mat, M, G, blush, extra }) => {
+type Outfit = { top: THREE.Material; sleeve?: THREE.Material; pants: THREE.Material; shoes: THREE.Material };
+const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.Material; M: any; G: any; blush?: THREE.Material; extra?: React.ReactNode; o?: Outfit }> = ({ p, pos, yaw, rz = 0, mat, M, G, blush, extra, o }) => {
+  const top = o?.top ?? mat, slv = o?.sleeve ?? top, pants = o?.pants ?? mat, shoes = o?.shoes ?? mat;
   const cl = Math.cos(p.lean), sl = Math.sin(p.lean);
   const C = new THREE.Vector3(0, 0.55 * cl, 0.55 * sl);
   const T0 = new THREE.Vector3(0, 0.12 * cl, 0.12 * sl), T1 = new THREE.Vector3(0, 0.48 * cl, 0.48 * sl);
@@ -145,22 +147,25 @@ const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.
     const S = C.clone().add(new THREE.Vector3(sx * 0.17, -0.03 * cl, -0.03 * sl));
     const poleA = p.pole ? vec(p.pole[i]) : new THREE.Vector3(sx * 0.7, -1, -0.5);
     const a = ik(S, vec(p.hands[i]), UA, FA, poleA);
-    limbs.push(<mesh key={`s${i}`} geometry={G.ball} material={mat} position={S} scale={[0.065, 0.065, 0.065]} />);
-    limbs.push(<Bone key={`u${i}`} a={S} b={a.E} r={0.06} mat={mat} G={G} />);
-    limbs.push(<Bone key={`f${i}`} a={a.E} b={a.T} r={0.055} mat={mat} G={G} />);
+    limbs.push(<mesh key={`s${i}`} geometry={G.ball} material={top} position={S} scale={[0.072, 0.072, 0.072]} />);
+    limbs.push(<Bone key={`u${i}`} a={S} b={a.E} r={o ? 0.068 : 0.06} mat={slv} G={G} />);
+    limbs.push(<Bone key={`f${i}`} a={a.E} b={a.T.clone().lerp(a.E, o ? 0.12 : 0)} r={o ? 0.062 : 0.055} mat={slv} G={G} />);
+    if (o) limbs.push(<Bone key={`w${i}`} a={a.T.clone().lerp(a.E, 0.14)} b={a.T} r={0.045} mat={mat} G={G} />);
     limbs.push(<mesh key={`h${i}`} geometry={G.ball} material={mat} position={a.T} scale={[0.068, 0.068, 0.068]} />);
     // perna
     const Hj = new THREE.Vector3(sx * 0.09, 0.02, 0);
     const l = ik(Hj, vec(p.feet[i]), TH, SH, new THREE.Vector3(sx * 0.15, 0.2, 1));
-    limbs.push(<mesh key={`p${i}`} geometry={G.ball} material={mat} position={Hj} scale={[0.08, 0.08, 0.08]} />);
-    limbs.push(<Bone key={`t${i}`} a={Hj} b={l.E} r={0.075} mat={mat} G={G} />);
-    limbs.push(<Bone key={`k${i}`} a={l.E} b={l.T} r={0.07} mat={mat} G={G} />);
-    limbs.push(<mesh key={`o${i}`} geometry={G.ball} material={mat} position={[l.T.x, l.T.y - 0.035, l.T.z + 0.06]} scale={[0.075, 0.06, 0.13]} />);
+    limbs.push(<mesh key={`p${i}`} geometry={G.ball} material={pants} position={Hj} scale={[0.085, 0.085, 0.085]} />);
+    limbs.push(<Bone key={`t${i}`} a={Hj} b={l.E} r={o ? 0.082 : 0.075} mat={pants} G={G} />);
+    limbs.push(<Bone key={`k${i}`} a={l.E} b={l.T} r={o ? 0.074 : 0.07} mat={pants} G={G} />);
+    limbs.push(<mesh key={`o${i}`} geometry={G.ball} material={shoes} position={[l.T.x, l.T.y - 0.035, l.T.z + 0.06]} scale={[0.075, 0.06, 0.13]} />);
   });
   return (
     <group position={pos} rotation={[0, yaw, rz]}>
-      <mesh geometry={G.ball} material={mat} position={T0} scale={[0.15, 0.15, 0.15]} />
-      <Bone a={T0} b={T1} r={0.15} mat={mat} G={G} />
+      <mesh geometry={G.ball} material={o ? pants : mat} position={T0} scale={[0.155, 0.155, 0.155]} />
+      <Bone a={T0} b={T1} r={o ? 0.158 : 0.15} mat={top} G={G} />
+      {o && <mesh geometry={G.ball} material={top} position={T1} scale={[0.158, 0.1, 0.158]} />}
+      {o && <mesh geometry={G.cyl} material={mat} position={[0, 0.7 * cl, 0.7 * sl]} rotation-x={p.lean} scale={[0.06, 0.12, 0.06]} />}
       {limbs}
       <group position={H} rotation={[p.tilt, p.turn, p.roll, "YXZ"]}>
         <mesh geometry={G.head} material={mat} />
@@ -269,7 +274,14 @@ const useKit = () => {
       metal: std("#3c3f4c", 0.4, 0.7), frame: std("#2b3a66", 0.6),
       phone: new THREE.MeshStandardMaterial({ color: "#0d0f18", roughness: 0.3, metalness: 0.4 }),
       phoneScr: new THREE.MeshBasicMaterial({ color: "#9fc4ff", toneMapped: false }),
-      tie: std("#9a1f28", 0.5), hair: std("#e9e8ee", 0.7), bag: std("#3a2a1c", 0.6),
+      tie: std("#9a1f28", 0.5),
+      hoodie: new THREE.MeshPhysicalMaterial({ color: "#2f5fc4", roughness: 0.9, sheen: 1, sheenColor: new THREE.Color("#8fb0ff"), sheenRoughness: 0.6, envMapIntensity: 0.4 }),
+      jeans: std("#27324a", 0.9), sneaker: std("#f2f2f0", 0.6),
+      shirt: new THREE.MeshPhysicalMaterial({ color: "#efece4", roughness: 0.75, sheen: 0.6, sheenColor: new THREE.Color("#ffffff"), envMapIntensity: 0.4 }),
+      slacks: std("#1d2436", 0.8), shoeBrown: std("#4a2c1a", 0.35, 0.1), shoeBlack: std("#121318", 0.3, 0.2),
+      suit: new THREE.MeshPhysicalMaterial({ color: "#1f2b4a", roughness: 0.6, sheen: 0.6, sheenColor: new THREE.Color("#5a6a9a"), envMapIntensity: 0.5 }),
+      suitBoss: new THREE.MeshPhysicalMaterial({ color: "#2c2e38", roughness: 0.6, sheen: 0.5, sheenColor: new THREE.Color("#6a6e80"), envMapIntensity: 0.5 }),
+      collar: std("#f4f2ec", 0.7), hood: new THREE.MeshPhysicalMaterial({ color: "#284f9f", roughness: 0.9, sheen: 1, sheenColor: new THREE.Color("#8fb0ff") }), hair: std("#e9e8ee", 0.7), bag: std("#3a2a1c", 0.6),
       jan: new THREE.MeshBasicMaterial({ map: jan.tx, toneMapped: false }),
       dip: new THREE.MeshStandardMaterial({ map: dip.tx, roughness: 0.8, emissive: "#ffffff", emissiveMap: dip.tx, emissiveIntensity: 0.25 }),
       poster: new THREE.MeshStandardMaterial({ map: pos.tx, roughness: 0.8 }),
@@ -374,11 +386,11 @@ const PanelYou: React.FC<{ t: number }> = ({ t }) => {
         return <Box key={i} K={K} p={[x, 0.025, z]} s={[0.16 * k, 0.04 * k, 0.1 * k]} r={[0, hash(i, 3) * 3, 0]} m={M.wrap[i % 3]} />;
       })}
       <Shadow K={K} x={pos[0]} z={0.35} w={0.8} y={0.006} />
-      <Figure p={pose} pos={pos} yaw={YY} mat={M.you} M={M} G={G}
-        extra={<group position={[h0[0] - 0.03, h0[1] + 0.02, h0[2] - 0.02]} rotation={[0.35 - nap * 1.4, Math.PI, 0]}>
+      <Figure p={pose} pos={pos} yaw={YY} mat={M.you} M={M} G={G} o={{ top: M.hoodie, pants: M.jeans, shoes: M.sneaker }}
+        extra={<><group rotation-x={pose.lean}><mesh geometry={G.ball} material={M.hood} position={[0, 0.66, -0.1]} scale={[0.19, 0.1, 0.13]} /><Box K={K} p={[0, 0.2, 0.15]} s={[0.2, 0.1, 0.02]} m={M.hood} round /></group><group position={[h0[0] - 0.03, h0[1] + 0.02, h0[2] - 0.02]} rotation={[0.35 - nap * 1.4, Math.PI, 0]}>
           <Box K={K} p={[0, 0, 0]} s={[0.095, 0.17, 0.014]} m={M.phone} />
           <mesh geometry={G.plane} material={M.phoneScr} position={[0, 0, -0.008]} rotation-y={Math.PI} scale={[0.082, 0.152, 1]} />
-        </group>} />
+        </group></>} />
       <sprite material={S.phone} position={[ph[0], ph[1] + 0.05, ph[2] + 0.02]} scale={[0.8 * scr, 0.8 * scr, 1]} />
     </>
   );
@@ -475,8 +487,8 @@ const PanelSomeone: React.FC<{ t: number }> = ({ t }) => {
         {[[0.19, 0.19], [-0.19, 0.19], [0.19, -0.19], [-0.19, -0.19]].map(([x, z], i) => <Box key={i} K={K} p={[x, 0.22, z]} s={[0.04, 0.44, 0.04]} m={M.chair} />)}
       </group>}
       <Shadow K={K} x={pos[0] + 0.1} z={pos[2] + 0.15} w={0.75} y={0.006} />
-      <Figure p={pose} pos={pos} yaw={yaw} mat={M.guy} M={M} G={G}
-        extra={st > 0.3 ? <group rotation-x={pose.lean}><Box K={K} p={[0, 0.36, 0.145]} s={[0.07, 0.3, 0.02]} m={M.tie} /><Box K={K} p={[0, 0.52, 0.15]} s={[0.09, 0.06, 0.03]} m={M.tie} /></group> : null} />
+      <Figure p={pose} pos={pos} yaw={yaw} mat={M.guy} M={M} G={G} o={st > 0.3 ? { top: M.suit, pants: M.slacks, shoes: M.shoeBlack } : { top: M.shirt, pants: M.slacks, shoes: M.shoeBrown }}
+        extra={st > 0.3 ? <group rotation-x={pose.lean}><Box K={K} p={[0, 0.5, 0.152]} s={[0.13, 0.13, 0.012]} r={[0, 0, Math.PI / 4]} m={M.collar} /><Box K={K} p={[0, 0.37, 0.166]} s={[0.065, 0.28, 0.014]} m={M.tie} /><Box K={K} p={[0, 0.52, 0.17]} s={[0.075, 0.055, 0.02]} m={M.tie} /><Box K={K} p={[0.055, 0.6, 0.12]} s={[0.07, 0.05, 0.06]} r={[0.3, 0, -0.5]} m={M.collar} /><Box K={K} p={[-0.055, 0.6, 0.12]} s={[0.07, 0.05, 0.06]} r={[0.3, 0, 0.5]} m={M.collar} /></group> : null} />
       {st > 0.3 && <Box K={K} p={[bag[0], bag[1] - 0.12, bag[2]]} s={[0.34, 0.24, 0.08]} m={M.bag} round r={[0, yaw, 0]} />}
     </>
   );
@@ -573,23 +585,23 @@ const OfficeWorld: React.FC<{ t: number }> = ({ t }) => {
       <Shadow K={K} x={s.pB[0]} z={s.pB[2] + 0.05} w={0.7} />
       {showYou && <Shadow K={K} x={s.pY[0]} z={s.pY[2] + 0.05} w={0.7} />}
       {/* ALGUÉM (de gravata) */}
-      <Figure p={s.poseA} pos={s.pA} yaw={s.yawA} mat={M.guy} M={M} G={G}
-        extra={<group rotation-x={s.poseA.lean}><Box K={K} p={[0, 0.36, 0.145]} s={[0.07, 0.3, 0.02]} m={M.tie} /><Box K={K} p={[0, 0.52, 0.15]} s={[0.09, 0.06, 0.03]} m={M.tie} /></group>} />
+      <Figure p={s.poseA} pos={s.pA} yaw={s.yawA} mat={M.guy} M={M} G={G} o={{ top: M.suit, pants: M.slacks, shoes: M.shoeBlack }}
+        extra={<group rotation-x={s.poseA.lean}><Box K={K} p={[0, 0.5, 0.152]} s={[0.13, 0.13, 0.012]} r={[0, 0, Math.PI / 4]} m={M.collar} /><Box K={K} p={[0, 0.37, 0.166]} s={[0.065, 0.28, 0.014]} m={M.tie} /><Box K={K} p={[0, 0.52, 0.17]} s={[0.075, 0.055, 0.02]} m={M.tie} /><Box K={K} p={[0.055, 0.6, 0.12]} s={[0.07, 0.05, 0.06]} r={[0.3, 0, -0.5]} m={M.collar} /><Box K={K} p={[-0.055, 0.6, 0.12]} s={[0.07, 0.05, 0.06]} r={[0.3, 0, 0.5]} m={M.collar} /></group>} />
       <sprite material={S.gold} position={[s.pA[0], s.pA[1] + 0.5, s.pA[2]]} scale={[1.6, 2.2, 1]} />
       {/* chefe: cabelo branco e gravata */}
-      <Figure p={s.poseB} pos={s.pB} yaw={s.yawB} mat={M.boss} M={M} G={G}
+      <Figure p={s.poseB} pos={s.pB} yaw={s.yawB} mat={M.boss} M={M} G={G} o={{ top: M.suitBoss, pants: M.suitBoss, shoes: M.shoeBlack }}
         extra={<>
-          <group rotation-x={s.poseB.lean}><Box K={K} p={[0, 0.36, 0.145]} s={[0.07, 0.3, 0.02]} m={M.tie} /><Box K={K} p={[0, 0.52, 0.15]} s={[0.09, 0.06, 0.03]} m={M.tie} /></group>
+          <group rotation-x={s.poseB.lean}><Box K={K} p={[0, 0.5, 0.152]} s={[0.13, 0.13, 0.012]} r={[0, 0, Math.PI / 4]} m={M.collar} /><Box K={K} p={[0, 0.37, 0.166]} s={[0.065, 0.28, 0.014]} m={M.tie} /><Box K={K} p={[0, 0.52, 0.17]} s={[0.075, 0.055, 0.02]} m={M.tie} /><Box K={K} p={[0.055, 0.6, 0.12]} s={[0.07, 0.05, 0.06]} r={[0.3, 0, -0.5]} m={M.collar} /><Box K={K} p={[-0.055, 0.6, 0.12]} s={[0.07, 0.05, 0.06]} r={[0.3, 0, 0.5]} m={M.collar} /></group>
           <group rotation-y={s.poseB.turn}><mesh geometry={G.ball} material={M.hair} position={[0, 0.98, -0.05]} scale={[0.205, 0.13, 0.2]} /></group>
         </>} />
       {/* VOCÊ chegando com o celular */}
       {showYou && <>
         <pointLight position={[ph[0], ph[1] + 0.1, ph[2] + 0.15]} intensity={2.2} distance={2} decay={1.4} color="#7fa8ff" />
-        <Figure p={s.poseY} pos={s.pY} yaw={s.yawY} mat={M.you} M={M} G={G}
-          extra={<group position={[s.phoneH[0] - 0.02, s.phoneH[1] + 0.03, s.phoneH[2] - 0.02]} rotation={[-0.5, -0.4, 0]}>
+        <Figure p={s.poseY} pos={s.pY} yaw={s.yawY} mat={M.you} M={M} G={G} o={{ top: M.hoodie, pants: M.jeans, shoes: M.sneaker }}
+          extra={<><group rotation-x={s.poseY.lean}><mesh geometry={G.ball} material={M.hood} position={[0, 0.66, -0.1]} scale={[0.19, 0.1, 0.13]} /><Box K={K} p={[0, 0.2, 0.15]} s={[0.2, 0.1, 0.02]} m={M.hood} round /></group><group position={[s.phoneH[0] - 0.02, s.phoneH[1] + 0.03, s.phoneH[2] - 0.02]} rotation={[-0.5, -0.4, 0]}>
             <Box K={K} p={[0, 0, 0]} s={[0.075, 0.14, 0.012]} m={M.phone} />
             <mesh geometry={G.plane} material={M.phoneScr} position={[0, 0, -0.007]} rotation-y={Math.PI} scale={[0.065, 0.125, 1]} />
-          </group>} />
+          </group></>} />
         <sprite material={S.phone} position={[ph[0], ph[1] + 0.05, ph[2] + 0.1]} scale={[0.8, 0.8, 1]} />
       </>}
     </>
