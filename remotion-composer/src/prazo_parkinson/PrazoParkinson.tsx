@@ -17,7 +17,7 @@ const GOLD = "#e8b04b";
 const WHITE = "#f4f1ea";
 const BG = "#06070b";
 
-export const CARD_T = 28.2;
+export const CARD_T = 29.4;
 export const TOTAL = CARD_T + CARTAO_DUR;
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -37,6 +37,7 @@ const useFonts = () => {
       new FontFace(INTER, `url(${staticFile(`${D}/inter-latin-600-normal.woff2`)})`, { weight: "600" }),
       new FontFace(INTER, `url(${staticFile(`${D}/inter-latin-800-normal.woff2`)})`, { weight: "800" }),
       new FontFace(SERIF, `url(${staticFile(`${D}/playfair-display-latin-700-italic.woff2`)})`, { weight: "700", style: "italic" }),
+      new FontFace("BarlowPP", `url(${staticFile(`${D}/barlow-condensed-latin-700-normal.woff2`)})`, { weight: "700" }),
     ];
     Promise.all(fs.map((f) => f.load())).then((l) => { l.forEach((f) => document.fonts.add(f)); return document.fonts.ready; })
       .then(() => setOk(true)).catch(() => setOk(true));
@@ -523,112 +524,193 @@ const drawPiso = (x: CanvasRenderingContext2D) => {
 
 
 
+
 // ------------------------------------------------------------------ roteiro
-const T_RW0 = 3.0, T_D1 = 4.2, T_D2 = 9.4, DLEN = 2.0, T_D7 = 19.4, T_FIM = 23.6;
+const T_RW0 = 3.0, T_D1 = 4.2, T_D2 = 9.4, DLEN = 2.0, T_D7 = 19.4, T_FIM = 23.6, T_FRASE = T_FIM + 1.7, T_EPI = 27.4;
 const T_DONE = T_D1 + 0.55 * (T_D2 - T_D1);   // a tarefa de cima termina
-type St = { d: number; u: number; rw: boolean; intro: boolean; fim: boolean };
+type St = { d: number; u: number; rw: boolean; intro: boolean; fim: boolean; epi: boolean };
 const stAt = (t: number): St => {
-  if (t < T_RW0) return { d: 7, u: 0.97, rw: false, intro: true, fim: false };
-  if (t < T_D1) { const k = (t - T_RW0) / (T_D1 - T_RW0); const x = 7 - k * 6.2; return { d: Math.max(1, Math.ceil(x)), u: 1 - (x % 1 || 0), rw: true, intro: false, fim: false }; }
-  if (t < T_D2) return { d: 1, u: (t - T_D1) / (T_D2 - T_D1), rw: false, intro: false, fim: false };
-  if (t < T_D7) { const i = Math.floor((t - T_D2) / DLEN); return { d: 2 + i, u: (t - T_D2 - i * DLEN) / DLEN, rw: false, intro: false, fim: false }; }
-  if (t < T_FIM) return { d: 7, u: (t - T_D7) / (T_FIM - T_D7), rw: false, intro: false, fim: false };
-  return { d: 7, u: 1, rw: false, intro: false, fim: true };
+  const b = { rw: false, intro: false, fim: false, epi: false };
+  if (t < T_RW0) return { ...b, d: 7, u: 0.97, intro: true };
+  if (t < T_D1) { const k = (t - T_RW0) / (T_D1 - T_RW0); const x = 7 - k * 6.2; return { ...b, d: Math.max(1, Math.ceil(x)), u: 1 - (x % 1 || 0), rw: true }; }
+  if (t < T_D2) return { ...b, d: 1, u: (t - T_D1) / (T_D2 - T_D1) };
+  if (t < T_D7) { const i = Math.floor((t - T_D2) / DLEN); return { ...b, d: 2 + i, u: (t - T_D2 - i * DLEN) / DLEN }; }
+  if (t < T_FIM) return { ...b, d: 7, u: (t - T_D7) / (T_FIM - T_D7) };
+  if (t < T_EPI) return { ...b, d: 7, u: 1, fim: true };
+  const k = clamp01((t - T_EPI) / (CARD_T - T_EPI)) * 7; const i = Math.min(6, Math.floor(k));
+  return { ...b, d: 1 + i, u: Math.min(0.999, k - i), epi: true };
 };
-// relógio (minutos do dia)
 const clockMin = (s: St) => {
   if (s.intro) return 23 * 60 + 58;
-  if (s.d === 7) return s.fim ? 24 * 60 : lerp(20 * 60, 24 * 60 - 0.5, Math.pow(s.u, 0.8));
+  if (s.d === 7 && !s.epi) return s.fim ? 24 * 60 + 2 : lerp(20 * 60, 24 * 60 - 0.5, Math.pow(s.u, 0.8));
   if (s.d === 1) return s.u < 0.55 ? lerp(8 * 60, 9 * 60, s.u / 0.55) : lerp(9 * 60, 22 * 60, (s.u - 0.55) / 0.45);
   return lerp(8 * 60, 22 * 60, s.u);
 };
 const fmtClock = (m: number) => { const mm = Math.floor(m) % (24 * 60); return `${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")}`; };
-// tempo gasto (minutos)
 const HRS = [0, 1, 2, 3, 5, 8, 11, 14];
 const spent = (s: St, top: boolean) => {
   if (top) return s.d === 1 && !s.intro ? Math.min(60, (s.u / 0.55) * 60) : 60;
   if (s.intro) return 13 * 60;
-  return lerp(HRS[s.d - 1], HRS[s.d], s.d === 7 && !s.fim ? s.u : Math.min(1, s.u)) * 60;
+  return lerp(HRS[s.d - 1], HRS[s.d], s.fim ? 1 : s.u) * 60;
 };
-const fmtSpent = (m: number) => (m < 59.5 ? `${Math.round(m)} min` : `${Math.round(m / 60)} ${Math.round(m / 60) === 1 ? "hora" : "horas"}`);
-const NOTES = [0, 2, 5, 9, 14, 20, 26, 32];
-const notesAt = (s: St) => (s.intro ? 30 : Math.round(lerp(NOTES[s.d - 1], NOTES[s.d], s.d === 1 ? 0 : clamp01(s.u * 1.5))));
+const fmtSpent = (m: number): [string, string] => (m < 59.5 ? [`${Math.round(m)}`, "MIN"] : [`${Math.round(m / 60)}`, Math.round(m / 60) === 1 ? "HORA" : "HORAS"]);
+const grow = (s: St, A: number[]) => (s.intro ? A[7] : Math.round(lerp(A[s.d - 1], A[s.d], s.fim ? 1 : clamp01(s.u * 1.4))));
+const NOTES = [0, 0, 2, 7, 11, 16, 22, 30];
+const BALLS = [0, 0, 3, 4, 6, 8, 11, 16];
+const BOOKS = [0, 0, 0, 2, 7, 11, 14, 16];
+const STRS = [0, 0, 0, 0, 0, 0, 6, 12];
 const done = (s: St) => s.intro || s.d > 1 || s.u >= 0.55;
 
 // ------------------------------------------------------------------ espaço
-const XD = 1.0;                       // quadril sentado na mesa
+const XD = 1.0;
 const DESK_C: V3 = [XD + 0.62, 0.74, -0.28];
 const BED = { x0: -1.95, x1: -0.15, L: 0.48 };
 const WIN = { x: -0.05, y: 1.55, w: 0.8, h: 0.72 };
+const DOOR = { x0: 2.3, x1: 2.85, c: 2.575 };
+const BIN: V3 = [2.12, 0, 0.12];
 const DY = Math.PI / 2 - 0.3;
+const NOTE_P: V3[] = Array.from({ length: 30 }, (_, i) => [0.72 + hash(i, 1) * 1.45, 1.05 + hash(i, 2) * 1.15, -0.594 + i * 0.0004]);
+const POSTER: V3 = [1.5, 1.72, -0.592];
 
 FACE.relax = { brow: -0.2, browUp: 0.01, smile: 0.9, open: 0, eye: 1, lid: 0.55, look: 0.2, blush: 0.4 };
 FACE.estresse = { brow: -0.75, browUp: 0.018, smile: -0.55, open: 0.25, eye: 1.15, lid: 0, look: -0.5, blush: 0 };
 FACE.brava = { brow: 0.7, browUp: -0.008, smile: -0.45, open: 0, eye: 0.9, lid: 0.45, look: 0, blush: 0 };
+FACE.animado = { brow: -0.3, browUp: 0.02, smile: 1, open: 0.55, eye: 1.15, lid: 0, look: 0.2, blush: 0.9 };
+FACE.rindo = { brow: -0.35, browUp: 0.016, smile: 1, open: 0.5, eye: 1, lid: 0.7, look: 0.3, blush: 0.8 };
+FACE.surto = { brow: -0.85, browUp: 0.026, smile: -0.3, open: 0.45, eye: 1.3, lid: 0, look: -0.6, blush: 0 };
+FACE.morde = { brow: 0.3, browUp: 0.004, smile: -0.2, open: 0, eye: 1.05, lid: 0.2, look: 0.6, blush: 0 };
+FACE.entediado = { brow: -0.25, browUp: 0, smile: -0.3, open: 0, eye: 0.9, lid: 0.65, look: -0.5, blush: 0 };
 
-type Act = { pose: Pose; pos: V3; yaw: number; rz: number; hold?: "phone" | "book" };
+type Hold = "phone" | "book" | "pencil";
+type Act = { pose: Pose; pos: V3; yaw: number; rz: number; hold?: Hold; vis?: boolean; door?: number; sleepZ?: boolean };
 const deskA = (face: Face, t: number, speed = 14, amp = 0.02, extra?: Partial<Pose>): Act => {
   const w = Math.sin(t * speed) * amp;
   return { pose: { lean: 0.15, turn: -0.1, tilt: 0.2, roll: 0, face, hands: [[0.13 + w, 0.25, 0.44], [-0.13 - w, 0.25, 0.44]], feet: SIT_FEET, ...extra }, pos: [XD, 0.56, -0.25], yaw: DY, rz: 0 };
 };
-const lieBed = (face: Face): Act => ({ pose: { lean: 0, turn: 0, tilt: 0, roll: 0, face, hands: [[0.12, -0.02, 0.14], [-0.12, -0.02, 0.14]], feet: standFeet }, pos: [-1.08, BED.L + 0.19, -0.05], yaw: 0, rz: -Math.PI / 2 });
-const sitBed = (face: Face, hold?: "phone" | "book"): Act => ({ pose: { lean: 0.12, turn: 0.05, tilt: 0.25, roll: 0, face, hands: [[0.1, 0.42, 0.36], [-0.1, 0.42, 0.36]], feet: SIT_FEET }, pos: [-0.9, BED.L + 0.08, 0.2], yaw: 0.25, rz: 0, hold });
+const LIE_POS: V3 = [-1.08, BED.L + 0.19, -0.05];
+const lieBed = (face: Face, hands: [V3, V3] = [[0.12, -0.02, 0.14], [-0.12, -0.02, 0.14]], feet: [V3, V3] = standFeet): Act => ({ pose: { lean: 0, turn: 0, tilt: 0, roll: 0, face, hands, feet }, pos: LIE_POS, yaw: 0, rz: -Math.PI / 2 });
+const sitBed = (face: Face, hold?: Hold): Act => ({ pose: { lean: 0.12, turn: 0.05, tilt: 0.25, roll: 0, face, hands: [[0.1, 0.42, 0.36], [-0.1, 0.42, 0.36]], feet: SIT_FEET }, pos: [-0.9, BED.L + 0.08, 0.2], yaw: 0.25, rz: 0, hold });
 const standA = (x: number, z: number, yaw: number, face: Face, extra?: Partial<Pose>): Act => ({ pose: { lean: 0.03, turn: 0, tilt: -0.02, roll: 0, face, hands: hang, feet: standFeet, ...extra }, pos: [x, STAND_HIP, z], yaw, rz: 0 });
+const blendA = (a: Act, b: Act, k: number): Act => ({ ...b, pose: blendPose(a.pose, b.pose, k), pos: mixV(a.pos, b.pos, k), yaw: lerp(a.yaw, b.yaw, k), rz: lerp(a.rz, b.rz, k) });
+// ponto local do boneco → mundo (aplica rz e depois yaw)
+const toW = (a: Act, l: V3): V3 => { const c = Math.cos(a.rz), s = Math.sin(a.rz); return L2W(a.pos, a.yaw, [l[0] * c - l[1] * s, l[0] * s + l[1] * c, l[2]]); };
 
 // em cima: prazo de 1 dia
 const topAt = (s: St, t: number): Act => {
   const bl = (f: Face) => blink(f, t, 1);
-  if (s.intro || s.d === 7) return lieBed(FACE.sono);
-  if (s.d === 1) {
-    if (s.u < 0.55) return deskA(bl(FACE.foco), t);
-    const k = bell(s.u, 0.56, 0.78, 0.06);
-    const a = deskA(bl(mixFace(FACE.foco, FACE.feliz, er(s.u, 0.55, 0.6))), t, 0, 0);
-    a.pose.hands = [mixV(a.pose.hands[0], [0.25, 1.0, 0.05], k), mixV(a.pose.hands[1], [-0.25, 1.0, 0.05], k)];
-    a.pose.lean -= 0.25 * er(s.u, 0.56, 0.7); a.pose.tilt -= 0.3 * er(s.u, 0.56, 0.7);
-    if (s.u > 0.78) { a.pose.hands = [[0.1, 0.8, -0.12], [-0.1, 0.8, -0.12]]; a.pose.face = bl(FACE.relax); }
-    return a;
+  if (s.intro || (s.d === 7 && !s.epi) || (s.epi && s.d === 7)) return { ...lieBed(FACE.sono), sleepZ: true };
+  const u = s.u;
+  switch (s.d) {
+    case 1: {
+      if (u < 0.55) return { ...deskA(bl(FACE.foco), t, 13, 0.02), hold: "pencil" };
+      const a = deskA(bl(FACE.animado), t, 0, 0);
+      const k = bell(u, 0.56, 0.74, 0.05);
+      const pump = Math.max(0, Math.sin((u - 0.56) * 60)) * k;
+      a.pose.hands = [mixV(a.pose.hands[0], [0.22, 1.02 + 0.06 * pump, 0.08], k), mixV(a.pose.hands[1], [-0.22, 1.02, 0.08], k)];
+      a.pose.lean -= 0.25 * er(u, 0.56, 0.66); a.pose.tilt -= 0.35 * er(u, 0.56, 0.66);
+      if (u > 0.74) { const r = er(u, 0.74, 0.82); a.pose.hands = [mixV(a.pose.hands[0], [0.12, 0.82, -0.1], r), mixV(a.pose.hands[1], [-0.12, 0.82, -0.1], r)]; a.pose.face = bl(mixFace(FACE.animado, FACE.relax, r)); }
+      return a;
+    }
+    case 2: { const a = lieBed(bl(FACE.relax), [[0.13, 0.84, -0.12], [-0.13, 0.84, -0.12]], [[0.03, -0.755, 0.04], [-0.05, -0.7, 0.12]]); a.pose.turn = 0.15 * Math.sin(t * 1.2); return a; }
+    case 3: {
+      // sai de casa feliz
+      if (u < 0.12) return sitBed(bl(FACE.feliz));
+      const st = standA(-0.75, 0.55, 0, bl(FACE.feliz));
+      if (u < 0.22) return blendA(sitBed(bl(FACE.feliz)), st, ease((u - 0.12) / 0.1));
+      if (u < 0.6) { const k = (u - 0.22) / 0.38; const w = walk(t * 1.9); const a = standA(lerp(-0.75, DOOR.c, k), 0.55, DY, bl(FACE.feliz), { hands: w.hands, feet: w.feet, turn: -0.35 }); a.pos[1] += w.bob; a.door = er(u, 0.5, 0.6); return a; }
+      if (u < 0.67) return { ...standA(DOOR.c, 0.55, lerp(DY, Math.PI, ease((u - 0.6) / 0.07)), bl(FACE.feliz)), door: 1 };
+      if (u < 0.88) { const k = (u - 0.67) / 0.21; const w = walk(t * 1.9); const a = standA(DOOR.c, lerp(0.55, -1.4, k), Math.PI, bl(FACE.feliz), { hands: w.hands, feet: w.feet }); a.pos[1] += w.bob; a.door = 1; return a; }
+      return { ...lieBed(FACE.sono), vis: false, door: 1 - er(u, 0.9, 1.0) };
+    }
+    case 4: return { ...lieBed(bl(FACE.feliz), [[0.06, 0.5, 0.38], [-0.06, 0.5, 0.38]], [[0.03, -0.755, 0.04], [-0.05, -0.7, 0.12]]), hold: "book" };
+    case 5: { const a = sitBed(bl(FACE.rindo), "phone"); a.pose.tilt = 0.1 + 0.08 * Math.sin(t * 18); a.pose.lean = 0.05 + 0.05 * Math.sin(t * 18); return a; }
+    default: { const a = lieBed(bl(FACE.rindo), [[0.06, 0.62, 0.32], [-0.12, -0.02, 0.14]]); a.hold = "phone"; a.pose.turn = 0.06 * Math.sin(t * 16); return a; }
   }
-  if (s.d % 2 === 0) return lieBed(bl(FACE.relax));
-  return sitBed(bl(FACE.feliz), s.d === 3 ? "book" : "phone");
 };
 // embaixo: prazo de 7 dias
 const botAt = (s: St, t: number): Act => {
   const bl = (f: Face) => blink(f, t, 2);
-  if (s.intro) return deskA(bl(FACE.estresse), t, 26, 0.035);
+  const u = s.u;
+  const frantic = () => {
+    const pull = Math.max(0, Math.sin(t * 2.2)) > 0.93 ? 1 : 0;
+    const a = deskA(bl(FACE.surto), t, 32, 0.04, { lean: 0.28, tilt: 0.3 });
+    if (pull) { a.pose.hands = [[0.15, 0.86, 0.12], [-0.15, 0.86, 0.12]]; }
+    return a;
+  };
+  if (s.intro) return frantic();
   switch (s.d) {
-    case 1: { const ph = bell(s.u, 0.35, 0.75, 0.1); const a = deskA(bl(mixFace(FACE.neutro, FACE.tela, ph)), t, ph > 0.5 ? 0 : 12); if (ph > 0.5) { a.pose.hands = [[0.06, 0.62, 0.36], a.pose.hands[1]]; a.hold = "phone"; a.pose.tilt = 0.35; } return a; }
-    case 2: { const ph = er(s.u, 0.4, 0.5); const a = deskA(bl(mixFace(FACE.neutro, FACE.tela, ph)), t, ph > 0.5 ? 0 : 12); if (ph > 0.5) { a.pose.hands = [[0.06, 0.62, 0.36], [-0.12, 0.3, 0.3]]; a.hold = "phone"; a.pose.lean = -0.05; a.pose.tilt = 0.35; } return a; }
-    case 3: { const a = deskA(bl(FACE.pensa), t, 0, 0); a.pose.hands = [[0.05, 0.72, 0.36], [-0.13, 0.25, 0.44]]; return a; }
-    case 4: return standA(1.25, 0.15, Math.PI - 0.35, bl(FACE.pensa), { hands: [[0.06, 0.62, 0.32], [-0.2, 0.2, 0.2]], tilt: -0.25 });
-    case 5: return deskA(bl(FACE.cansado), t, 10, 0.02);
-    case 6: { const w = walk(t * 1.4, 0.7); const x = lerp(0.2, 0.8, 0.5 + 0.5 * Math.sin(t * 1.6)); const a = standA(x, 0.35, Math.cos(t * 1.6) > 0 ? Math.PI / 2 : -Math.PI / 2, bl(FACE.estresse), { hands: [[0.16, 0.86, 0.05], [-0.16, 0.86, 0.05]], feet: w.feet }); a.pos[1] += w.bob; return a; }
+    case 1: {
+      if (u < 0.45) { const a = deskA(bl(FACE.morde), t, 0, 0); a.pose.hands = [[0.04, 0.72 + 0.01 * Math.sin(t * 20), 0.37], [-0.13, 0.25, 0.44]]; a.hold = "pencil"; return a; }
+      if (u < 0.72) return { ...deskA(bl(FACE.neutro), t, 9, 0.015), hold: "pencil" };
+      const a = deskA(bl(mixFace(FACE.tela, FACE.feliz, 0.45)), t, 0, 0); a.pose.hands = [[0.06, 0.62, 0.36], [-0.12, 0.3, 0.3]]; a.hold = "phone"; a.pose.tilt = 0.35; a.pose.lean = 0.02; return a;
+    }
+    case 2: {
+      if (u < 0.4) return { ...deskA(bl(FACE.neutro), t, 11, 0.02), hold: "pencil" };
+      if (u < 0.58) { const a = deskA(bl(FACE.brava), t, 0, 0); const sq = Math.sin(t * 30) * 0.015; a.pose.hands = [[0.04 + sq, 0.42, 0.42], [-0.04 - sq, 0.42, 0.42]]; return a; }
+      if (u < 0.7) { const k = bell(u, 0.58, 0.7, 0.04); const a = deskA(bl(FACE.brava), t, 0, 0); a.pose.hands = [mixV([0.04, 0.42, 0.42], [0.3, 0.8, -0.15], k), [-0.13, 0.25, 0.44]]; a.pose.turn = 0.3 * k; return a; }
+      const a = deskA(bl(FACE.cansado), t, 0, 0); a.pose.hands = [[0.08, 0.64, 0.34], [-0.13, 0.25, 0.44]]; a.pose.roll = 0.12; a.pose.tilt = 0.1; return a;
+    }
+    case 3: { const step = Math.sin(t * 2) * 0.12; return standA(1.45 + step, 0.2, Math.PI - 0.45, bl(FACE.curioso), { hands: [[0.14, 0.62 + 0.05 * Math.sin(t * 6), 0.5], [-0.2, 0.1, 0.15]], tilt: -0.25 }); }
+    case 4: { const yawn = bell(u, 0.55, 0.85, 0.08); const a = deskA(bl(mixFace(FACE.entediado, FACE.boceja, yawn)), t, 0, 0); a.pose.hands = [[0.1, 0.45, 0.42], [-0.1, 0.45, 0.42]]; a.hold = "book"; a.pose.tilt = 0.3; return a; }
+    case 5: { const yawn = bell(u, 0.45, 0.75, 0.08); const a = deskA(bl(mixFace(FACE.cansado, FACE.boceja, yawn)), t, 8, 0.015, { lean: 0.22, tilt: 0.35 }); if (yawn > 0.3) a.pose.hands = [[0.06, 0.7, 0.34], [-0.13, 0.25, 0.44]]; return a; }
+    case 6: { const w = walk(t * 1.4, 0.7); const x = lerp(0.6, 1.6, 0.5 + 0.5 * Math.sin(t * 1.6)); const a = standA(x, 0.45, Math.cos(t * 1.6) > 0 ? Math.PI / 2 : -Math.PI / 2, bl(FACE.estresse), { hands: [[0.16, 0.86, 0.05], [-0.16, 0.86, 0.05]], feet: w.feet }); a.pos[1] += w.bob; return a; }
     default: {
-      const end = s.fim || s.u > 0.97;
-      if (!end) return deskA(bl(FACE.estresse), t, 30, 0.035);
-      const a = deskA(FACE.cansado, t, 0, 0, { lean: -0.1, tilt: -0.15 });
-      a.pose.hands = [[0.22, 0.05, 0.25], [-0.22, 0.05, 0.25]];
-      return a;
+      if (s.epi) return frantic();
+      const end = s.fim || u > 0.97;
+      if (!end) return frantic();
+      const a = deskA(FACE.cansado, t, 0, 0, { lean: -0.12, tilt: -0.2 }); a.pose.hands = [[0.22, 0.05, 0.25], [-0.22, 0.05, 0.25]]; return a;
     }
   }
 };
 
-// ------------------------------------------------------------------ janela
+// ------------------------------------------------------------------ câmera
+type Cam = { p: V3; l: V3; fov: number };
+const WIDE: Cam = { p: [0.3, 1.1, 5.4], l: [0.3, 0.95, 0], fov: 27 };
+const CLOSE: Cam = { p: [XD + 0.05, 1.18, 1.55], l: [XD + 0.45, 0.92, -0.3], fov: 34 };
+const camAt = (t: number, top: boolean): Cam => {
+  let k = t >= T_D1 && t < T_D2 ? 1 - er(t, T_D1 + 1.3, T_D1 + 2.4) : 0;
+  if (!top && t >= T_D7 && t < T_FIM) k = 0.55 * er(t, T_D7 + 0.6, T_FIM - 0.4);
+  const dr = Math.sin(t * 0.35) * 0.06;
+  return { p: [lerp(WIDE.p[0], CLOSE.p[0], k) + dr, lerp(WIDE.p[1], CLOSE.p[1], k), lerp(WIDE.p[2], CLOSE.p[2], k)], l: mixV(WIDE.l, CLOSE.l, k), fov: lerp(WIDE.fov, CLOSE.fov, k) };
+};
+const PW = 1000, PH = 530;
+const setCam = (cam: THREE.PerspectiveCamera, c: Cam) => { cam.fov = c.fov; cam.aspect = PW / PH; cam.near = 0.05; cam.far = 60; cam.position.set(...c.p); cam.lookAt(...c.l); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); };
+const proj = (c: Cam, w: V3): [number, number] => { const cam = new THREE.PerspectiveCamera(); setCam(cam, c); const v = new THREE.Vector3(...w).project(cam); return [(v.x + 1) * PW / 2, (1 - v.y) * PH / 2]; };
+
+// ------------------------------------------------------------------ texturas
+const drawParedeQ = (x: CanvasRenderingContext2D) => {
+  x.fillStyle = "#b8956c"; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 256; i += 32) { x.fillStyle = "rgba(255,240,210,.06)"; x.fillRect(i, 0, 14, 256); x.fillStyle = "rgba(0,0,0,.05)"; x.fillRect(i + 14, 0, 2, 256); }
+};
+const drawPisoQ = (x: CanvasRenderingContext2D) => {
+  for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? "#6b4a31" : "#734f34"; x.fillRect(0, i * 32, 256, 32); x.fillStyle = "rgba(0,0,0,.35)"; x.fillRect(0, i * 32, 256, 2); }
+  for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,220,180,${hash(i, 3) * 0.08})`; x.fillRect(hash(i, 1) * 256, hash(i, 2) * 256, 30, 1); }
+};
+const drawFeixe = (x: CanvasRenderingContext2D) => {
+  const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, "rgba(255,236,200,.9)"); g.addColorStop(1, "rgba(255,236,200,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 128, 256);
+  const h = x.createLinearGradient(0, 0, 128, 0); h.addColorStop(0, "rgba(0,0,0,1)"); h.addColorStop(0.25, "rgba(0,0,0,0)"); h.addColorStop(0.75, "rgba(0,0,0,0)"); h.addColorStop(1, "rgba(0,0,0,1)");
+  x.globalCompositeOperation = "destination-out"; x.fillStyle = h; x.fillRect(0, 0, 128, 256); x.globalCompositeOperation = "source-over";
+};
+const drawCartaz = (x: CanvasRenderingContext2D) => {
+  x.fillStyle = "#f4f1ea"; x.fillRect(0, 0, 128, 160);
+  ["#e74c3c", "#f39c12", "#f1c40f", "#2ecc71", "#3498db"].forEach((c, i) => { x.strokeStyle = c; x.lineWidth = 7; x.beginPath(); x.arc(64, 110, 48 - i * 8, Math.PI, 0); x.stroke(); });
+  x.fillStyle = "#2a2c34"; x.fillRect(16, 128, 96, 5); x.fillRect(16, 140, 70, 5);
+};
 const drawCeu = (x: CanvasRenderingContext2D, m: number) => {
   const h = m / 60;
   const day = clamp01(Math.min((h - 6) / 2, (20 - h) / 2));
   const dusk = clamp01(1 - Math.abs(h - 18.5) / 1.5);
   const g = x.createLinearGradient(0, 0, 0, 256);
-  const top = day > 0.5 ? "#4d8fdc" : "#060a1a", bot = day > 0.5 ? (dusk > 0.3 ? "#f2a65a" : "#bfe0ff") : "#141c3a";
-  g.addColorStop(0, top); g.addColorStop(1, bot); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
-  if (day <= 0.5) { for (let i = 0; i < 26; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + hash(i, 9) * 0.6})`; x.fillRect(hash(i, 1) * 256, hash(i, 2) * 150, 2, 2); } x.fillStyle = "#f4efd8"; x.beginPath(); x.arc(190, 54, 15, 0, Math.PI * 2); x.fill(); }
-  else { const sx = lerp(40, 220, clamp01((h - 7) / 12)), sy = 70 + Math.abs(h - 13) * 10; const sg = x.createRadialGradient(sx, sy, 0, sx, sy, 80); sg.addColorStop(0, "rgba(255,250,220,.9)"); sg.addColorStop(1, "rgba(255,240,200,0)"); x.fillStyle = sg; x.fillRect(0, 0, 256, 256); x.fillStyle = "#fff6d0"; x.beginPath(); x.arc(sx, sy, 18, 0, Math.PI * 2); x.fill(); }
-  for (let i = 0; i < 9; i++) { const bw = 22 + hash(i, 4) * 18, bh = 50 + hash(i, 5) * 70, bx = i * 30 - 6; x.fillStyle = day > 0.5 ? "#5f7594" : "#0a0f22"; x.fillRect(bx, 256 - bh, bw, bh); if (day <= 0.5) for (let j = 0; j < 6; j++) if (hash(i, j + 20) > 0.55) { x.fillStyle = "rgba(255,210,120,.8)"; x.fillRect(bx + 4 + (j % 2) * 9, 256 - bh + 8 + Math.floor(j / 2) * 14, 4, 6); } }
-  x.fillStyle = "#1a1c24"; x.fillRect(124, 0, 8, 256); x.fillRect(0, 124, 256, 8);
+  g.addColorStop(0, day > 0.5 ? "#6aa8e8" : "#0a1230"); g.addColorStop(1, day > 0.5 ? (dusk > 0.3 ? "#f2a65a" : "#d6ecff") : "#1d2a55"); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  if (day <= 0.5) { for (let i = 0; i < 26; i++) { x.fillStyle = `rgba(255,255,255,${0.3 + hash(i, 9) * 0.6})`; x.fillRect(hash(i, 1) * 256, hash(i, 2) * 150, 2, 2); } x.fillStyle = "#f4efd8"; x.beginPath(); x.arc(190, 54, 15, 0, Math.PI * 2); x.fill(); x.fillStyle = "#1d2a55"; x.beginPath(); x.arc(198, 48, 13, 0, Math.PI * 2); x.fill(); }
+  for (let i = 0; i < 9; i++) { const bw = 22 + hash(i, 4) * 18, bh = 50 + hash(i, 5) * 70, bx = i * 30 - 6; x.fillStyle = day > 0.5 ? "#8a9ab4" : "#141b38"; x.fillRect(bx, 256 - bh, bw, bh); if (day <= 0.5) for (let j = 0; j < 6; j++) if (hash(i, j + 20) > 0.55) { x.fillStyle = "rgba(255,210,120,.8)"; x.fillRect(bx + 4 + (j % 2) * 9, 256 - bh + 8 + Math.floor(j / 2) * 14, 4, 6); } }
+  x.fillStyle = "#e9e2d4"; x.fillRect(124, 0, 8, 256); x.fillRect(0, 124, 256, 8);
 };
 const NOTE_C = ["#f7d65a", "#ff8fa3", "#7cc7ff", "#8be38b", "#ffb35a"];
+const BOOK_C = ["#b8312f", "#2e6da4", "#2f8f5a", "#c98a2b", "#6b3fa0", "#d9d2c0"];
 
 // ------------------------------------------------------------------ quarto 3D (um por painel)
-const PW = 1000, PH = 530;
 const Sala: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
   const { camera } = useThree();
   const K = useKit(); const { M, G } = K;
@@ -637,55 +719,85 @@ const Sala: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
     const std = (color: string, rough = 0.8, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, envMapIntensity: 0.35 });
     const jan = mkCanvas(256, 256);
     return {
-      wall: new THREE.MeshStandardMaterial({ map: mk(256, 256, drawParede, 12, 3), roughness: 0.95, envMapIntensity: 0.2 }),
-      floor: new THREE.MeshStandardMaterial({ map: mk(256, 256, drawPiso, 6, 3), roughness: 0.7, envMapIntensity: 0.25 }),
-      trim: std("#121319", 0.7), frame: std("#1b1d24", 0.7), wood: std("#6a4328", 0.6), woodD: std("#3e2817", 0.8),
-      bed: std("#3a2a20", 0.8), mattress: std("#565b70", 0.85), pillow: std("#dcdee6", 0.85), blanket: std("#34507e", 0.9),
+      wall: new THREE.MeshStandardMaterial({ map: mk(256, 256, drawParedeQ, 12, 3), roughness: 0.95, envMapIntensity: 0.2 }),
+      floor: new THREE.MeshStandardMaterial({ map: mk(256, 256, drawPisoQ, 6, 3), roughness: 0.6, envMapIntensity: 0.25 }),
+      feixe: new THREE.MeshBasicMaterial({ map: mk(128, 256, drawFeixe, 1, 1), transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+      spot: new THREE.MeshBasicMaterial({ map: glowTex(), color: "#ffe2b0", transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }),
+      lampPool: new THREE.MeshBasicMaterial({ map: glowTex(), color: "#ffb24a", transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }),
+      cartaz: new THREE.MeshStandardMaterial({ map: mk(128, 160, drawCartaz, 1, 1), roughness: 0.8 }),
+      trim: std("#5a3d28", 0.7), frame: std("#e9e2d4", 0.6), wood: std("#8a5a34", 0.55), woodD: std("#5a3a22", 0.8),
+      bed: std("#7a4a2c", 0.7), mattress: std("#e7e2d6", 0.85), sheet: std("#b84a3a", 0.85), pillow: std("#f2eee6", 0.85), blanket: std("#a83c2e", 0.9),
       chair: std("#2c2f39", 0.6, 0.3), laptop: std("#9aa0ad", 0.3, 0.7), screen: new THREE.MeshBasicMaterial({ color: "#cfe0ff", toneMapped: false }),
-      shade: new THREE.MeshStandardMaterial({ color: "#ffe2a8", emissive: "#ffb24a", emissiveIntensity: 1.6, roughness: 0.6, side: THREE.DoubleSide }),
-      paper: std("#f2eee2", 0.9), cup: std("#e8e4da", 0.4), coffee: std("#3a2214", 0.3), book: std("#b8312f", 0.7), phone: std("#0d0f18", 0.3, 0.4),
+      shade: new THREE.MeshStandardMaterial({ color: "#2a2c34", emissive: "#ffb24a", emissiveIntensity: 0.2, roughness: 0.6, side: THREE.DoubleSide }),
+      bulb: new THREE.MeshBasicMaterial({ color: "#ffe2a8", toneMapped: false }),
+      paper: std("#f2eee2", 0.9), cup: std("#e8e4da", 0.4), coffee: std("#3a2214", 0.3), book: std("#2e6da4", 0.7), phone: std("#0d0f18", 0.3, 0.4), pencil: std("#f2c230", 0.5),
+      bin: std("#3a3d48", 0.5, 0.4), string: new THREE.MeshBasicMaterial({ color: "#d8282c" }),
+      door: std("#6a4328", 0.6), knob: std("#c9a24a", 0.3, 0.9), hall: new THREE.MeshBasicMaterial({ color: "#fff1d6", toneMapped: false }),
       notes: NOTE_C.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, emissive: c, emissiveIntensity: 0.12, side: THREE.DoubleSide })),
+      books: BOOK_C.map((c) => std(c, 0.7)),
       jan, janM: new THREE.MeshBasicMaterial({ map: jan.tx, toneMapped: false }),
-      skin: new THREE.MeshPhysicalMaterial({ color: "#d9a07a", roughness: 0.52, sheen: 0.6, sheenColor: new THREE.Color("#ffcfb0"), clearcoat: 0.15, envMapIntensity: 0.45 }),
+      skin: new THREE.MeshPhysicalMaterial({ color: "#e8b48c", roughness: 0.52, sheen: 0.6, sheenColor: new THREE.Color("#ffcfb0"), clearcoat: 0.15, envMapIntensity: 0.45 }),
       hair: new THREE.MeshPhysicalMaterial({ color: "#2e1c12", roughness: 0.45, sheen: 1, sheenColor: new THREE.Color("#8a5a3a"), envMapIntensity: 0.5 }),
-      tee: new THREE.MeshPhysicalMaterial({ color: "#3f8f6a", roughness: 0.75, sheen: 0.6, sheenColor: new THREE.Color("#a8e8c8"), envMapIntensity: 0.4 }),
+      tee: new THREE.MeshPhysicalMaterial({ color: "#3f9a78", roughness: 0.75, sheen: 0.6, sheenColor: new THREE.Color("#a8e8c8"), envMapIntensity: 0.4 }),
+      pants: new THREE.MeshStandardMaterial({ color: "#2a2f45", roughness: 0.85 }),
+      amb: new THREE.Color(),
     };
   }, []);
-  const cam = camera as THREE.PerspectiveCamera;
-  cam.fov = 27; cam.aspect = PW / PH; cam.near = 0.05; cam.far = 60;
-  cam.position.set(0.2, 1.1, 5.3); cam.lookAt(0.2, 0.95, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  const c = camAt(t, top);
+  setCam(camera as THREE.PerspectiveCamera, c);
   const s = stAt(t);
-  const m = clockMin(s); const h = m / 60;
+  const m = clockMin(s); const h = (m / 60) % 24;
   drawCeu(X.jan.x, m); X.jan.tx.needsUpdate = true;
   const day = clamp01(Math.min((h - 6) / 2, (20 - h) / 2));
+  X.amb.set("#5a6aa8").lerp(new THREE.Color("#ffe6c8"), day);
+  (X.feixe as THREE.MeshBasicMaterial).opacity = 0.32 * day;
+  (X.spot as THREE.MeshBasicMaterial).opacity = 0.32 * day;
   const a = top ? topAt(s, t) : botAt(s, t);
-  const nNotes = top ? 0 : notesAt(s);
-  const nPapers = top ? (done(s) ? 1 : 0) : Math.min(14, Math.round(spent(s, false) / 60));
+  const lampOn = top ? (done(s) && !s.intro && !(s.d === 1 && s.u < 0.55) ? 0 : 1 - day) : Math.max(1 - day, 0.35);
+  (X.lampPool as THREE.MeshBasicMaterial).opacity = 0.5 * lampOn;
+  const nNotes = top ? 0 : grow(s, NOTES), nBalls = top ? 0 : grow(s, BALLS), nBooks = top ? 0 : grow(s, BOOKS), nStr = top ? 0 : grow(s, STRS);
+  const cartaz = !top && (s.intro || s.d >= 3);
   const nCups = top ? 0 : Math.min(5, Math.floor((s.intro ? 7 : s.d) * 0.75));
-  const lampOn = (1 - day) * (top && done(s) && !s.intro && s.d !== 1 ? 0.25 : 1);
-  const hand = L2W(a.pos, a.yaw, a.pose.hands[0]);
+  const door = a.door ?? 0;
+  const hand = toW(a, a.pose.hands[0]);
+  const vis = a.vis !== false;
+  const sleepBlanket = top && a.sleepZ;
   return (
     <>
-      <ambientLight intensity={0.25 + 0.15 * day} color="#9aa4c8" />
-      <directionalLight position={[-2, 4, 5]} intensity={0.35 + 0.35 * day} color="#ffe8c8" />
-      <pointLight position={[WIN.x, WIN.y, 0.6]} intensity={1.4 * day} distance={4} decay={1.2} color="#ffe2b0" />
-      <pointLight position={[DESK_C[0] + 0.25, 1.15, -0.4]} intensity={1.6 * lampOn + 0.15} distance={3} decay={1.2} color="#ffc070" />
-      <pointLight position={[0.4, 1.4, 2.4]} intensity={0.45} distance={5} decay={1.2} color="#dfe6ff" />
-      {/* parede, chão */}
-      <Box K={K} p={[0, 1.6, -0.65]} s={[8, 3.4, 0.1]} m={X.wall} />
-      <mesh geometry={G.plane} material={X.floor} position={[0, 0, 1.0]} rotation-x={-Math.PI / 2} scale={[8, 3.3, 1]} />
-      <Box K={K} p={[0, 0.04, -0.59]} s={[8, 0.08, 0.03]} m={X.trim} />
-      {/* janela */}
+      <ambientLight intensity={0.35 + 0.3 * day} color={X.amb} />
+      <directionalLight position={[-3, 4, 4]} intensity={0.25 + 0.55 * day} color="#ffe2c0" />
+      <pointLight position={[WIN.x + 0.3, WIN.y - 0.3, 0.8]} intensity={1.6 * day} distance={4.5} decay={1.2} color="#ffd9a0" />
+      <pointLight position={[DESK_C[0] + 0.15, 1.05, -0.35]} intensity={2.2 * lampOn} distance={2.6} decay={1.3} color="#ffb860" />
+      <pointLight position={[0.4, 1.6, 2.6]} intensity={0.35} distance={5} decay={1.2} color="#dfe6ff" />
+      <pointLight position={[DOOR.c, 1.2, -0.3]} intensity={2.5 * door} distance={3} decay={1.2} color="#fff1d6" />
+      {/* parede com porta */}
+      <Box K={K} p={[(-4 + DOOR.x0) / 2, 1.6, -0.65]} s={[DOOR.x0 + 4, 3.4, 0.1]} m={X.wall} />
+      <Box K={K} p={[(DOOR.x1 + 4.5) / 2, 1.6, -0.65]} s={[4.5 - DOOR.x1, 3.4, 0.1]} m={X.wall} />
+      <Box K={K} p={[DOOR.c, 2.6, -0.65]} s={[DOOR.x1 - DOOR.x0, 1.4, 0.1]} m={X.wall} />
+      <mesh geometry={G.plane} material={X.hall} position={[DOOR.c, 1.0, -1.8]} scale={[0.9, 2.2, 1]} />
+      {[DOOR.x0 - 0.03, DOOR.x1 + 0.03].map((x) => <Box key={x} K={K} p={[x, 0.97, -0.6]} s={[0.06, 1.95, 0.1]} m={X.trim} />)}
+      <Box K={K} p={[DOOR.c, 1.93, -0.6]} s={[DOOR.x1 - DOOR.x0 + 0.12, 0.06, 0.1]} m={X.trim} />
+      <group position={[DOOR.x1, 0, -0.64]} rotation-y={-door * 1.7}>
+        <Box K={K} p={[-(DOOR.x1 - DOOR.x0) / 2, 0.95, 0]} s={[DOOR.x1 - DOOR.x0, 1.9, 0.05]} m={X.door} />
+        <mesh geometry={G.ball} material={X.knob} position={[-(DOOR.x1 - DOOR.x0) + 0.07, 0.95, 0.04]} scale={[0.025, 0.025, 0.025]} />
+      </group>
+      {/* chão e rodapé */}
+      <mesh geometry={G.plane} material={X.floor} position={[0, 0, 1.0]} rotation-x={-Math.PI / 2} scale={[9, 3.3, 1]} />
+      <Box K={K} p={[-0.85, 0.05, -0.59]} s={[6.3, 0.1, 0.03]} m={X.trim} />
+      {/* janela + feixe de sol */}
       <Box K={K} p={[WIN.x, WIN.y, -0.6]} s={[WIN.w + 0.1, WIN.h + 0.1, 0.06]} m={X.frame} />
       <mesh geometry={G.plane} material={X.janM} position={[WIN.x, WIN.y, -0.565]} scale={[WIN.w, WIN.h, 1]} />
       <Box K={K} p={[WIN.x, WIN.y - WIN.h / 2 - 0.06, -0.54]} s={[WIN.w + 0.2, 0.04, 0.12]} m={X.frame} />
+      <mesh geometry={G.plane} material={X.feixe} position={[0.55, 0.62, -0.1]} rotation-z={0.72} scale={[1.0, 1.75, 1]} />
+      <mesh geometry={G.plane} material={X.spot} position={[1.05, 0.006, 0.35]} rotation-x={-Math.PI / 2} scale={[1.8, 1.1, 1]} />
       {/* cama */}
       <Box K={K} p={[(BED.x0 + BED.x1) / 2, BED.L - 0.24, -0.1]} s={[BED.x1 - BED.x0, 0.3, 0.95]} m={X.bed} />
       <Box K={K} p={[(BED.x0 + BED.x1) / 2, BED.L - 0.06, -0.1]} s={[BED.x1 - BED.x0 - 0.05, 0.12, 0.9]} m={X.mattress} round />
+      <Box K={K} p={[(BED.x0 + BED.x1) / 2 - 0.25, BED.L + 0.005, -0.1]} s={[BED.x1 - BED.x0 - 0.6, 0.02, 0.92]} m={X.sheet} />
       <Box K={K} p={[BED.x1 - 0.02, BED.L + 0.05, -0.1]} s={[0.06, 0.6, 0.95]} m={X.bed} />
       <Box K={K} p={[-0.38, BED.L + 0.06, -0.14]} s={[0.3, 0.12, 0.56]} m={X.pillow} round />
-      {top && (s.intro || s.d === 7) && <Box K={K} p={[-1.2, BED.L + 0.17, -0.06]} s={[1.5, 0.36, 0.78]} m={X.blanket} round />}
-      {/* mesa, cadeira, notebook, luminária */}
+      {sleepBlanket && <Box K={K} p={[-1.2, BED.L + 0.17, -0.06]} s={[1.5, 0.36, 0.78]} m={X.blanket} round />}
+      {/* mesa, cadeira, notebook, luminária, lixeira */}
       <Box K={K} p={DESK_C} s={[0.8, 0.05, 0.85]} m={X.wood} />
       {[[-0.36, -0.38], [0.36, -0.38], [-0.36, 0.38], [0.36, 0.38]].map(([dx, dz], i) => <Box key={i} K={K} p={[DESK_C[0] + dx, 0.36, DESK_C[2] + dz]} s={[0.04, 0.72, 0.04]} m={X.woodD} />)}
       <group position={[XD, 0, -0.25]} rotation-y={DY}>
@@ -702,58 +814,88 @@ const Sala: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
       </group>
       <group position={[DESK_C[0] + 0.3, 0.77, -0.6]}>
         <Box K={K} p={[0, 0.01, 0]} s={[0.14, 0.02, 0.14]} m={X.chair} />
-        <Box K={K} p={[0, 0.2, 0]} s={[0.02, 0.4, 0.02]} m={X.chair} />
-        <mesh geometry={G.shade} material={X.shade} position={[-0.05, 0.42, 0.06]} rotation-z={0.5} />
+        <Box K={K} p={[-0.02, 0.2, 0]} s={[0.02, 0.4, 0.02]} m={X.chair} />
+        <group position={[-0.08, 0.42, 0.06]} rotation-z={0.7}>
+          <mesh geometry={G.shade} material={X.shade} />
+          <mesh geometry={G.ball} material={X.bulb} position={[0, -0.05, 0]} scale={[0.04 * (0.5 + lampOn), 0.04 * (0.5 + lampOn), 0.04 * (0.5 + lampOn)]} />
+        </group>
       </group>
-      {/* papéis empilhados e xícaras */}
-      {Array.from({ length: nPapers }).map((_, i) => <Box key={`p${i}`} K={K} p={[DESK_C[0] - 0.2 + hash(i, 3) * 0.05, 0.775 + i * 0.012, DESK_C[2] + 0.22]} s={[0.21, 0.01, 0.29]} r={[0, (hash(i, 4) - 0.5) * 0.6, 0]} m={X.paper} />)}
+      <mesh geometry={G.plane} material={X.lampPool} position={[DESK_C[0], 0.772, DESK_C[2] + 0.05]} rotation-x={-Math.PI / 2} scale={[1.1, 0.9, 1]} />
+      <mesh geometry={G.cyl} material={X.bin} position={[BIN[0], 0.15, BIN[2]]} scale={[0.12, 0.3, 0.12]} />
+      {/* papel da tarefa na mesa */}
+      <Box K={K} p={[DESK_C[0] - 0.2, 0.772, DESK_C[2] + 0.2]} s={[0.21, 0.008, 0.29]} r={[0, 0.2, 0]} m={X.paper} />
+      {/* bolas de papel no chão */}
+      {Array.from({ length: nBalls }).map((_, i) => <mesh key={`b${i}`} geometry={G.ball} material={X.paper} position={[BIN[0] - 0.55 + hash(i, 5) * 0.9, 0.045, BIN[2] + 0.1 + hash(i, 6) * 0.55]} scale={[0.05, 0.045, 0.05]} rotation={[hash(i, 7) * 3, hash(i, 8) * 3, 0]} />)}
+      {/* pilhas de livros */}
+      {Array.from({ length: nBooks }).map((_, i) => { const st = i % 2, k = Math.floor(i / 2); return <Box key={`l${i}`} K={K} p={[st ? 0.12 : 0.36, 0.035 + k * 0.07, -0.32 + (hash(i, 2) - 0.5) * 0.04]} s={[0.26 + hash(i, 3) * 0.06, 0.065, 0.2]} r={[0, (hash(i, 4) - 0.5) * 0.4, 0]} m={X.books[i % 6]} />; })}
+      {/* xícaras */}
       {Array.from({ length: nCups }).map((_, i) => <group key={`c${i}`} position={[DESK_C[0] + 0.28 - i * 0.09, 0.81, DESK_C[2] + 0.32 - (i % 2) * 0.08]}><mesh geometry={G.cyl} material={X.cup} scale={[0.035, 0.07, 0.035]} /><mesh geometry={G.cyl} material={X.coffee} position={[0, 0.036, 0]} scale={[0.03, 0.002, 0.03]} /></group>)}
-      {/* post-its na parede */}
-      {Array.from({ length: nNotes }).map((_, i) => <mesh key={`n${i}`} geometry={G.plane} material={X.notes[i % 5]} position={[0.75 + hash(i, 1) * 1.55, 1.05 + hash(i, 2) * 1.1, -0.595 + i * 0.0004]} rotation-z={(hash(i, 3) - 0.5) * 0.4} scale={[0.13, 0.13, 1]} />)}
+      {/* cartaz, post-its e barbante vermelho */}
+      {cartaz && <mesh geometry={G.plane} material={X.cartaz} position={POSTER} scale={[0.34, 0.42, 1]} />}
+      {Array.from({ length: nNotes }).map((_, i) => <mesh key={`n${i}`} geometry={G.plane} material={X.notes[i % 5]} position={NOTE_P[i]} rotation-z={(hash(i, 3) - 0.5) * 0.4} scale={[0.12, 0.12, 1]} />)}
+      {Array.from({ length: Math.min(nStr, Math.max(0, nNotes - 1)) }).map((_, i) => {
+        const A = NOTE_P[i % nNotes], B = NOTE_P[(i * 7 + 5) % nNotes];
+        const dx = B[0] - A[0], dy = B[1] - A[1]; const len = Math.hypot(dx, dy);
+        return <mesh key={`s${i}`} geometry={G.box} material={X.string} position={[(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, -0.585]} rotation-z={Math.atan2(dy, dx)} scale={[len, 0.008, 0.002]} />;
+      })}
       {/* boneco */}
-      <Figure p={a.pose} pos={a.pos} yaw={a.yaw} rz={a.rz} mat={X.skin} hair={X.hair} M={M} G={G} blush={M.blush} o={{ kind: "shirt", top: X.tee, pants: M.jeans, shoes: M.sneaker }} />
-      {a.hold === "phone" && <group position={hand}><Box K={K} p={[0, 0.05, 0]} s={[0.05, 0.1, 0.012]} m={X.phone} r={[0, a.yaw, 0]} /></group>}
-      {a.hold === "book" && <group position={hand}><Box K={K} p={[-0.08, 0.02, 0]} s={[0.24, 0.16, 0.03]} m={X.book} r={[-0.4, a.yaw, 0]} /></group>}
+      {vis && <Figure p={a.pose} pos={a.pos} yaw={a.yaw} rz={a.rz} mat={X.skin} hair={X.hair} M={M} G={G} blush={M.blush} o={{ kind: "shirt", top: X.tee, pants: X.pants, shoes: M.sneaker }} />}
+      {vis && a.hold === "phone" && <group position={hand} rotation={[0, a.yaw, a.rz]}><Box K={K} p={[0, 0.05, 0.02]} s={[0.05, 0.1, 0.012]} m={X.phone} /></group>}
+      {vis && a.hold === "book" && <group position={toW(a, [0, a.pose.hands[0][1], a.pose.hands[0][2]])} rotation={[0, a.yaw, a.rz]}><Box K={K} p={[0, 0.06, 0.03]} s={[0.26, 0.18, 0.03]} r={[-0.5, 0, 0]} m={X.book} /></group>}
+      {vis && a.hold === "pencil" && <group position={hand} rotation={[0, a.yaw, a.rz]}><mesh geometry={G.cyl} material={X.pencil} position={[0, 0.03, 0.03]} rotation-x={0.9} scale={[0.008, 0.09, 0.008]} /></group>}
     </>
   );
 };
 
 // ------------------------------------------------------------------ painel com HUD
+const BAR = "BarlowPP";
 const Painel: React.FC<{ t: number; top: boolean; y: number }> = ({ t, top, y }) => {
   const s = stAt(t);
   const m = clockMin(s);
-  const sp = spent(s, top);
-  const lateNight = !top && s.d === 7 && !s.fim && m > 23 * 60 + 50;
-  const feito = top ? bell(t, T_DONE, T_DONE + 1.4, 0.15) : 0;
-  const end = er(t, T_FIM - 0.25, T_FIM + 0.2);
-  const pop = er(t, T_FIM - 0.1, T_FIM + 0.25);
-  const hi = er(t, T_FIM + 0.6, T_FIM + 1.0);
+  const [num, unit] = fmtSpent(spent(s, top));
+  const c = camAt(t, top);
+  const a = top ? topAt(s, t) : botAt(s, t);
+  const lateNight = !top && s.d === 7 && !s.fim && !s.epi && m > 23 * 60 + 50;
+  const feito = top && !s.epi ? bell(t, T_DONE, T_DONE + 1.5, 0.15) : 0;
+  const end = s.fim ? er(t, T_FIM - 0.05, T_FIM + 0.3) * (1 - er(t, T_EPI - 0.3, T_EPI)) : 0;
+  const pop = er(t, T_FIM, T_FIM + 0.35);
+  const stamp = er(t, T_FIM + 0.45, T_FIM + 0.62);
+  const ring = !top ? er(t, T_FIM + 0.9, T_FIM + 1.3) : 0;
+  const hi = s.fim ? er(t, T_FIM + 0.6, T_FIM + 1.0) : 0;
+  const [fx, fy] = proj(c, [DESK_C[0] + 0.1, 1.15, -0.2]);
+  const zz = a.sleepZ ? proj(c, toW(a, [0, 0.95, 0])) : null;
+  const shake = !top && (lateNight || (s.intro && Math.sin(t * 9) > 0.6)) ? Math.sin(t * 70) * 1.5 : 0;
   return (
-    <div style={{ position: "absolute", left: 40, top: y, width: PW, height: PH, borderRadius: 26, overflow: "hidden", boxShadow: "0 12px 40px rgba(0,0,0,.55)", border: `2px solid ${top ? "rgba(232,176,75,.55)" : "rgba(255,255,255,.08)"}` }}>
-      <AbsoluteFill style={{ filter: s.rw ? "grayscale(.7) contrast(1.1) brightness(.85)" : undefined }}>
-        <ThreeCanvas width={PW} height={PH} camera={{ fov: 28, position: [0.2, 1.1, 5.3] }} gl={{ antialias: true, preserveDrawingBuffer: true }}>
+    <div style={{ position: "absolute", left: 40, top: y, width: PW, height: PH, borderRadius: 26, overflow: "hidden", boxShadow: "0 12px 40px rgba(0,0,0,.55)", border: `2px solid ${top ? "rgba(232,176,75,.55)" : "rgba(255,255,255,.08)"}`, transform: `translateX(${shake}px)` }}>
+      <AbsoluteFill style={{ filter: s.rw ? "grayscale(.7) contrast(1.1) brightness(.85)" : s.epi ? "brightness(.95) saturate(.9)" : undefined }}>
+        <ThreeCanvas width={PW} height={PH} camera={{ fov: 27, position: [0.3, 1.1, 5.4] }} gl={{ antialias: true, preserveDrawingBuffer: true }}>
           <Sala t={t} top={top} />
         </ThreeCanvas>
       </AbsoluteFill>
-      {s.rw && <AbsoluteFill style={{ background: "repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0px, rgba(255,255,255,.05) 2px, rgba(0,0,0,0) 3px, rgba(0,0,0,0) 7px)" }} />}
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse 80% 75% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.45) 100%)" }} />
+      {(s.rw || s.epi) && <AbsoluteFill style={{ background: "repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0px, rgba(255,255,255,.05) 2px, rgba(0,0,0,0) 3px, rgba(0,0,0,0) 7px)" }} />}
+      {zz && [0, 1, 2].map((i) => { const ph = (t * 0.6 + i / 3) % 1; return <div key={i} style={{ position: "absolute", left: zz[0] + 10 + ph * 40, top: zz[1] - 20 - ph * 60, fontFamily: INTER, fontWeight: 800, fontSize: 20 + ph * 14, color: "#e8ecf6", opacity: Math.sin(ph * Math.PI) * 0.9, textShadow: "0 2px 6px #000" }}>z</div>; })}
       {/* prazo e tempo gasto */}
-      <div style={{ position: "absolute", left: 86, top: 24, background: "rgba(8,9,14,.78)", borderRadius: 14, padding: "10px 16px", border: `1.5px solid ${top ? GOLD : "rgba(255,255,255,.18)"}` }}>
-        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 24, letterSpacing: 2, color: top ? GOLD : "#ff8a7a" }}>PRAZO: {top ? "1 DIA" : "7 DIAS"}</div>
-        <div style={{ fontFamily: INTER, fontWeight: 600, fontSize: 16, letterSpacing: 2, color: "#9aa0b0", marginTop: 4 }}>TEMPO GASTO</div>
-        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 40 * (1 + 0.2 * hi), color: hi > 0 ? (top ? GOLD : "#ff6a5a") : WHITE, lineHeight: 1.1, textShadow: hi > 0 ? `0 0 18px ${top ? GOLD : "#ff6a5a"}88` : "none" }}>{fmtSpent(sp)}</div>
+      <div style={{ position: "absolute", left: 84, top: 22, background: "rgba(30,22,16,.72)", borderRadius: 14, padding: "8px 16px 6px", border: `1.5px solid ${top ? GOLD : "rgba(255,255,255,.18)"}` }}>
+        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 22, letterSpacing: 2, color: "#f4f1ea" }}>PRAZO: <span style={{ color: top ? GOLD : "#ff8a5a" }}>{top ? "1 DIA" : "7 DIAS"}</span></div>
+        <div style={{ fontFamily: INTER, fontWeight: 600, fontSize: 14, letterSpacing: 3, color: "#b8b2a6", marginTop: 2 }}>TEMPO GASTO</div>
+        <div style={{ fontFamily: BAR, fontWeight: 700, lineHeight: 1, color: hi > 0 ? (top ? GOLD : "#ff6a5a") : WHITE, textShadow: hi > 0 ? `0 0 18px ${top ? GOLD : "#ff6a5a"}88` : "none", transform: `scale(${1 + 0.2 * hi})`, transformOrigin: "0 50%" }}>
+          <span style={{ fontSize: 50 }}>{num}</span><span style={{ fontSize: 24, marginLeft: 6 }}>{unit}</span>
+        </div>
       </div>
       {/* relógio digital */}
-      <div style={{ position: "absolute", right: 124, top: 24, background: "#0b0b0f", borderRadius: 10, padding: "6px 14px", border: "1.5px solid #2a2c34", fontFamily: INTER, fontWeight: 800, fontSize: 40, color: lateNight && Math.floor(t * 4) % 2 ? "#ffffff" : "#ff3b30", letterSpacing: 2, textShadow: "0 0 12px rgba(255,59,48,.6)" }}>{fmtClock(m)}</div>
+      <div style={{ position: "absolute", right: 124, top: 26, background: "#120808", borderRadius: 10, padding: "4px 14px", border: "1.5px solid #3a1c1c", fontFamily: BAR, fontWeight: 700, fontSize: 46, color: lateNight && Math.floor(t * 4) % 2 ? "#ffffff" : "#ff3b30", letterSpacing: 3, textShadow: "0 0 14px rgba(255,59,48,.7)" }}>{fmtClock(m)}</div>
       {/* FEITO */}
-      {feito > 0 && <div style={{ position: "absolute", left: 640, top: 150, transform: `scale(${0.6 + 0.4 * Math.min(1, feito * 1.3)})`, opacity: feito, background: "#2fbf71", color: "#fff", fontFamily: INTER, fontWeight: 800, fontSize: 30, padding: "8px 18px", borderRadius: 14, boxShadow: "0 6px 20px rgba(0,0,0,.4)" }}>✓ FEITO</div>}
-      {/* entrega final: o mesmo papel nos dois */}
+      {feito > 0 && <div style={{ position: "absolute", left: fx - 70, top: fy - 70, transform: `scale(${0.6 + 0.4 * Math.min(1, feito * 1.3)})`, opacity: feito, background: "#2fbf71", color: "#fff", fontFamily: INTER, fontWeight: 800, fontSize: 30, padding: "8px 18px", borderRadius: 14, boxShadow: "0 6px 20px rgba(0,0,0,.4)" }}>✓ FEITO</div>}
+      {/* entrega: o mesmo papel, a mesma nota */}
       {end > 0 && <>
         <AbsoluteFill style={{ background: `rgba(0,0,0,${0.45 * end})` }} />
-        <div style={{ position: "absolute", left: PW / 2 - 95, top: PH / 2 - 125, width: 190, height: 250, background: "#f4f1ea", borderRadius: 8, transform: `scale(${0.4 + 0.6 * pop}) rotate(${(1 - pop) * 10 - 3}deg)`, opacity: pop, boxShadow: "0 14px 40px rgba(0,0,0,.6)", padding: 20, boxSizing: "border-box" }}>
-          <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 18, color: "#15161c", letterSpacing: 2 }}>TAREFA</div>
-          {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} style={{ height: 6, width: `${90 - (i % 3) * 18}%`, background: "#c9c5ba", borderRadius: 3, marginTop: 14 }} />)}
-          <div style={{ position: "absolute", right: 14, bottom: 14, width: 72, height: 72, borderRadius: "50%", border: "5px solid #2fbf71", color: "#2fbf71", fontFamily: INTER, fontWeight: 800, fontSize: 40, display: "flex", alignItems: "center", justifyContent: "center", transform: `rotate(-12deg) scale(${er(t, T_FIM + 0.25, T_FIM + 0.45) * 1})` }}>✓</div>
+        <div style={{ position: "absolute", left: PW / 2 + 120, top: PH / 2 - 150, width: 210, height: 280, background: "#f4f1ea", borderRadius: 8, transform: `scale(${(0.4 + 0.6 * pop) * end}) rotate(${(1 - pop) * 12 - 3}deg)`, opacity: Math.min(pop, end), boxShadow: "0 14px 40px rgba(0,0,0,.6)", padding: 22, boxSizing: "border-box" }}>
+          <div style={{ height: 10, width: "70%", background: "#2a2c34", borderRadius: 3 }} />
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <div key={i} style={{ height: 6, width: `${92 - (i % 3) * 16}%`, background: "#6a7fb0", opacity: 0.55, borderRadius: 3, marginTop: 13 }} />)}
+          <div style={{ position: "absolute", right: 14, bottom: 16, width: 84, height: 84, borderRadius: "50%", border: "5px solid #d8282c", color: "#d8282c", fontFamily: BAR, fontWeight: 700, fontSize: 56, display: "flex", alignItems: "center", justifyContent: "center", transform: `rotate(-14deg) scale(${stamp > 0 ? 1.6 - 0.6 * stamp : 0})`, opacity: stamp }}>B</div>
         </div>
+        {ring > 0 && <div style={{ position: "absolute", left: PW / 2 + 120 + 210 - 14 - 84 - 30, top: PH / 2 - 150 + 280 - 16 - 84 - 30, width: 144, height: 144, borderRadius: "50%", border: "3px solid rgba(255,255,255,.85)", opacity: ring, transform: `scale(${1.3 - 0.3 * ring})` }} />}
       </>}
     </div>
   );
@@ -766,27 +908,28 @@ export const PrazoParkinson: React.FC = () => {
   const t = f / FPS;
   const s = stAt(t);
   const fadeIn = 1 - er(t, 0, 0.5);
-  const black = Math.max(fadeIn, er(t, CARD_T - 0.35, CARD_T));
+  const black = Math.max(fadeIn, er(t, CARD_T - 0.3, CARD_T));
   const tTitle = er(t, 0.3, 0.8) * (1 - er(t, T_RW0 - 0.2, T_RW0));
-  const tDay = er(t, T_RW0, T_RW0 + 0.2) * (1 - er(t, T_FIM + 1.3, T_FIM + 1.7));
-  const tFim = er(t, T_FIM + 1.7, T_FIM + 2.2);
-  const dayPop = s.rw ? 1 : 1 + 0.12 * (1 - er(t - (s.d === 1 ? T_D1 : s.d === 7 ? T_D7 : T_D2 + (s.d - 2) * DLEN), 0, 0.25));
+  const tDay = (er(t, T_RW0, T_RW0 + 0.2) * (1 - er(t, T_FIM - 0.1, T_FIM + 0.2))) + (t >= T_EPI ? er(t, T_EPI, T_EPI + 0.15) : 0);
+  const tFim = er(t, T_FRASE, T_FRASE + 0.5) * (1 - er(t, T_EPI - 0.3, T_EPI));
+  const dStart = s.d === 1 ? T_D1 : s.d === 7 ? T_D7 : T_D2 + (s.d - 2) * DLEN;
+  const dayPop = s.rw || s.epi ? 1 : 1 + 0.15 * (1 - er(t - dStart, 0, 0.25));
   return (
     <AbsoluteFill style={{ background: BG }}>
-      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, #15131f 0%, #06070b 70%)" }} />
+      <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, #1a1412 0%, #07060a 70%)" }} />
       {/* cabeçalho */}
-      <div style={{ position: "absolute", left: 120, width: 840, top: 300, textAlign: "center", opacity: tTitle }}>
-        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 48, color: WHITE, lineHeight: 1.15 }}>Uma tarefa de 1 hora.</div>
-        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 48, color: GOLD, lineHeight: 1.15, textShadow: `0 0 24px ${GOLD}66` }}>Por que levou a semana toda?</div>
+      <div style={{ position: "absolute", left: 120, width: 840, top: 292, textAlign: "center", opacity: tTitle, fontFamily: BAR, fontWeight: 700, lineHeight: 1.05 }}>
+        <div style={{ fontSize: 64, color: WHITE }}>Uma tarefa de 1 hora.</div>
+        <div style={{ fontSize: 64, color: GOLD, textShadow: `0 0 24px ${GOLD}66` }}>Por que levou a semana toda?</div>
       </div>
-      <div style={{ position: "absolute", left: 120, width: 840, top: 318, textAlign: "center", opacity: tDay, fontFamily: INTER, fontWeight: 800, color: WHITE, letterSpacing: 4 }}>
-        <span style={{ fontSize: 44, color: "#c9cdd8" }}>{s.rw ? "◀◀ " : ""}DIA </span>
-        <span style={{ display: "inline-block", fontSize: 76, color: GOLD, transform: `scale(${dayPop})`, textShadow: `0 0 24px ${GOLD}66` }}>{s.d}</span>
+      <div style={{ position: "absolute", left: 120, width: 840, top: 300, textAlign: "center", opacity: Math.min(1, tDay), fontFamily: BAR, fontWeight: 700, letterSpacing: 3 }}>
+        <span style={{ fontSize: 64, color: GOLD }}>{s.rw ? "◀◀ " : s.epi ? "▶▶ " : ""}DIA </span>
+        <span style={{ display: "inline-block", fontSize: 104, color: "#fff3dc", transform: `scale(${dayPop})`, textShadow: `0 0 28px ${GOLD}88` }}>{s.d}</span>
       </div>
-      <div style={{ position: "absolute", left: 120, width: 840, top: 292, textAlign: "center", opacity: tFim, transform: `translateY(${(1 - tFim) * 14}px)` }}>
-        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 44, color: WHITE, lineHeight: 1.15 }}>O trabalho cresce até ocupar</div>
-        <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 44, color: GOLD, lineHeight: 1.15, textShadow: `0 0 24px ${GOLD}66` }}>o tempo que você dá a ele.</div>
-        <div style={{ fontFamily: INTER, fontWeight: 600, fontSize: 22, letterSpacing: 6, color: "#9aa0b0", marginTop: 10 }}>LEI DE PARKINSON</div>
+      <div style={{ position: "absolute", left: 120, width: 840, top: 282, textAlign: "center", opacity: tFim, transform: `translateY(${(1 - tFim) * 14}px)`, fontFamily: BAR, fontWeight: 700, lineHeight: 1.05 }}>
+        <div style={{ fontSize: 54, color: WHITE }}>O trabalho cresce até ocupar</div>
+        <div style={{ fontSize: 54, color: GOLD, textShadow: `0 0 24px ${GOLD}66` }}>o tempo que você dá a ele.</div>
+        <div style={{ fontFamily: INTER, fontWeight: 600, fontSize: 18, letterSpacing: 8, color: "#b8b2a6", marginTop: 4 }}>LEI DE PARKINSON</div>
       </div>
       {ok && <Painel t={t} top y={440} />}
       {ok && <Painel t={t} top={false} y={990} />}
