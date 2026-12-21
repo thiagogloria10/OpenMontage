@@ -260,7 +260,7 @@ const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.
         </group>
       )}
       {limbs}
-      <group position={H} rotation={[p.tilt, p.turn, p.roll, "YXZ"]}>
+      <group position={[0, 0.835 * cl, 0.835 * sl]} rotation={[p.tilt, p.turn, p.roll, "YXZ"]} scale={0.84}>
         <mesh geometry={G.head} material={mat} />
         <FaceMesh f={p.face} M={M} G={G} blush={blush} />
         {hair && <>
