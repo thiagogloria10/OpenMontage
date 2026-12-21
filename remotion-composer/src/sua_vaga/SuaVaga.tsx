@@ -135,7 +135,7 @@ const Bone: React.FC<{ a: THREE.Vector3; b: THREE.Vector3; r: number; mat: THREE
 };
 // roupas: moletom (com capuz, cordões, bolso canguru, punhos e barra canelados), jeans com barra dobrada e tênis;
 // camisa social com manga dobrada, botões e cinto; terno com lapela, botões, lenço no bolso, punho da camisa e abotoadura.
-type Outfit = { kind: "hoodie" | "shirt" | "suit"; top: THREE.Material; pants: THREE.Material; shoes: THREE.Material; tie?: THREE.Material };
+type Outfit = { kind: "hoodie" | "shirt" | "suit"; top: THREE.Material; pants: THREE.Material; shoes: THREE.Material; tie?: THREE.Material; vest?: THREE.Material; lapel?: THREE.Material; square?: THREE.Material; pin?: boolean };
 const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.Material; M: any; G: any; blush?: THREE.Material; extra?: React.ReactNode; o?: Outfit }> = ({ p, pos, yaw, rz = 0, mat, M, G, blush, extra, o }) => {
   const top = o?.top ?? mat, pants = o?.pants ?? mat, shoes = o?.shoes ?? mat;
   const kind = o?.kind;
@@ -173,6 +173,7 @@ const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.
         limbs.push(<Bone key={`c${i}`} a={at(T, E, 0.21)} b={at(T, E, 0.11)} r={0.055} mat={M.collar} G={G} />);
         const cuff = at(T, E, 0.15);
         limbs.push(<mesh key={`g${i}`} geometry={G.ball} material={M.goldTrim} position={[cuff.x + sx * 0.05, cuff.y, cuff.z]} scale={[0.012, 0.012, 0.012]} />);
+        [0.25, 0.29, 0.33].forEach((k, j) => { const b = at(T, E, k); limbs.push(<mesh key={`sb${i}${j}`} geometry={G.ball} material={M.buttonDark} position={[b.x + sx * 0.062, b.y, b.z]} scale={[0.009, 0.009, 0.009]} />); });
         limbs.push(<Bone key={`w${i}`} a={at(T, E, 0.12)} b={T} r={0.045} mat={mat} G={G} />);
       }
     }
@@ -200,7 +201,7 @@ const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.
       limbs.push(<mesh key={`oh${i}`} geometry={G.box} material={M.sole} position={[F[0], F[1] - 0.03, F[2] - 0.085]} scale={[0.12, 0.03, 0.07]} />);
     }
   });
-  const tie = o?.tie ?? M.tie;
+  const tie = o?.tie ?? M.tie; const pin = o?.pin;
   return (
     <group position={pos} rotation={[0, yaw, rz]}>
       <mesh geometry={G.ball} material={o ? pants : mat} position={T0} scale={o ? [0.158, 0.158, 0.158] : [0.15, 0.15, 0.15]} />
@@ -237,26 +238,45 @@ const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.
             <mesh geometry={G.box} material={M.goldTrim} position={[0, 0.13, 0.166]} scale={[0.04, 0.03, 0.008]} />
           </>}
           {kind === "suit" && <>
-            {/* barra do paletó, camisa em V, gravata, lapelas, botões, bolso com lenço */}
+            {/* barra do paletó e gola nas costas */}
             <mesh geometry={G.cylFlare} material={top} position={[0, 0.06, 0]} />
-            <mesh geometry={G.box} material={M.collar} position={[0, 0.49, 0.152]} rotation-z={Math.PI / 4} scale={[0.14, 0.14, 0.012]} />
-            <mesh geometry={G.box} material={M.collar} position={[0.055, 0.6, 0.12]} rotation={[0.3, 0, -0.5]} scale={[0.075, 0.05, 0.06]} />
-            <mesh geometry={G.box} material={M.collar} position={[-0.055, 0.6, 0.12]} rotation={[0.3, 0, 0.5]} scale={[0.075, 0.05, 0.06]} />
-            <mesh geometry={G.box} material={tie} position={[0, 0.375, 0.168]} scale={[0.06, 0.25, 0.014]} />
-            <mesh geometry={G.box} material={tie} position={[0, 0.245, 0.168]} rotation-z={Math.PI / 4} scale={[0.043, 0.043, 0.014]} />
-            <mesh geometry={G.box} material={tie} position={[0, 0.52, 0.17]} scale={[0.07, 0.05, 0.02]} />
+            <mesh geometry={G.backCollar} material={top} position={[0, 0.6, -0.02]} rotation={[Math.PI / 2 - 0.3, 0, Math.PI]} />
+            {/* colete (chefe), camisa em V e gola com pontas */}
+            {o?.vest && <mesh geometry={G.vestV} material={o.vest} position={[0, 0, 0.152]} />}
+            {o?.vest && [0.33, 0.39].map((y) => <mesh key={y} geometry={G.btn} material={M.button} position={[0, y, 0.163]} rotation-x={Math.PI / 2} />)}
+            <mesh geometry={G.shirtV} material={M.collar} position={[0, 0, o?.vest ? 0.156 : 0.153]} />
             {[1, -1].map((k) => (
-              <group key={k}>
-                <mesh geometry={G.box} material={M.lapel} position={[k * 0.062, 0.45, 0.163]} rotation-z={k * 0.42} scale={[0.05, 0.24, 0.012]} />
-                <mesh geometry={G.box} material={M.lapel} position={[k * 0.1, 0.55, 0.15]} rotation-z={k * -0.6} scale={[0.04, 0.035, 0.012]} />
+              <group key={`c${k}`} position={[k * 0.006, 0.61, 0.16]} rotation-x={0.28} scale={[k, 1, 1]}>
+                <mesh geometry={G.collarPt} material={M.collarD} />
               </group>
             ))}
-            <mesh geometry={G.ball} material={M.button} position={[0, 0.3, 0.165]} scale={[0.012, 0.012, 0.006]} />
-            <mesh geometry={G.ball} material={M.button} position={[0, 0.21, 0.164]} scale={[0.012, 0.012, 0.006]} />
-            <mesh geometry={G.box} material={M.seam} position={[-0.085, 0.42, 0.162]} scale={[0.065, 0.005, 0.005]} />
-            <mesh geometry={G.box} material={M.collar} position={[-0.09, 0.433, 0.163]} rotation-z={0.3} scale={[0.04, 0.025, 0.006]} />
-            <mesh geometry={G.box} material={M.seam} position={[0.09, 0.19, 0.163]} scale={[0.07, 0.005, 0.005]} />
-            <mesh geometry={G.box} material={M.seam} position={[-0.09, 0.19, 0.163]} scale={[0.07, 0.005, 0.005]} />
+            {/* gravata: nó, corpo com ponta e prendedor */}
+            <mesh geometry={G.tieKnot} material={tie} position={[0, 0.592, 0.163]} rotation-x={0.12} />
+            <mesh geometry={G.tieBody} material={tie} position={[0, 0.548, 0.162]} rotation-x={-0.04} />
+            <mesh geometry={G.box} material={M.goldTrim} position={[0, 0.43, 0.178]} scale={[0.07, 0.008, 0.006]} />
+            {/* lapelas com recorte, casa de botão e broche */}
+            {[1, -1].map((k) => (
+              <group key={`l${k}`} rotation-y={k * 0.36} scale={[k, 1, 1]}>
+                <mesh geometry={G.lapel} material={o?.lapel ?? M.lapel} position={[0, 0, 0.157]} />
+              </group>
+            ))}
+            {pin && <mesh geometry={G.ball} material={M.goldTrim} position={[0.078, 0.49, 0.162]} scale={[0.013, 0.013, 0.008]} />}
+            <mesh geometry={G.box} material={M.seam} position={[-0.078, 0.475, 0.161]} rotation-z={0.45} scale={[0.022, 0.004, 0.004]} />
+            {/* botões do paletó */}
+            {[0.265, 0.18].map((y) => <mesh key={y} geometry={G.btn} material={M.buttonDark} position={[0.012, y, 0.164]} rotation-x={Math.PI / 2} />)}
+            {/* bolso do peito com lenço e bolsos com aba */}
+            <group position={[-0.163 * Math.sin(0.55), 0.43, 0.163 * Math.cos(0.55)]} rotation-y={-0.55}>
+              <mesh geometry={G.box} material={top} position={[0, 0, 0.004]} scale={[0.07, 0.012, 0.008]} />
+              <mesh geometry={G.square} material={o?.square ?? M.collar} position={[0, 0.006, 0.001]} />
+            </group>
+            {[1, -1].map((k) => (
+              <group key={`p${k}`} position={[k * 0.165 * Math.sin(0.62), 0.165, 0.165 * Math.cos(0.62)]} rotation-y={k * 0.62}>
+                <mesh geometry={G.rbox} material={top} position={[0, 0, 0.004]} scale={[0.085, 0.03, 0.012]} />
+                <mesh geometry={G.box} material={M.seam} position={[0, 0.016, 0.006]} scale={[0.082, 0.003, 0.006]} />
+              </group>
+            ))}
+            {/* abertura do paletó abaixo do botão */}
+            {[1, -1].map((k) => <mesh key={`a${k}`} geometry={G.box} material={M.seam} position={[k * 0.03, 0.1, 0.164]} rotation-z={k * 0.45} scale={[0.004, 0.17, 0.006]} />)}
           </>}
         </group>
       )}
@@ -339,6 +359,10 @@ const drawCidade = (x: CanvasRenderingContext2D) => {
   }
 };
 
+const ext = (pts: number[][], depth: number, bevel = 0.002) => {
+  const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+  return new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
+};
 const fabricTex = () => {
   const mk = (w: number, h: number, draw: (x: CanvasRenderingContext2D) => void, rx: number, ry: number, srgb = false) => {
     const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")!);
@@ -362,7 +386,17 @@ const fabricTex = () => {
   };
   const pin = mk(128, 128, pinDraw("#1f2b4a", "rgba(170,185,220,.2)"), 4, 1, true);
   const pinB = mk(128, 128, pinDraw("#2d2f39", "rgba(200,200,210,.16)"), 4, 1, true);
-  return { knit, rib, weave, denim, denimL, pin, pinB };
+  const tieStripe = mk(128, 128, (x) => {
+    x.fillStyle = "#7d1420"; x.fillRect(0, 0, 128, 128);
+    x.save(); x.translate(64, 64); x.rotate(-Math.PI / 4); x.translate(-128, -128);
+    for (let k = 0; k < 256; k += 32) { x.fillStyle = "#e8b04b"; x.fillRect(0, k, 256, 4); x.fillStyle = "#a82a36"; x.fillRect(0, k + 9, 256, 9); }
+    x.restore();
+  }, 14, 14, true);
+  const tieDots = mk(64, 64, (x) => {
+    x.fillStyle = "#1e3560"; x.fillRect(0, 0, 64, 64); x.fillStyle = "#c9d3ea";
+    for (const [a, b] of [[16, 16], [48, 48]]) { x.beginPath(); x.arc(a, b, 3.5, 0, Math.PI * 2); x.fill(); }
+  }, 16, 16, true);
+  return { knit, rib, weave, denim, denimL, pin, pinB, tieStripe, tieDots };
 };
 
 // ------------------------------------------------------------------ kit (materiais e formas)
@@ -411,10 +445,16 @@ const useKit = () => {
       shoeBlack: new THREE.MeshPhysicalMaterial({ color: "#101116", roughness: 0.22, clearcoat: 1, envMapIntensity: 1.0 }),
       suit: new THREE.MeshPhysicalMaterial({ map: tex.pin, color: "#ffffff", roughness: 0.62, sheen: 0.6, sheenColor: new THREE.Color("#6a7aaa"), envMapIntensity: 0.5 }),
       suitPants: new THREE.MeshPhysicalMaterial({ map: tex.pin, color: "#ffffff", roughness: 0.62, sheen: 0.5, sheenColor: new THREE.Color("#6a7aaa"), envMapIntensity: 0.5 }),
-      lapel: new THREE.MeshPhysicalMaterial({ color: "#16203a", roughness: 0.4, sheen: 0.8, sheenColor: new THREE.Color("#7080b0"), envMapIntensity: 0.6 }),
+      lapel: new THREE.MeshPhysicalMaterial({ color: "#18223d", roughness: 0.36, sheen: 0.9, sheenColor: new THREE.Color("#7a8ac0"), envMapIntensity: 0.6, side: THREE.DoubleSide }),
       suitBoss: new THREE.MeshPhysicalMaterial({ map: tex.pinB, color: "#ffffff", roughness: 0.62, sheen: 0.5, sheenColor: new THREE.Color("#80849a"), envMapIntensity: 0.5 }),
       suitBossPants: new THREE.MeshPhysicalMaterial({ map: tex.pinB, color: "#ffffff", roughness: 0.62, sheen: 0.5, sheenColor: new THREE.Color("#80849a"), envMapIntensity: 0.5 }),
-      tieBoss: std("#3b5b8c", 0.45), hair: std("#e9e8ee", 0.7), bag: new THREE.MeshPhysicalMaterial({ color: "#3a2a1c", roughness: 0.35, clearcoat: 0.6 }),
+      tieBoss: new THREE.MeshPhysicalMaterial({ map: tex.tieDots, color: "#ffffff", roughness: 0.35, sheen: 1, sheenColor: new THREE.Color("#9fb4e0"), envMapIntensity: 0.7 }),
+      tieRed: new THREE.MeshPhysicalMaterial({ map: tex.tieStripe, color: "#ffffff", roughness: 0.32, sheen: 1, sheenColor: new THREE.Color("#ff9a9a"), envMapIntensity: 0.7 }),
+      collarD: new THREE.MeshStandardMaterial({ color: "#f6f4ee", roughness: 0.6, side: THREE.DoubleSide }),
+      buttonDark: std("#14151b", 0.3, 0.3),
+      vest: new THREE.MeshPhysicalMaterial({ color: "#575b68", roughness: 0.6, sheen: 0.6, sheenColor: new THREE.Color("#9aa0b4"), envMapIntensity: 0.5 }),
+      squareBlue: new THREE.MeshStandardMaterial({ color: "#5a7ec0", roughness: 0.5, side: THREE.DoubleSide }),
+      lapelBoss: new THREE.MeshPhysicalMaterial({ color: "#24262f", roughness: 0.38, sheen: 0.8, sheenColor: new THREE.Color("#8a8ea0"), envMapIntensity: 0.6, side: THREE.DoubleSide }), hair: std("#e9e8ee", 0.7), bag: new THREE.MeshPhysicalMaterial({ color: "#3a2a1c", roughness: 0.35, clearcoat: 0.6 }),
       collar: std("#f4f2ec", 0.7),
       jan: new THREE.MeshBasicMaterial({ map: jan.tx, toneMapped: false }),
       dip: new THREE.MeshStandardMaterial({ map: dip.tx, roughness: 0.8, emissive: "#ffffff", emissiveMap: dip.tx, emissiveIntensity: 0.25 }),
@@ -434,7 +474,16 @@ const useKit = () => {
       box: new THREE.BoxGeometry(1, 1, 1), plane: new THREE.PlaneGeometry(1, 1),
       rbox: new RoundedBoxGeometry(1, 1, 1, 3, 0.08), cone: new THREE.ConeGeometry(1, 1, 32, 1, true),
       shade: new THREE.ConeGeometry(0.16, 0.18, 24, 1, true),
-      torus: new THREE.TorusGeometry(0.115, 0.045, 12, 28), cylFlare: new THREE.CylinderGeometry(0.16, 0.178, 0.16, 24),
+      torus: new THREE.TorusGeometry(0.115, 0.045, 12, 28),
+      tieBody: ext([[-0.021, 0], [0.021, 0], [0.04, -0.215], [0, -0.255], [-0.04, -0.215]], 0.01),
+      tieKnot: ext([[-0.034, 0.026], [0.034, 0.026], [0.021, -0.026], [-0.021, -0.026]], 0.018, 0.004),
+      shirtV: ext([[0, 0.245], [0.07, 0.6], [-0.07, 0.6]], 0.004, 0.001),
+      vestV: ext([[0, 0.27], [0.1, 0.52], [0.075, 0.58], [-0.075, 0.58], [-0.1, 0.52]], 0.006, 0.002),
+      collarPt: ext([[0, 0], [0.07, 0.012], [0.032, -0.085]], 0.006, 0.002),
+      lapel: ext([[0.005, 0.27], [0.036, 0.3], [0.1, 0.5], [0.07, 0.52], [0.082, 0.552], [0.062, 0.585], [0.028, 0.5]].map(([x, y]) => [x - 0.058, y]), 0.007, 0.003),
+      square: ext([[-0.025, 0], [0.025, 0], [0.012, 0.03], [-0.004, 0.022], [-0.018, 0.034]], 0.004, 0.001),
+      btn: new THREE.CylinderGeometry(0.011, 0.011, 0.006, 16),
+      backCollar: new THREE.TorusGeometry(0.1, 0.028, 10, 20, Math.PI), cylFlare: new THREE.CylinderGeometry(0.16, 0.178, 0.16, 24),
     };
     const glow = glowTex();
     const sp = (color: string, op: number) => new THREE.SpriteMaterial({ map: glow, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -622,7 +671,7 @@ const PanelSomeone: React.FC<{ t: number }> = ({ t }) => {
         {[[0.19, 0.19], [-0.19, 0.19], [0.19, -0.19], [-0.19, -0.19]].map(([x, z], i) => <Box key={i} K={K} p={[x, 0.22, z]} s={[0.04, 0.44, 0.04]} m={M.chair} />)}
       </group>}
       <Shadow K={K} x={pos[0] + 0.1} z={pos[2] + 0.15} w={0.75} y={0.006} />
-      <Figure p={pose} pos={pos} yaw={yaw} mat={M.guy} M={M} G={G} o={st > 0.3 ? { kind: "suit", top: M.suit, pants: M.suitPants, shoes: M.shoeBlack } : { kind: "shirt", top: M.shirt, pants: M.slacks, shoes: M.shoeBrown }} />
+      <Figure p={pose} pos={pos} yaw={yaw} mat={M.guy} M={M} G={G} o={st > 0.3 ? { kind: "suit", top: M.suit, pants: M.suitPants, shoes: M.shoeBlack, tie: M.tieRed, pin: true } : { kind: "shirt", top: M.shirt, pants: M.slacks, shoes: M.shoeBrown }} />
       {st > 0.3 && <Box K={K} p={[bag[0], bag[1] - 0.12, bag[2]]} s={[0.34, 0.24, 0.08]} m={M.bag} round r={[0, yaw, 0]} />}
     </>
   );
@@ -719,10 +768,10 @@ const OfficeWorld: React.FC<{ t: number }> = ({ t }) => {
       <Shadow K={K} x={s.pB[0]} z={s.pB[2] + 0.05} w={0.7} />
       {showYou && <Shadow K={K} x={s.pY[0]} z={s.pY[2] + 0.05} w={0.7} />}
       {/* ALGUÉM (de gravata) */}
-      <Figure p={s.poseA} pos={s.pA} yaw={s.yawA} mat={M.guy} M={M} G={G} o={{ kind: "suit", top: M.suit, pants: M.suitPants, shoes: M.shoeBlack }} />
+      <Figure p={s.poseA} pos={s.pA} yaw={s.yawA} mat={M.guy} M={M} G={G} o={{ kind: "suit", top: M.suit, pants: M.suitPants, shoes: M.shoeBlack, tie: M.tieRed, pin: true }} />
       <sprite material={S.gold} position={[s.pA[0], s.pA[1] + 0.5, s.pA[2]]} scale={[1.6, 2.2, 1]} />
       {/* chefe: cabelo branco e gravata */}
-      <Figure p={s.poseB} pos={s.pB} yaw={s.yawB} mat={M.boss} M={M} G={G} o={{ kind: "suit", top: M.suitBoss, pants: M.suitBossPants, shoes: M.shoeBlack, tie: M.tieBoss }}
+      <Figure p={s.poseB} pos={s.pB} yaw={s.yawB} mat={M.boss} M={M} G={G} o={{ kind: "suit", top: M.suitBoss, pants: M.suitBossPants, shoes: M.shoeBlack, tie: M.tieBoss, vest: M.vest, lapel: M.lapelBoss, square: M.squareBlue }}
         extra={<>
           
           <group rotation-y={s.poseB.turn}><mesh geometry={G.ball} material={M.hair} position={[0, 0.98, -0.05]} scale={[0.205, 0.13, 0.2]} /></group>
