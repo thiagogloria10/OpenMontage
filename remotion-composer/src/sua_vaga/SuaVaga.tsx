@@ -251,9 +251,9 @@ const Figure: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; mat: THREE.
               </group>
             ))}
             {/* gravata: nó, corpo com ponta e prendedor */}
-            <mesh geometry={G.tieKnot} material={tie} position={[0, 0.592, 0.163]} rotation-x={0.12} />
-            <mesh geometry={G.tieBody} material={tie} position={[0, 0.548, 0.162]} rotation-x={-0.04} />
-            <mesh geometry={G.box} material={M.goldTrim} position={[0, 0.43, 0.178]} scale={[0.07, 0.008, 0.006]} />
+            <mesh geometry={G.tieKnot} material={tie} position={[0, 0.588, o?.vest ? 0.156 : 0.153]} />
+            <mesh geometry={G.tieBody} material={tie} position={[0, 0.552, o?.vest ? 0.155 : 0.152]} />
+            <mesh geometry={G.box} material={M.goldTrim} position={[0, 0.465, o?.vest ? 0.169 : 0.166]} scale={[0.036, 0.006, 0.003]} />
             {/* lapelas com recorte, casa de botão e broche */}
             {[1, -1].map((k) => (
               <group key={`l${k}`} rotation-y={k * 0.36} scale={[k, 1, 1]}>
@@ -475,8 +475,8 @@ const useKit = () => {
       rbox: new RoundedBoxGeometry(1, 1, 1, 3, 0.08), cone: new THREE.ConeGeometry(1, 1, 32, 1, true),
       shade: new THREE.ConeGeometry(0.16, 0.18, 24, 1, true),
       torus: new THREE.TorusGeometry(0.115, 0.045, 12, 28),
-      tieBody: ext([[-0.021, 0], [0.021, 0], [0.04, -0.215], [0, -0.255], [-0.04, -0.215]], 0.01),
-      tieKnot: ext([[-0.034, 0.026], [0.034, 0.026], [0.021, -0.026], [-0.021, -0.026]], 0.018, 0.004),
+      tieBody: ext([[-0.019, 0], [0.019, 0], [0.036, -0.215], [0, -0.255], [-0.036, -0.215]], 0.005, 0.0015),
+      tieKnot: ext([[-0.03, 0.024], [0.03, 0.024], [0.019, -0.024], [-0.019, -0.024]], 0.008, 0.002),
       shirtV: ext([[0, 0.245], [0.07, 0.6], [-0.07, 0.6]], 0.004, 0.001),
       vestV: ext([[0, 0.27], [0.1, 0.52], [0.075, 0.58], [-0.075, 0.58], [-0.1, 0.52]], 0.006, 0.002),
       collarPt: ext([[0, 0], [0.07, 0.012], [0.032, -0.085]], 0.006, 0.002),
