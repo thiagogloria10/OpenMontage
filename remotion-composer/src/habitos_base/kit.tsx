@@ -340,7 +340,7 @@ export const S_UA = 0.31, S_FA = 0.29, S_TH = 0.425, S_SH = 0.425, S_HIP = 0.875
 const RL = 0.05, RT = 0.066, HR = 0.142;
 // pose nativa do palito (origem no quadril, frente +z)
 export type SPose = { lean?: number; side?: number; hx?: number; hy?: number; hz?: number; hands: [V3, V3]; feet: [V3, V3]; face: Face; sweat?: number; poleA?: [V3, V3] };
-export const Stick: React.FC<{ K: Kit; p: SPose; pos: V3; yaw?: number; rx?: number; rz?: number; m: THREE.Material; shoes?: boolean; shadowY?: number; hold?: Hold; toBob?: THREE.Vector3 }> = ({ K, p, pos, yaw = 0, rx = 0, rz = 0, m, shoes, shadowY, hold, toBob }) => {
+export const Stick: React.FC<{ K: Kit; p: SPose; pos: V3; yaw?: number; rx?: number; rz?: number; m: THREE.Material; shoes?: boolean; shadowY?: number; hold?: Hold; toBob?: THREE.Vector3; acc?: React.ReactNode; outline?: THREE.Material }> = ({ K, p, pos, yaw = 0, rx = 0, rz = 0, m, shoes, shadowY, hold, toBob, acc }) => {
   const e = new THREE.Euler(p.lean ?? 0, 0, p.side ?? 0);
   const qi = new THREE.Quaternion().setFromEuler(e).invert();
   const parts: React.ReactNode[] = [];
@@ -378,6 +378,7 @@ export const Stick: React.FC<{ K: Kit; p: SPose; pos: V3; yaw?: number; rx?: num
           <mesh geometry={K.G.ball} material={ST_OUT} scale={HR + LINE} />
           <mesh geometry={K.G.ball} material={m} scale={HR} />
           <group scale={HR / 0.5}><FaceBlob f={p.face} K={K} body={m} /></group>
+          {acc}
           {(p.sweat ?? 0) > 0.02 && <mesh geometry={K.G.ball} material={K.M.sweat} position={[0.09, 0.1, 0.11]} scale={[0.014, 0.022, 0.014]} />}
           {(p.sweat ?? 0) > 0.5 && <mesh geometry={K.G.ball} material={K.M.sweat} position={[0.06, 0.13, 0.11]} scale={[0.01, 0.016, 0.01]} />}
         </group>
