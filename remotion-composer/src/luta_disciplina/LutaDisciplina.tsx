@@ -39,7 +39,7 @@ const LCOL: Record<Who, string> = { dis: "#ffcf5a", con: "#8fd0ff", des: "#fffff
 const FLAT: Record<string, THREE.Material> = {};
 const flat = (w: Who) => (FLAT[w] ??= new THREE.MeshBasicMaterial({ color: COL[w] }));
 const HOLO: Record<string, THREE.Material> = {};
-const holo = (w: Who, o: number) => { const k = `${w}${Math.round(o * 20)}`; return (HOLO[k] ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(COL[w]).lerp(new THREE.Color("#ffffff"), 0.2), transparent: true, opacity: 0.75 * o, depthWrite: false })); };
+const holo = (w: Who, o: number) => { const k = `${w}${Math.round(o * 20)}`; return (HOLO[k] ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(COL[w]).lerp(new THREE.Color("#ffffff"), 0.45), transparent: true, opacity: 0.9 * o, blending: THREE.AdditiveBlending, depthWrite: false })); };
 const ACC = { band: new THREE.MeshBasicMaterial({ color: "#1d2b57" }), beanie: new THREE.MeshBasicMaterial({ color: "#1f5aa8" }), beanieR: new THREE.MeshBasicMaterial({ color: "#16457f" }), pom: new THREE.MeshBasicMaterial({ color: "#d6ecff" }), hood: new THREE.MeshBasicMaterial({ color: "#5446c8" }), mask: new THREE.MeshBasicMaterial({ color: "#2a1210" }), out: new THREE.MeshBasicMaterial({ color: "#0a0a0c", side: THREE.BackSide }) };
 // acessórios na cabeça (cabeça do palito tem raio 0.142, origem no centro, rosto em +z)
 const Acc: React.FC<{ w: Who; K: Kit }> = ({ w, K }) => {
@@ -76,15 +76,16 @@ type Ch = { w: Who; p: SPose; pos: V3; yaw: number; rz?: number; rx?: number; ho
 const Char: React.FC<{ K: Kit; c: Ch }> = ({ K, c }) => {
   const h = c.holo ?? 0;
   if ((c.vis ?? 1) <= 0.01) return null;
-  const m = h > 0.02 ? holo(c.w, (c.vis ?? 1)) : flat(c.w);
+  if (h > 0.02 && (c.vis ?? 1) < 0.55) return null;
+  const m = flat(c.w);
   // altura da cabeça no mundo (aproximada) para o nome
   const up = new THREE.Vector3(0, 0.86, 0).applyEuler(new THREE.Euler(c.rx ?? 0, 0, c.rz ?? 0));
   return (
     <group>
       <group position={c.pos} rotation={[0, 0, c.rz ?? 0]}>
-        <Stick K={K} p={c.p} pos={[0, 0, 0]} yaw={c.yaw} rx={c.rx ?? 0} m={m} acc={h > 0.02 ? null : <Acc w={c.w} K={K} />} />
+        <Stick K={K} p={c.p} pos={[0, 0, 0]} yaw={c.yaw} rx={c.rx ?? 0} m={m} acc={<Acc w={c.w} K={K} />} />
       </group>
-      {c.label !== false && <Label w={c.w} p={[c.pos[0] + up.x, c.pos[1] + up.y + 0.32, c.pos[2]]} o={(c.vis ?? 1)} />}
+      {c.label !== false && <Label w={c.w} p={[c.pos[0] + up.x, c.pos[1] + up.y + 0.2, c.pos[2]]} o={(c.vis ?? 1)} />}
     </group>
   );
 };
@@ -151,12 +152,13 @@ const WinRoom: React.FC<{ K: Kit; t: number }> = ({ K, t }) => (
     {/* parede com janelão */}
     <B K={K} p={[-5.0, 1.6, -2.0]} s={[6.4, 3.2, 0.1]} m={mat("#131a2e", 0.9, 0, {}, "wr")} />
     <B K={K} p={[5.0, 1.6, -2.0]} s={[6.4, 3.2, 0.1]} m={mat("#131a2e", 0.9, 0, {}, "wr")} />
+    <B K={K} p={[0, 0.3, -1.85]} s={[30, 0.6, 0.1]} m={basic("#0c0f1a", {}, "base")} />
     <B K={K} p={[0, 0.25, -2.0]} s={[3.8, 0.5, 0.1]} />
     <B K={K} p={[0, 3.6, -2.0]} s={[16, 1.6, 0.1]} m={mat("#131a2e", 0.9, 0, {}, "wr")} />
     <B K={K} p={[0, 3.0, -2.0]} s={[3.8, 0.4, 0.1]} m={mat("#131a2e", 0.9, 0, {}, "wr")} />
     {[-1.2, -0.4, 0.4, 1.2].map((x) => <B key={x} K={K} p={[x, 1.65, -1.98]} s={[0.05, 2.3, 0.06]} m={mat("#0a0e1a", 0.6, 0, {}, "mull")} />)}
     <B K={K} p={[0, 1.65, -1.98]} s={[3.8, 0.04, 0.06]} m={mat("#0a0e1a", 0.6, 0, {}, "mull")} />
-    <mesh rotation-x={-Math.PI / 2} position={[0, 0, 6]} material={mat("#120e0b", 0.55, 0.1, {}, "flW")}><planeGeometry args={[30, 18]} /></mesh>
+    <mesh rotation-x={-Math.PI / 2} position={[0, 0, 6]} material={mat("#0b0908", 0.95, 0, {}, "flW")}><planeGeometry args={[30, 18]} /></mesh>
     <mesh rotation-x={-Math.PI / 2} position={[0, 0.003, -0.6]} material={basic("#6f8fff", { transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false }, "flr")}><planeGeometry args={[3.6, 2]} /></mesh>
     {/* sofá e planta ao fundo */}
     <B K={K} p={[-2.4, 0.3, -1.6]} s={[1.4, 0.55, 0.6]} m={mat("#1d2238", 0.9, 0, {}, "sof")} g="rbox2" />
@@ -411,7 +413,7 @@ const Captions: React.FC<{ t: number }> = ({ t }) => (
     if (o1 <= 0) return null;
     const pop = 1 + 0.15 * (1 - er(t, c.a + 0.45, c.a + 0.75));
     return (
-      <div key={i} style={{ position: "absolute", left: 120, width: 840, top: 500, textAlign: "center", fontFamily: INTER, fontWeight: 800, color: "#fff", textShadow: "0 4px 14px rgba(0,0,0,.85)" }}>
+      <div key={i} style={{ position: "absolute", left: 120, width: 840, top: 478, textAlign: "center", fontFamily: INTER, fontWeight: 800, color: "#fff", textShadow: "0 4px 14px rgba(0,0,0,.85)" }}>
         <div style={{ fontSize: 58, letterSpacing: 1, opacity: o1 }}>{c.l1}</div>
         <div style={{ fontSize: 84, lineHeight: 1.0, color: c.c2, opacity: o2, transform: `scale(${pop})`, WebkitTextStroke: "2px rgba(0,0,0,.5)" }}>{c.l2}</div>
       </div>
