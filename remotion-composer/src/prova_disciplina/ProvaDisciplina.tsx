@@ -35,9 +35,50 @@ const mixP = (a: Pose, b: Pose, k: number): Pose => { const o: any = {}; for (co
 const off = (p: Pose, d: Partial<Record<keyof Pose, Pt>>): Pose => { const o: any = { ...p }; for (const k in d) { const v = (d as any)[k]; o[k] = [p[k as keyof Pose][0] + v[0], p[k as keyof Pose][1] + v[1]]; } return o; };
 const STAND: Pose = { neck: [0, -205], head: [0, -282], eR: [34, -110], hR: [40, -14], eL: [-34, -110], hL: [-40, -14], kR: [18, 165], fR: [22, 328], kL: [-18, 165], fL: [-22, 328] };
 const SIT: Pose = { neck: [22, -198], head: [32, -274], eR: [92, -112], hR: [178, -96], eL: [80, -116], hL: [168, -110], kR: [160, 4], fR: [160, 168], kL: [150, 10], fL: [146, 170] };
+const SITD: Pose = { ...SIT, eR: [100, -120], hR: [186, -126], eL: [88, -122], hL: [176, -130] };
 const KNEEL: Pose = { neck: [150, -55], head: [222, -30], eR: [118, 30], hR: [150, 120], eL: [100, 20], hL: [130, 118], kR: [40, 118], fR: [-120, 128], kL: [20, 118], fL: [-140, 126] };
 const COL = { white: ["#f6f4ef", "#1a2130"], teacher: ["#d9dde4", "#1a2130"], grey: ["#6d7482", "#232a38"], dark: ["#30363f", "#101319"] };
-const Fig: React.FC<{ at: Pt; p: Pose; s?: number; c?: keyof typeof COL; dir?: number; w?: number; o?: number; headR?: number }> = ({ at, p, s = 1, c = "white", dir = 1, w = 34, o = 1, headR = 60 }) => {
+type Ex = "neutro" | "feliz" | "triste" | "choro" | "riso" | "foco" | "cansado" | "surpreso" | "orgulho" | "ansioso";
+const FaceSvg: React.FC<{ x: number; y: number; r: number; dir: number; f: Ex; ink: string; t: number }> = ({ x, y, r, dir, f, ink, t }) => {
+  const u = r / 60, cx = x + 12 * u * dir;
+  const ex = 19 * u, ey = -6 * u;
+  const blink = f !== "choro" && f !== "riso" && (t * 0.7 + x * 0.013) % 3.1 < 0.1;
+  const eye = (sx: number) => {
+    const X0 = cx + sx * ex, Y0 = y + ey;
+    if (f === "riso" || f === "orgulho") return <path d={`M${X0 - 9 * u} ${Y0 + 3 * u} Q${X0} ${Y0 - 9 * u} ${X0 + 9 * u} ${Y0 + 3 * u}`} stroke={ink} strokeWidth={5 * u} fill="none" strokeLinecap="round" />;
+    if (blink || f === "cansado") return <path d={`M${X0 - 9 * u} ${Y0 + 2 * u} L${X0 + 9 * u} ${Y0 + 2 * u}`} stroke={ink} strokeWidth={5 * u} strokeLinecap="round" />;
+    if (f === "choro") return <path d={`M${X0 - 9 * u} ${Y0} Q${X0} ${Y0 + 8 * u} ${X0 + 9 * u} ${Y0}`} stroke={ink} strokeWidth={5 * u} fill="none" strokeLinecap="round" />;
+    const ry = f === "surpreso" ? 11 : f === "foco" ? 7 : 9;
+    return <ellipse cx={X0 + 2 * u * dir} cy={Y0} rx={(f === "surpreso" ? 8 : 6.5) * u} ry={ry * u} fill={ink} />;
+  };
+  const brow = (sx: number) => {
+    const X0 = cx + sx * ex, Y0 = y + ey - 18 * u;
+    const tilt = f === "triste" || f === "choro" || f === "ansioso" ? -7 : f === "foco" ? 6 : f === "surpreso" ? 0 : f === "cansado" ? -3 : 0;
+    const lift = f === "surpreso" ? -6 : 0;
+    return <path d={`M${X0 - 10 * u} ${Y0 + lift + tilt * u * (sx < 0 ? 1 : -1) * 0.5 * -1} L${X0 + 10 * u} ${Y0 + lift - tilt * u * (sx < 0 ? 1 : -1) * 0.5 * -1}`} stroke={ink} strokeWidth={4.5 * u} strokeLinecap="round" />;
+  };
+  const my = y + 22 * u, mx = cx + 2 * u * dir;
+  let mouth: React.ReactNode;
+  if (f === "riso") mouth = <path d={`M${mx - 18 * u} ${my - 4 * u} Q${mx} ${my + 22 * u} ${mx + 18 * u} ${my - 4 * u} Z`} fill={ink} />;
+  else if (f === "surpreso") mouth = <ellipse cx={mx} cy={my + 2 * u} rx={8 * u} ry={11 * u} fill={ink} />;
+  else if (f === "feliz" || f === "orgulho") mouth = <path d={`M${mx - 16 * u} ${my - 2 * u} Q${mx} ${my + 14 * u} ${mx + 16 * u} ${my - 2 * u}`} stroke={ink} strokeWidth={5 * u} fill="none" strokeLinecap="round" />;
+  else if (f === "triste" || f === "choro") mouth = <path d={`M${mx - 14 * u} ${my + 8 * u} Q${mx} ${my - 6 * u} ${mx + 14 * u} ${my + 8 * u}`} stroke={ink} strokeWidth={5 * u} fill="none" strokeLinecap="round" />;
+  else if (f === "foco") mouth = <path d={`M${mx - 10 * u} ${my + 2 * u} L${mx + 8 * u} ${my}`} stroke={ink} strokeWidth={5 * u} strokeLinecap="round" />;
+  else if (f === "ansioso") mouth = <path d={`M${mx - 12 * u} ${my + 3 * u} q6 ${-5 * u} 12 0 t12 0`} stroke={ink} strokeWidth={4.5 * u} fill="none" strokeLinecap="round" />;
+  else if (f === "cansado") mouth = <path d={`M${mx - 10 * u} ${my + 4 * u} L${mx + 10 * u} ${my + 4 * u}`} stroke={ink} strokeWidth={5 * u} strokeLinecap="round" />;
+  else mouth = <path d={`M${mx - 11 * u} ${my} Q${mx} ${my + 6 * u} ${mx + 11 * u} ${my}`} stroke={ink} strokeWidth={5 * u} fill="none" strokeLinecap="round" />;
+  const tear = f === "choro" ? (t * 1.6) % 1 : -1;
+  return (
+    <g>
+      {brow(-1)}{brow(1)}{eye(-1)}{eye(1)}{mouth}
+      {(f === "orgulho" || f === "riso" || f === "feliz") && [-1, 1].map((k) => <ellipse key={k} cx={cx + k * 30 * u} cy={y + 12 * u} rx={8 * u} ry={5 * u} fill="#ff8f8f" opacity={0.35} />)}
+      {tear >= 0 && [-1, 1].map((k) => <path key={k} d={`M${cx + k * ex} ${y + ey + 8 * u + tear * 40 * u} q${-5 * u} ${9 * u} 0 ${13 * u} q${5 * u} ${-4 * u} 0 ${-13 * u}`} fill="#7fc4ff" opacity={1 - tear} />)}
+      {f === "ansioso" && <path d={`M${cx + 40 * u * dir} ${y - 30 * u} q${-5 * u} ${9 * u} 0 ${13 * u} q${5 * u} ${-4 * u} 0 ${-13 * u}`} fill="#7fc4ff" />}
+    </g>
+  );
+};
+const handW = (at: Pt, p: Pose, s: number, dir: number, k: keyof Pose): Pt => [at[0] + p[k][0] * s * dir, at[1] + p[k][1] * s];
+const Fig: React.FC<{ at: Pt; p: Pose; s?: number; c?: keyof typeof COL; dir?: number; w?: number; o?: number; headR?: number; f?: Ex; t?: number }> = ({ at, p, s = 1, c = "white", dir = 1, w = 34, o = 1, headR = 60, f = "neutro", t = 0 }) => {
   const [fill, line] = COL[c];
   const X = (q: Pt): Pt => [at[0] + q[0] * s * dir, at[1] + q[1] * s];
   const hip = X([0, 0]), nk = X(p.neck), sh = X([p.neck[0] * 0.92, p.neck[1] + 14]);
@@ -50,7 +91,8 @@ const Fig: React.FC<{ at: Pt; p: Pose; s?: number; c?: keyof typeof COL; dir?: n
       {limbs.map((d, i) => <path key={`o${i}`} d={d} stroke={line} strokeWidth={(w + 9) * s} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
       {limbs.map((d, i) => <path key={`f${i}`} d={d} stroke={fill} strokeWidth={w * s} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
       <circle cx={hd[0]} cy={hd[1]} r={headR * s} fill={fill} stroke={line} strokeWidth={5 * s} />
-      <ellipse cx={hd[0] - 18 * s * dir} cy={hd[1] - 22 * s} rx={16 * s} ry={9 * s} fill="#fff" opacity={c === "white" ? 0.6 : 0.15} />
+      <ellipse cx={hd[0] - 26 * s * dir} cy={hd[1] - 30 * s} rx={12 * s} ry={7 * s} fill="#fff" opacity={c === "white" ? 0.5 : 0.12} />
+      <FaceSvg x={hd[0]} y={hd[1]} r={headR * s} dir={dir} f={f} ink={c === "dark" ? "#8d96a6" : c === "grey" ? "#1b2130" : "#1a2130"} t={t} />
     </g>
   );
 };
@@ -121,17 +163,21 @@ const Scene1: React.FC<{ t: number }> = ({ t }) => {
   const k = er(t, 0.3, 1.2);
   const heroX = lerp(760, 680, k);
   const give = er(t, 0.4, 1.0), back = er(t, 1.3, 1.9);
-  const hero = off(STAND, { eR: [-90 * give * (1 - back), -40], hR: [-170 * give * (1 - back) + back * 40, -80 * (1 - back) - 20 * back], eL: [-10, 0] });
-  const paperX = lerp(330, heroX - 150, give);
+  const reach = er(t, 0.55, 1.0) * (1 - back);
+  const hero = off(STAND, { eR: [50 * reach + 20 * back, -60 * reach - 30 * back], hR: [150 * reach + 60 * back, -110 * reach - 120 * back], eL: [-10, 0] });
   return (
     <g>
       <Classroom board="DIA DO RESULTADO" t={t} />
       <Desk x={260} y={1000} w={300} />
       <rect x={170} y={960} width={70} height={40} fill="#e8e4da" stroke="#1a2130" strokeWidth={3} />
-      <Fig at={[240, 1035]} p={off(SIT, { eR: [10, 30], hR: [100 * (1 - back) + 30, -60] })} c="teacher" s={0.95} />
-      {t < 1.4 && <Paper x={back > 0 ? heroX - 40 : paperX} y={980} w={80} />}
-      <Fig at={[heroX, FLOOR - 335]} p={hero} dir={-1} />
-      {t >= 1.4 && <Paper x={heroX - 30} y={FLOOR - 360} w={80} r={-6} />}
+      <Chair x={240} y={1040} />
+      {(() => { const ext = give * (1 - er(t, 1.1, 1.5)); const tp = off(SITD, { eR: [20 + 60 * ext, 10 - 20 * ext], hR: [60 + 150 * ext, -10 - 40 * ext] }); const TH = handW([240, 1035], tp, 0.95, 1, "hR"); const HH = handW([heroX, FLOOR - 335], hero, 1, -1, "hR");
+        const handed = t > 1.05; const P0 = handed ? HH : TH;
+        return <>
+          <Fig at={[240, 1035]} p={tp} c="teacher" s={0.95} f={give > 0.3 && back < 0.5 ? "feliz" : "neutro"} t={t} />
+          <Fig at={[heroX, FLOOR - 335]} p={hero} dir={-1} f={t < 1.05 ? "ansioso" : "neutro"} t={t} />
+          <Paper x={P0[0] + (handed ? -6 : 18)} y={P0[1] - 26} w={80} r={handed ? -6 : 4} />
+        </>; })()}
       <Tag x={heroX} y={FLOOR - 670} />
       <Vignette />
     </g>
@@ -205,9 +251,9 @@ const Scene3: React.FC<{ t: number }> = ({ t }) => {
   return (
     <g>
       <Classroom board="" t={t} eq />
-      {mates.map(([x, s, dir, pt], i) => <Fig key={i} at={[x, FLOOR - 335 * s + (i % 2) * 30]} p={laughPose(t, i, pt)} s={s} c="grey" dir={dir} />)}
-      <Fig at={[540, FLOOR - 335 * 0.85]} p={hero} s={0.85} />
-      {drop < 1 ? <Paper x={lerp(585, 640, drop)} y={lerp(FLOOR - 300, FLOOR - 10, drop)} w={70} r={drop * 70} stamp="fail" /> : <Paper x={640} y={FLOOR - 10} w={70} r={80} stamp="fail" />}
+      {mates.map(([x, s, dir, pt], i) => <Fig key={i} at={[x, FLOOR - 335 * s + (i % 2) * 30]} p={laughPose(t, i, pt)} s={s} c="grey" dir={dir} f="riso" t={t} />)}
+      <Fig at={[540, FLOOR - 335 * 0.85]} p={hero} s={0.85} f={droop > 0.4 ? "choro" : "triste"} t={t} />
+      {(() => { const H = handW([540, FLOOR - 335 * 0.85], hero, 0.85, 1, "hR"); return t < 5.0 ? <Paper x={H[0] + 8} y={H[1] - 24} w={70} r={6} stamp="fail" /> : <Paper x={lerp(H[0] + 8, 650, drop)} y={lerp(H[1] - 24, FLOOR - 10, drop)} w={70} r={6 + drop * 74} stamp="fail" />; })()}
       <Tag x={540 + 20 * droop} y={FLOOR - 600 + 50 * droop} />
       <HA t={t} pts={[[230, 900], [380, 860], [720, 880], [860, 900], [600, 820]]} />
       <Vignette />
@@ -222,8 +268,8 @@ const Scene4: React.FC<{ t: number }> = ({ t }) => {
     <g>
       <rect width={1080} height={1920} fill="#0b0f17" />
       <g opacity={0.45}><Classroom board="" t={t} dim={0.6} eq /></g>
-      {[[90, -1], [260, 1], [820, -1], [990, 1]].map(([x, d], i) => <Fig key={i} at={[x, 980 + (i % 2) * 40]} p={laughPose(t, i, true)} s={1.25} c="dark" dir={d} o={0.9} />)}
-      <Fig at={[470, 1235 + sob]} p={off(p, { head: [0, sob] })} s={1.05} />
+      {[[90, -1], [260, 1], [820, -1], [990, 1]].map(([x, d], i) => <Fig key={i} at={[x, 980 + (i % 2) * 40]} p={laughPose(t, i, true)} s={1.25} c="dark" dir={d} o={0.9} f="riso" t={t} />)}
+      <Fig at={[470, 1235 + sob]} p={off(p, { head: [0, sob] })} s={1.05} f="choro" t={t} />
       <Paper x={720} y={1390} w={110} r={84} stamp="fail" />
       <Tag x={560} y={1010} />
       <HA t={t} pts={[[140, 640], [300, 600], [780, 620], [930, 660]]} />
@@ -242,7 +288,7 @@ const Room: React.FC<{ t: number }> = ({ t }) => {
   const rain = day >= 13 && day <= 21;
   const write = Math.sin(t * 16) * 6;
   const tired = !isDay && i % 2 === 1;
-  const hero = tired ? off(SIT, { neck: [10, 10], head: [20, 16], eL: [-30, 40], hL: [-120, -100] }) : off(SIT, { hR: [write, 0], head: [6, 8] });
+  const hero = tired ? { ...off(SITD, { neck: [10, 10], head: [20, 16], hR: [write * 0.5, 0] }), eL: [118, -122] as Pt, hL: [72, -205] as Pt } : off(SITD, { hR: [write, 0], head: [6, 8] });
   const books = Math.min(9, 1 + Math.floor(day / 3));
   const phone = day < 11;
   return (
@@ -275,7 +321,7 @@ const Room: React.FC<{ t: number }> = ({ t }) => {
       <path d="M820 830 L880 850 L860 880 Z" fill="#cdd5e2" stroke="#121826" strokeWidth={4} />
       <path d="M850 870 L700 1010 L960 1010 Z" fill="#ffe7a6" opacity={0.22} />
       <rect x={700} y={996} width={130} height={12} fill="#f4f1ea" />
-      <Fig at={[560, 1115]} p={hero} />
+      <Fig at={[560, 1115]} p={hero} f={tired ? "cansado" : "foco"} t={t} />
       <Tag x={600} y={800} />
       {/* relógio-cartão */}
       <g transform="translate(830 280)"><rect x={-120} y={-52} width={240} height={104} rx={16} fill="#0f1522" stroke="#c4cfdc" strokeWidth={4} />
@@ -323,15 +369,15 @@ const Checklist: React.FC<{ t: number }> = ({ t }) => {
 // ------------------------------------------------------------------ prova final
 const ExamRoom: React.FC<{ t: number }> = ({ t }) => {
   const rows: [number, number, number][] = [[300, 880, 0.5], [780, 880, 0.5], [230, 1000, 0.6], [850, 1000, 0.6], [160, 1150, 0.72], [920, 1150, 0.72]];
-  const w = (i: number) => off(SIT, { hR: [Math.sin(t * 15 + i) * 5, 10], head: [10, 20], neck: [6, 10] });
+  const w = (i: number) => off(SITD, { hR: [Math.sin(t * 15 + i) * 5, 0], head: [10, 20], neck: [6, 10] });
   return (
     <g>
       <Classroom board="PROVA FINAL" t={t} />
-      {rows.map(([x, y, s], i) => <g key={i}><Fig at={[x, y]} p={w(i)} s={s} c="grey" dir={x > 540 ? -1 : 1} /><Desk x={x + (x > 540 ? -1 : 1) * 110 * s} y={y - 100 * s} w={150 * s} /></g>)}
+      {rows.map(([x, y, s], i) => <g key={i}><Desk x={x + (x > 540 ? -1 : 1) * 150 * s} y={y - 108 * s} w={190 * s} /><rect x={x + (x > 540 ? -1 : 1) * 180 * s - 30 * s} y={y - 118 * s} width={60 * s} height={10 * s} fill="#e8e4da" /><Fig at={[x, y]} p={w(i)} s={s} c="grey" dir={x > 540 ? -1 : 1} f={i % 2 ? "foco" : "ansioso"} t={t} /></g>)}
       <Chair x={470} y={1250} />
-      <Fig at={[470, 1245]} p={off(SIT, { hR: [Math.sin(t * 18) * 6, 14], head: [12, 20], neck: [6, 10] })} s={0.85} />
-      <Desk x={680} y={1150} w={250} />
-      <rect x={600} y={1134} width={110} height={16} fill="#f4f1ea" />
+      <Desk x={680} y={1138} w={260} />
+      <rect x={590} y={1124} width={140} height={14} fill="#f4f1ea" stroke="#1a2130" strokeWidth={2} />
+      <Fig at={[470, 1245]} p={off(SITD, { hR: [Math.sin(t * 18) * 6, 0], head: [12, 20], neck: [6, 10] })} s={0.85} f="foco" t={t} />
       <Tag x={500} y={960} />
       <Vignette />
     </g>
@@ -371,9 +417,9 @@ const Final: React.FC<{ t: number }> = ({ t }) => {
   return (
     <g>
       <Classroom board="" t={t} eq />
-      {mates.map(([x, s, d], i) => <Fig key={i} at={[x, FLOOR - 335 * s + (i % 2) * 24]} p={i % 2 ? wow(i) : laughPose(0, i, true)} s={s} c="grey" dir={d} />)}
-      <Fig at={[520, FLOOR - 335 * 0.85]} p={hero} s={0.85} />
-      <Paper x={520 + 135 * 0.85} y={FLOOR - 335 * 0.85 - (150 + 150 * lift) * 0.85 - 20} w={110} r={-6} stamp="ok" />
+      {mates.map(([x, s, d], i) => <Fig key={i} at={[x, FLOOR - 335 * s + (i % 2) * 24]} p={i % 2 ? wow(i) : off(STAND, { neck: [-14, 0], head: [-20, 0], eR: [40, -90], hR: [30, -170], eL: [-10, -60], hL: [10, -20] })} s={s} c="grey" dir={d} f="surpreso" t={t} />)}
+      <Fig at={[520, FLOOR - 335 * 0.85]} p={hero} s={0.85} f="orgulho" t={t} />
+      {(() => { const H = handW([520, FLOOR - 335 * 0.85], hero, 0.85, 1, "hR"); return <Paper x={H[0] + 10} y={H[1] - 50} w={110} r={-6} stamp="ok" />; })()}
       <Tag x={520} y={FLOOR - 640} />
       <text x={540} y={180} textAnchor="middle" fontFamily={INTER} fontWeight={800} fontSize={58} fill="#fff" opacity={tx}>A disciplina nunca trai</text>
       <text x={540} y={248} textAnchor="middle" fontFamily={INTER} fontWeight={800} fontSize={58} fill="#f2c04a" opacity={tx2}>quem confia nela.</text>
