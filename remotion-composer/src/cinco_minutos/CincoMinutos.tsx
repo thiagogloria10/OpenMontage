@@ -7,7 +7,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
 
-// Animação 3D — tela dividida: os mesmos 5 minutos de manhã usados de dois jeitos (em cima levanta, embaixo soneca).
+// Animação 3D com boneco palito — tela dividida: os mesmos 5 minutos de manhã usados de dois jeitos (em cima levanta, embaixo soneca).
 // Final na rua: mesmos 5 minutos, dia diferente. Só música + efeitos. Águia, cartão final.
 export const FPS = 30;
 const D = "cinco_minutos";
@@ -619,12 +619,11 @@ const moveA = (pts: [number, number][], k: number, face: Face, run = false): Act
 // flexão: o grupo deita de bruços (cabeça para +x) e as mãos/pés tocam o chão
 const PLANK_A = 1.15;
 const plankA = (t: number): Act => {
+  // de lado para a câmera (rosto visível), cabeça para +x; o chão fica no +x local
   const rep = 0.5 - 0.5 * Math.cos((t - T_S2) * Math.PI * 2 * 1.15);
-  const Py = lerp(0.42, 0.27, rep);
-  const ca = Math.cos(PLANK_A), sa = Math.sin(PLANK_A);
-  const zf = (x: number) => (Py - x * ca) / sa;
-  const face = { ...FACE.firme, open: 0.25 * rep, brow: 0.6 };
-  return { pose: { lean: 0, turn: 0, tilt: -0.3, roll: 0, face, hands: [[0.2, 0.52, zf(0.2)], [-0.2, 0.52, zf(-0.2)]], feet: [[0.08, -0.7, zf(0.08)], [-0.08, -0.7, zf(-0.08)]] }, pos: [-0.75, Py, 0.72], yaw: 0, rz: 0, plank: PLANK_A };
+  const Py = lerp(0.4, 0.24, rep);
+  const face = { ...FACE.firme, open: 0.3 * rep, brow: 0.6, smile: 0.1 - 0.3 * rep };
+  return { pose: { lean: 0, turn: 0, tilt: 0.2, roll: -0.2, face, hands: [[Py, 0.5, 0.07], [Py, 0.52, -0.07]], feet: [[Py + 0.02, -0.74, 0.06], [Py + 0.02, -0.74, -0.06]], pole: [[0.2, -1, 0.3], [0.2, -1, -0.3]] }, pos: [-1.25, Py, 0.5], yaw: 0, rz: -Math.PI / 2 };
 };
 
 // ---- em cima: levanta e usa os 5 minutos
@@ -763,25 +762,79 @@ const useMats = () => useMemo(() => {
     leather: std("#7a4a22", 0.55), plant: std("#2f7a4a", 0.8), pot: std("#b8693e", 0.8),
     skin: new THREE.MeshPhysicalMaterial({ color: "#e8b48c", roughness: 0.52, sheen: 0.6, sheenColor: new THREE.Color("#ffcfb0"), clearcoat: 0.15, envMapIntensity: 0.45 }),
     hair: new THREE.MeshPhysicalMaterial({ color: "#2e1c12", roughness: 0.45, sheen: 1, sheenColor: new THREE.Color("#8a5a3a"), envMapIntensity: 0.5 }),
-    tee: new THREE.MeshPhysicalMaterial({ color: "#f2f0ea", roughness: 0.75, sheen: 0.6, sheenColor: new THREE.Color("#ffffff"), envMapIntensity: 0.4 }),
-    pants: new THREE.MeshStandardMaterial({ color: "#2a2f45", roughness: 0.85 }),
+    pijTop: new THREE.MeshPhysicalMaterial({ color: "#8fb3e8", roughness: 0.8, sheen: 0.6, sheenColor: new THREE.Color("#dbe8ff"), envMapIntensity: 0.4 }),
+    pijBot: new THREE.MeshPhysicalMaterial({ color: "#3f5fa8", roughness: 0.85, sheen: 0.5, sheenColor: new THREE.Color("#a8bce8"), envMapIntensity: 0.4 }),
+    tee: new THREE.MeshPhysicalMaterial({ color: "#3f9a78", roughness: 0.75, sheen: 0.6, sheenColor: new THREE.Color("#a8e8c8"), envMapIntensity: 0.4 }),
+    jeans: new THREE.MeshStandardMaterial({ color: "#33456e", roughness: 0.85 }),
+    tenis: new THREE.MeshStandardMaterial({ color: "#f4f2ee", roughness: 0.5 }),
+    towel: new THREE.MeshStandardMaterial({ color: "#f2efe6", roughness: 0.95 }),
+    mochila: new THREE.MeshStandardMaterial({ color: "#2b2e38", roughness: 0.6 }),
     sky: new THREE.MeshBasicMaterial({ map: tex(1024, 512, drawRua), toneMapped: false }),
     road: std("#1d1c26", 0.9), side: std("#4a4558", 0.85), rail: std("#2a2838", 0.5, 0.6),
     lampG: new THREE.MeshBasicMaterial({ color: "#ffd38a", toneMapped: false }),
   };
 }, []);
 
+// boneco palito com as mesmas características (cabeça de pele, cabelo, orelhas, rosto e cores da roupa)
+type Look = { top: THREE.Material; sleeve: "curta" | "longa" | "nada"; legs: THREE.Material; perna: "longa" | "curta"; shoes: THREE.Material | null; towel?: THREE.Material };
+const StickFig: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; skin: THREE.Material; hair: THREE.Material; M: any; G: any; blush?: THREE.Material; look: Look }> = ({ p, pos, yaw, rz = 0, skin, hair, M, G, blush, look }) => {
+  const cl = Math.cos(p.lean), sl = Math.sin(p.lean);
+  const N = new THREE.Vector3(0, 0.6 * cl, 0.6 * sl);
+  const Hp = new THREE.Vector3(0, 0, 0);
+  const parts: React.ReactNode[] = [];
+  [0, 1].forEach((i) => {
+    const sx = i === 0 ? 1 : -1;
+    const S = N.clone().add(new THREE.Vector3(sx * 0.045, -0.04 * cl, -0.04 * sl));
+    const a = ik(S, vec(p.hands[i]), UA, FA, p.pole ? vec(p.pole[i]) : new THREE.Vector3(sx * 0.7, -1, -0.5));
+    const up = look.sleeve === "nada" ? skin : look.top;
+    const fore = look.sleeve === "longa" ? look.top : skin;
+    const mid = S.clone().lerp(a.E, 0.55);
+    parts.push(<Bone key={`u${i}`} a={S} b={look.sleeve === "curta" ? mid : a.E} r={look.sleeve === "nada" ? 0.028 : 0.036} mat={up} G={G} />);
+    if (look.sleeve === "curta") parts.push(<Bone key={`u2${i}`} a={mid} b={a.E} r={0.028} mat={skin} G={G} />);
+    parts.push(<mesh key={`e${i}`} geometry={G.ball} material={look.sleeve === "longa" ? look.top : skin} position={a.E} scale={[0.029, 0.029, 0.029]} />);
+    parts.push(<Bone key={`f${i}`} a={a.E} b={a.T} r={look.sleeve === "longa" ? 0.032 : 0.027} mat={fore} G={G} />);
+    parts.push(<mesh key={`h${i}`} geometry={G.ball} material={skin} position={a.T} scale={[0.045, 0.045, 0.045]} />);
+    const Hj = new THREE.Vector3(sx * 0.05, 0.0, 0);
+    const l = ik(Hj, vec(p.feet[i]), TH, SH, new THREE.Vector3(sx * 0.15, 0.2, 1));
+    const shin = look.perna === "longa" ? look.legs : skin;
+    parts.push(<Bone key={`t${i}`} a={Hj} b={l.E} r={0.042} mat={look.legs} G={G} />);
+    parts.push(<mesh key={`k${i}`} geometry={G.ball} material={look.perna === "longa" ? look.legs : skin} position={l.E} scale={[0.034, 0.034, 0.034]} />);
+    parts.push(<Bone key={`s${i}`} a={l.E} b={l.T} r={look.perna === "longa" ? 0.038 : 0.029} mat={shin} G={G} />);
+    parts.push(<mesh key={`p${i}`} geometry={G.ball} material={look.shoes ?? skin} position={[l.T.x, l.T.y - 0.02, l.T.z + 0.05]} scale={look.shoes ? [0.05, 0.035, 0.1] : [0.035, 0.025, 0.075]} />);
+  });
+  return (
+    <group position={pos} rotation={[0, yaw, rz]}>
+      <Bone a={Hp.clone().add(new THREE.Vector3(0, -0.02, 0))} b={N} r={0.058} mat={look.top} G={G} />
+      <mesh geometry={G.ball} material={look.legs} position={Hp} scale={[0.07, 0.06, 0.06]} />
+      {look.towel && <mesh geometry={G.cyl} material={look.towel} position={[0, -0.02, 0]} scale={[0.11, 0.2, 0.1]} />}
+      <Bone a={N} b={new THREE.Vector3(0, 0.68 * cl, 0.68 * sl)} r={0.03} mat={skin} G={G} />
+      {parts}
+      <group position={[0, 0.82 * cl, 0.82 * sl]} rotation={[p.tilt, p.turn, p.roll, "YXZ"]} scale={0.95}>
+        <mesh geometry={G.head} material={skin} />
+        <FaceMesh f={p.face} M={M} G={G} blush={blush} />
+        <mesh geometry={G.hairCap} material={hair} rotation-x={-0.5} />
+        <mesh geometry={G.ball} material={hair} position={[0.03, 0.15, 0.1]} rotation={[0.5, 0, -0.35]} scale={[0.15, 0.06, 0.09]} />
+        <mesh geometry={G.ball} material={hair} position={[-0.07, 0.14, 0.09]} rotation={[0.5, 0, 0.5]} scale={[0.1, 0.05, 0.08]} />
+        {[1, -1].map((k) => <mesh key={k} geometry={G.ball} material={hair} position={[k * 0.185, 0.02, -0.04]} scale={[0.035, 0.09, 0.07]} />)}
+        {[1, -1].map((k) => <mesh key={`e${k}`} geometry={G.ball} material={skin} position={[k * 0.2, -0.01, -0.01]} scale={[0.03, 0.05, 0.04]} />)}
+      </group>
+    </group>
+  );
+};
+
 // itens na mão
 const Item: React.FC<{ K: Kit; X: any; a: Act; t: number }> = ({ K, X, a, t }) => {
   if (!a.hold || a.plank) return null;
   const hi = a.hold === "case" ? 0 : 1;
   const h = toW(a, a.pose.hands[hi]);
-  if (a.hold === "case") return (
-    <group position={h} rotation-y={a.yaw}>
-      <Box K={K} p={[0, -0.16, 0]} s={[0.07, 0.24, 0.34]} m={X.leather} round />
-      <Box K={K} p={[0, -0.025, 0]} s={[0.02, 0.03, 0.1]} m={X.leather} />
+  if (a.hold === "case") { const b = toW(a, [0, 0.38, -0.1]); return (
+    <group position={b} rotation={[a.pose.lean, a.yaw, 0, "YXZ"]}>
+      <Box K={K} p={[0, 0, -0.06]} s={[0.26, 0.32, 0.12]} m={X.mochila} round />
+      <Box K={K} p={[0, -0.06, -0.125]} s={[0.18, 0.12, 0.04]} m={X.mochila} round />
+      <Box K={K} p={[0, 0.04, -0.13]} s={[0.16, 0.012, 0.01]} m={X.knob} />
+      {[1, -1].map((k) => <Box key={k} K={K} p={[k * 0.07, 0.02, 0.01]} s={[0.025, 0.3, 0.02]} m={X.mochila} />)}
     </group>
-  );
+  ); }
   return (
     <group position={[h[0], h[1] + 0.03, h[2]]} rotation={[Math.PI / 2 - 0.4, 0, 0]}>
       <mesh geometry={K.G.torus} material={X.dough} scale={[0.6, 0.6, 0.6]} />
@@ -789,10 +842,16 @@ const Item: React.FC<{ K: Kit; X: any; a: Act; t: number }> = ({ K, X, a, t }) =
     </group>
   );
 };
-const FigA: React.FC<{ K: Kit; X: any; a: Act }> = ({ K, X, a }) => {
-  const props = { mat: X.skin, hair: X.hair, M: K.M, G: K.G, blush: K.M.blush, o: { kind: "shirt" as const, top: X.tee, pants: X.pants, shoes: K.M.sneaker } };
-  if (a.plank) return <group position={a.pos} rotation={[a.plank, 0, -Math.PI / 2]}><Figure p={a.pose} pos={[0, 0, 0]} yaw={0} rz={0} {...props} /></group>;
-  return <Figure p={a.pose} pos={a.pos} yaw={a.yaw} rz={a.rz} {...props} />;
+// roupa conforme o momento: pijama na cama, toalha no banho, camiseta + jeans + tênis + mochila para sair
+type Veste = "pijama" | "banho" | "rua";
+const vesteAt = (t: number, top: boolean): Veste => (!top ? "pijama" : t < T_BANHO ? "pijama" : t < T_SAI ? "banho" : "rua");
+const lookOf = (X: any, v: Veste): Look => v === "pijama" ? { top: X.pijTop, sleeve: "curta", legs: X.pijBot, perna: "longa", shoes: null }
+  : v === "banho" ? { top: X.skin, sleeve: "nada", legs: X.towel, perna: "curta", shoes: null, towel: X.towel }
+  : { top: X.tee, sleeve: "curta", legs: X.jeans, perna: "longa", shoes: X.tenis };
+const FigA: React.FC<{ K: Kit; X: any; a: Act; v: Veste }> = ({ K, X, a, v }) => {
+  const props = { skin: X.skin, hair: X.hair, M: K.M, G: K.G, blush: K.M.blush, look: lookOf(X, v) };
+  if (a.plank) return <group position={a.pos} rotation={[a.plank, 0, -Math.PI / 2]}><StickFig p={a.pose} pos={[0, 0, 0]} yaw={0} rz={0} {...props} /></group>;
+  return <StickFig p={a.pose} pos={a.pos} yaw={a.yaw} rz={a.rz} {...props} />;
 };
 
 // ------------------------------------------------------------------ casa 3D (uma por painel)
@@ -893,14 +952,15 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
       </group>
       <Box K={K} p={[HOOK[0], HOOK[1] + 0.3, -0.58]} s={[0.4, 0.04, 0.05]} m={X.trim} />
       {top && !caseK(t) && t < T_PORTA && <group position={HOOK}>
-        <Box K={K} p={[0, -0.16, 0.02]} s={[0.34, 0.24, 0.07]} m={X.leather} round />
-        <Box K={K} p={[0, -0.02, 0.02]} s={[0.1, 0.03, 0.02]} m={X.leather} />
+        <Box K={K} p={[0, -0.2, 0.06]} s={[0.26, 0.32, 0.12]} m={X.mochila} round />
+        <Box K={K} p={[0, -0.26, 0.13]} s={[0.18, 0.12, 0.04]} m={X.mochila} round />
+        <Box K={K} p={[0, -0.03, 0.03]} s={[0.08, 0.04, 0.02]} m={X.mochila} />
       </group>}
       <mesh geometry={G.cyl} material={X.pot} position={[8.0, 0.15, -0.4]} scale={[0.12, 0.3, 0.12]} />
       <mesh geometry={G.ball} material={X.plant} position={[8.0, 0.45, -0.4]} scale={[0.2, 0.25, 0.2]} />
       <mesh geometry={G.plane} material={X.rug} position={[DOOR.c, 0.004, 0.1]} rotation-x={-Math.PI / 2} scale={[0.9, 0.6, 1]} />
       {/* boneco */}
-      <FigA K={K} X={X} a={a} />
+      <FigA K={K} X={X} a={a} v={vesteAt(t, top)} />
       <Item K={K} X={X} a={a} t={t} />
     </>
   );
@@ -985,9 +1045,9 @@ const Rua: React.FC<{ t: number }> = ({ t }) => {
         <mesh geometry={G.ball} material={X.lampG} position={[0.36, 2.72, 0]} scale={[0.07, 0.05, 0.07]} />
         <pointLight position={[0.36, 2.6, 0.3]} intensity={2.2} distance={3.5} decay={1.3} color="#ffc878" />
       </group>; })}
-      <FigA K={K} X={X} a={B} />
+      <FigA K={K} X={X} a={B} v="pijama" />
       <Item K={K} X={X} a={B} t={t} />
-      <FigA K={K} X={X} a={A} />
+      <FigA K={K} X={X} a={A} v="rua" />
       <Item K={K} X={X} a={A} t={t} />
     </>
   );
