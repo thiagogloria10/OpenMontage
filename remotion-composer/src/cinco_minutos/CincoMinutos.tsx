@@ -17,7 +17,7 @@ const GOLD = "#e8b04b";
 const WHITE = "#f4f1ea";
 const BG = "#06070b";
 
-export const CARD_T = 16.2;
+export const CARD_T = 11.6;
 export const TOTAL = CARD_T + CARTAO_DUR;
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -37,6 +37,7 @@ const useFonts = () => {
       new FontFace(INTER, `url(${staticFile(`${D}/inter-latin-600-normal.woff2`)})`, { weight: "600" }),
       new FontFace(INTER, `url(${staticFile(`${D}/inter-latin-800-normal.woff2`)})`, { weight: "800" }),
       new FontFace(SERIF, `url(${staticFile(`${D}/playfair-display-latin-700-italic.woff2`)})`, { weight: "700", style: "italic" }),
+      new FontFace("MonoCM", `url(${staticFile(`${D}/share-tech-mono-latin-400-normal.woff2`)})`, { weight: "400" }),
       new FontFace("BarlowPP", `url(${staticFile(`${D}/barlow-condensed-latin-700-normal.woff2`)})`, { weight: "700" }),
     ];
     Promise.all(fs.map((f) => f.load())).then((l) => { l.forEach((f) => document.fonts.add(f)); return document.fonts.ready; })
@@ -732,7 +733,7 @@ const camAt = (t: number, top: boolean): Cam => {
   const cx = Math.max(0, Math.min(9.25, a.pos[0] + (a.plank ? 0.5 : 0)));
   const z = er(t, (top ? T_PORTA : T_CHEGA) + 0.2, T_FLASH);
   const dr = Math.sin(t * 0.5) * 0.04;
-  return { p: [cx + dr, 1.15 - 0.05 * z, 4.6 - 1.1 * z], l: [cx, 0.95, 0], fov: 27 };
+  return { p: [cx + dr, 1.25 - 0.05 * z, 2.75 - 0.5 * z], l: [cx, 0.85, -0.1], fov: 52 };
 };
 const PW = 1000, PH = 530;
 const setCam = (cam: THREE.PerspectiveCamera, c: Cam, asp = PW / PH) => { cam.fov = c.fov; cam.aspect = asp; cam.near = 0.05; cam.far = 80; cam.position.set(...c.p); cam.lookAt(...c.l); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); };
@@ -806,13 +807,14 @@ const tex = (w: number, h: number, d: (x: CanvasRenderingContext2D) => void, rx 
 const useMats = () => useMemo(() => {
   const std = (color: string, rough = 0.8, metal = 0) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, envMapIntensity: 0.35 });
   return {
-    wall: new THREE.MeshStandardMaterial({ map: tex(256, 256, drawParedeQ, 24, 3), roughness: 0.95, envMapIntensity: 0.2 }),
+    wall: new THREE.MeshStandardMaterial({ color: "#6f6c74", roughness: 0.95, envMapIntensity: 0.2 }),
+    slab: new THREE.MeshStandardMaterial({ color: "#b4b1b8", roughness: 0.9, envMapIntensity: 0.25 }),
     tile: new THREE.MeshStandardMaterial({ map: tex(256, 256, drawAzulejo, 4, 3), roughness: 0.3, envMapIntensity: 0.6 }),
     floor: new THREE.MeshStandardMaterial({ map: tex(256, 256, drawPisoQ, 14, 3), roughness: 0.6, envMapIntensity: 0.25 }),
     jan: new THREE.MeshBasicMaterial({ map: tex(256, 256, drawAmanhecer) }),
     relogio: new THREE.MeshBasicMaterial({ map: tex(128, 64, drawRelogio), toneMapped: false }),
     trim: std("#5a3d28", 0.7), frame: std("#e9e2d4", 0.6), pillar: std("#2a2523", 0.8),
-    bed: std("#7a4a2c", 0.7), mattress: std("#e7e2d6", 0.85), sheet: std("#3a4f9a", 0.85), pillow: std("#f2eee6", 0.85), blanket: std("#34479a", 0.9), rug: std("#8a3a34", 0.95),
+    bed: std("#5a3c2c", 0.7), mattress: std("#e7e2d6", 0.85), sheet: std("#c9c6d8", 0.85), pillow: std("#f2eee6", 0.85), blanket: std("#8f8cc0", 0.9), rug: std("#8a3a34", 0.95),
     night: std("#5a3a22", 0.7), clock: std("#1b1c22", 0.4),
     islBase: std("#6b4a31", 0.7), islTop: std("#e9e4da", 0.35), cab: std("#d9d2c4", 0.6), fridge: std("#dfe3e8", 0.3, 0.3), steel: std("#9aa0ad", 0.3, 0.8),
     pan: std("#1c1d22", 0.35, 0.6), eggW: std("#fbfaf4", 0.4), yolk: new THREE.MeshStandardMaterial({ color: "#ffb21f", roughness: 0.3, emissive: "#ff8a00", emissiveIntensity: 0.15 }), carton: std("#c9b48a", 0.9),
@@ -824,6 +826,10 @@ const useMats = () => useMemo(() => {
     leather: std("#7a4a22", 0.55), plant: std("#2f7a4a", 0.8), pot: std("#b8693e", 0.8),
     skin: new THREE.MeshPhysicalMaterial({ color: "#e8b48c", roughness: 0.52, sheen: 0.6, sheenColor: new THREE.Color("#ffcfb0"), clearcoat: 0.15, envMapIntensity: 0.45 }),
     hair: new THREE.MeshPhysicalMaterial({ color: "#2e1c12", roughness: 0.45, sheen: 1, sheenColor: new THREE.Color("#8a5a3a"), envMapIntensity: 0.5 }),
+    stW: new THREE.MeshLambertMaterial({ color: "#f4f4f6", emissive: "#9a9aa2" }),
+    stG: new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#d8dae2" }),
+    stOut: new THREE.MeshBasicMaterial({ color: "#0a0a0c", side: THREE.BackSide }),
+    stGr: new THREE.MeshLambertMaterial({ color: "#a4a7b0", emissive: "#4a4c54" }),
     pijTop: new THREE.MeshPhysicalMaterial({ map: tex(128, 128, drawListra("#b9d0f2", "#6f8fd0"), 1, 1), roughness: 0.8, sheen: 0.6, sheenColor: new THREE.Color("#dbe8ff"), envMapIntensity: 0.4 }),
     pijBot: new THREE.MeshPhysicalMaterial({ map: tex(128, 128, drawListra("#5a78c0", "#3d5598"), 1, 2), roughness: 0.85, sheen: 0.5, sheenColor: new THREE.Color("#a8bce8"), envMapIntensity: 0.4 }),
     pijDet: new THREE.MeshStandardMaterial({ color: "#2e4a8e", roughness: 0.7 }),
@@ -928,19 +934,67 @@ const StickFig: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; skin: THR
   );
 };
 
+// boneco palito 3D: traço branco grosso com contorno preto, cabeça redonda lisa
+const TBone: React.FC<{ a: THREE.Vector3; b: THREE.Vector3; r: number; X: any; G: any; m: THREE.Material }> = ({ a, b, r, X, G, m }) => (<>
+  <Bone a={a} b={b} r={r * 1.7} mat={X.stOut} G={G} />
+  <Bone a={a} b={b} r={r} mat={m} G={G} />
+</>);
+const TBall: React.FC<{ p: THREE.Vector3 | V3; r: number; X: any; G: any; m: THREE.Material }> = ({ p, r, X, G, m }) => (<>
+  <mesh geometry={G.ball} material={X.stOut} position={p} scale={[r * 1.7, r * 1.7, r * 1.7]} />
+  <mesh geometry={G.ball} material={m} position={p} scale={[r, r, r]} />
+</>);
+const ToonStick: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; G: any; X: any; m: THREE.Material }> = ({ p, pos, yaw, rz = 0, G, X, m }) => {
+  const cl = Math.cos(p.lean), sl = Math.sin(p.lean);
+  const at = (h: number) => new THREE.Vector3(0, h * cl, h * sl);
+  const N = at(0.6), Hp = new THREE.Vector3(0, 0, 0);
+  const R0 = 0.032;
+  const parts: React.ReactNode[] = [];
+  [0, 1].forEach((i) => {
+    const sx = i === 0 ? 1 : -1;
+    const S = N.clone().add(new THREE.Vector3(sx * 0.02, -0.03 * cl, -0.03 * sl));
+    const a = ik(S, vec(p.hands[i]), UA, FA, p.pole ? vec(p.pole[i]) : new THREE.Vector3(sx * 0.7, -1, -0.5));
+    parts.push(<TBone key={`u${i}`} a={S} b={a.E} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`e${i}`} p={a.E} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`f${i}`} a={a.E} b={a.T} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`h${i}`} p={a.T} r={R0 * 1.1} X={X} G={G} m={m} />);
+    const Hj = new THREE.Vector3(sx * 0.02, 0, 0);
+    const l = ik(Hj, vec(p.feet[i]), TH, SH, new THREE.Vector3(sx * 0.15, 0.2, 1));
+    parts.push(<TBone key={`t${i}`} a={Hj} b={l.E} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`k${i}`} p={l.E} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`s${i}`} a={l.E} b={l.T} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`p${i}`} a={l.T} b={new THREE.Vector3(l.T.x, l.T.y - 0.01, l.T.z + 0.08)} r={R0} X={X} G={G} m={m} />);
+  });
+  return (
+    <group position={pos} rotation={[0, yaw, rz]}>
+      <TBone a={Hp} b={N} r={R0 * 1.15} X={X} G={G} m={m} />
+      <TBall p={Hp} r={R0 * 1.15} X={X} G={G} m={m} />
+      <TBone a={N} b={at(0.7)} r={R0} X={X} G={G} m={m} />
+      {parts}
+      <group position={at(0.82)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]}>
+        <mesh geometry={G.ball} material={X.stOut} scale={[0.142, 0.142, 0.142]} />
+        <mesh geometry={G.ball} material={m} scale={[0.118, 0.118, 0.118]} />
+      </group>
+    </group>
+  );
+};
+
 // itens na mão
 const Item: React.FC<{ K: Kit; X: any; a: Act; t: number }> = ({ K, X, a, t }) => {
   if (!a.hold || a.plank) return null;
   const hi = a.hold === "case" ? 0 : 1;
-  const h = toW(a, a.pose.hands[hi]);
-  if (a.hold === "case") { const b = toW(a, [0, 0.38, -0.1]); return (
-    <group position={b} rotation={[a.pose.lean, a.yaw, 0, "YXZ"]}>
-      <Box K={K} p={[0, 0, -0.06]} s={[0.26, 0.32, 0.12]} m={X.mochila} round />
-      <Box K={K} p={[0, -0.06, -0.125]} s={[0.18, 0.12, 0.04]} m={X.mochila} round />
-      <Box K={K} p={[0, 0.04, -0.13]} s={[0.16, 0.012, 0.01]} m={X.knob} />
-      {[1, -1].map((k) => <Box key={k} K={K} p={[k * 0.07, 0.02, 0.01]} s={[0.025, 0.3, 0.02]} m={X.mochila} />)}
+  if (a.hold === "donut") { const hd = toW(a, [0, 0.84, 0.13]); return (
+    <group position={hd} rotation={[0.2, a.yaw, 0, "YXZ"]}>
+      <mesh geometry={K.G.torus} material={X.dough} scale={[0.45, 0.45, 0.6]} />
+      <mesh geometry={K.G.torus} material={X.glaze} position={[0, 0, 0.012]} scale={[0.45, 0.45, 0.4]} />
     </group>
   ); }
+  const h = toW(a, a.pose.hands[hi]);
+  if (a.hold === "case") return (
+    <group position={h} rotation-y={a.yaw}>
+      <Box K={K} p={[0, -0.15, 0]} s={[0.06, 0.2, 0.28]} m={X.leather} round />
+      <Box K={K} p={[0, -0.03, 0]} s={[0.015, 0.03, 0.08]} m={X.leather} />
+    </group>
+  );
   return (
     <group position={[h[0], h[1] + 0.02, h[2]]} rotation={[Math.PI / 2 - 0.4, a.yaw, 0, "YXZ"]}>
       <mesh geometry={K.G.torus} material={X.dough} scale={[0.6, 0.6, 0.6]} />
@@ -957,15 +1011,17 @@ const lookOf = (X: any, v: Veste): Look => v === "pijama" ? { kind: "pijama", to
 const FigA: React.FC<{ K: Kit; X: any; a: Act; v: Veste }> = ({ K, X, a, v }) => {
   const props = { skin: X.skin, hair: X.hair, M: K.M, G: K.G, X, blush: K.M.blush, look: lookOf(X, v) };
   const sh = !a.plank && a.rz === 0 && a.pos[1] < STAND_HIP + 0.1 ? <Shadow K={K} x={a.pos[0]} z={a.pos[2] + 0.02} w={0.55} y={0.006} /> : null;
-  if (a.plank) return <group position={a.pos} rotation={[a.plank, 0, -Math.PI / 2]}><StickFig p={a.pose} pos={[0, 0, 0]} yaw={0} rz={0} {...props} /></group>;
-  return <>{sh}<StickFig p={a.pose} pos={a.pos} yaw={a.yaw} rz={a.rz} {...props} /></>;
+  void props;
+  const m = v === "pijama" && X.cinzaMode ? X.stG : (X.__bot ? X.stG : X.stW);
+  return <>{sh}<ToonStick p={a.pose} pos={a.pos} yaw={a.yaw} rz={a.rz} G={K.G} X={X} m={m} /></>;
 };
 
 // ------------------------------------------------------------------ casa 3D (uma por painel)
 const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
   const { camera } = useThree();
   const K = useKit(); const { G } = K;
-  const X = useMats();
+  const X0 = useMats();
+  const X = useMemo(() => ({ ...X0, __bot: !top }), [X0, top]);
   const c = camAt(t, top);
   setCam(camera as THREE.PerspectiveCamera, c);
   const a = top ? topAt(t) : botAt(t);
@@ -984,9 +1040,9 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
   return (
     <>
       {top ? <>
-        <ambientLight intensity={0.55} color="#ffe9d6" />
-        <directionalLight position={[-3, 4, 4]} intensity={0.7} color="#ffe2c0" />
-        {ROOMS.map((x) => <pointLight key={x} position={[x, 2.2, 0.5]} intensity={1.5} distance={4.2} decay={1.3} color="#ffd9a8" />)}
+        <ambientLight intensity={0.32} color="#ffe9d6" />
+        <directionalLight position={[-3, 4, 4]} intensity={0.4} color="#ffe2c0" />
+        {ROOMS.map((x) => <pointLight key={x} position={[x, 2.15, 0.3]} intensity={1.3} distance={3.6} decay={1.5} color="#ffd9a8" />)}
         <pointLight position={[-0.4, 1.4, 0.2]} intensity={1.2} distance={3} decay={1.3} color="#ffb070" />
       </> : <>
         <ambientLight intensity={0.28} color="#5a6cb0" />
@@ -1002,21 +1058,17 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
       <mesh geometry={G.plane} material={X.tile} position={[6.0, 1.3, -0.594]} scale={[2.8, 2.6, 1]} />
       <mesh geometry={G.plane} material={X.floor} position={[4.6, 0, 1.0]} rotation-x={-Math.PI / 2} scale={[14, 3.3, 1]} />
       <Box K={K} p={[4.6, 0.05, -0.59]} s={[14, 0.1, 0.03]} m={X.trim} />
-      {PILLARS.map((x) => <Box key={x} K={K} p={[x, 1.6, -0.43]} s={[0.14, 3.4, 0.45]} m={X.pillar} />)}
-      {/* prédio em corte: colunas de tijolo nas pontas e luminárias pendentes */}
-      {[-1.72, 10.85].map((x) => <Box key={x} K={K} p={[x, 1.6, 0.2]} s={[0.3, 3.4, 2.2]} m={X.tijolo} />)}
-      {ROOMS.map((x) => <group key={`l${x}`} position={[x, 0, 0.05]}>
-        <Box K={K} p={[0, 2.42, 0]} s={[0.012, 0.3, 0.012]} m={X.cupula} />
-        <mesh geometry={G.cone} material={X.cupula} position={[0, 2.22, 0]} scale={[0.16, 0.12, 0.16]} />
-        <mesh geometry={G.ball} material={top ? X.bulbo : X.bulboOff} position={[0, 2.16, 0]} scale={[0.04, 0.04, 0.04]} />
-        {top && <mesh geometry={G.cone} material={X.cone} position={[0, 1.15, 0]} scale={[0.85, 2.0, 0.85]} />}
+      {PILLARS.map((x) => <group key={x}>
+        <Box K={K} p={[x, 1.6, -0.38]} s={[0.12, 3.4, 0.56]} m={X.slab} />
+        <Box K={K} p={[x, 1.6, 1.45]} s={[0.12, 3.4, 0.9]} m={X.slab} />
+        <Box K={K} p={[x, 2.45, 0.45]} s={[0.12, 1.4, 1.1]} m={X.slab} />
+      </group>)}
+      {[-1.6, 10.7].map((x) => <Box key={x} K={K} p={[x, 1.6, 0.4]} s={[0.12, 3.4, 2.2]} m={X.slab} />)}
+      {ROOMS.map((x) => <group key={`l${x}`} position={[x, 0, 0.1]}>
+        <Box K={K} p={[0, 2.28, 0]} s={[0.3, 0.04, 0.16]} m={X.cupula} />
+        <Box K={K} p={[0, 2.255, 0]} s={[0.26, 0.012, 0.12]} m={top ? X.bulbo : X.bulboOff} />
       </group>)}
       {/* quarto */}
-      <Box K={K} p={[-1.0, 1.55, -0.59]} s={[0.46, 0.36, 0.03]} m={X.trim} />
-      <mesh geometry={G.plane} material={X.quadro} position={[-1.0, 1.55, -0.57]} scale={[0.4, 0.3, 1]} />
-      <Box K={K} p={[0.82, 1.25, -0.5]} s={[0.4, 0.03, 0.2]} m={X.trim} />
-      {[0, 1, 2, 3].map((i) => <Box key={i} K={K} p={[0.68 + i * 0.07, 1.36 - (i % 2) * 0.01, -0.5]} s={[0.05, 0.2 - (i % 2) * 0.03, 0.15]} m={X.livros[i]} />)}
-      {[0, 1].map((i) => <mesh key={i} geometry={G.ball} material={X.chinelo} position={[0.2 + i * 0.12, 0.02, 0.62]} scale={[0.05, 0.02, 0.1]} />)}
       <Box K={K} p={[-0.3, 1.55, -0.6]} s={[0.9, 0.82, 0.06]} m={X.frame} />
       <mesh geometry={G.plane} material={X.jan} position={[-0.3, 1.55, -0.565]} scale={[0.8, 0.72, 1]} />
       <Box K={K} p={[(BED.x0 + BED.x1) / 2, BED.L - 0.24, -0.1]} s={[BED.x1 - BED.x0, 0.3, 0.95]} m={X.bed} />
@@ -1030,13 +1082,7 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
         <Box K={K} p={[0, 0.06, 0]} s={[0.2, 0.12, 0.1]} m={X.clock} round />
         <mesh geometry={G.plane} material={X.relogio} position={[0, 0.06, 0.052]} scale={[0.16, 0.08, 1]} />
       </group>
-      <mesh geometry={G.plane} material={X.rug} position={[-0.4, 0.004, 0.75]} rotation-x={-Math.PI / 2} scale={[1.6, 0.7, 1]} />
       {/* cozinha */}
-      {[2.0, 2.55, 3.1, 3.65].map((x) => <Box key={`h${x}`} K={K} p={[x + 0.18, 1.7, -0.28]} s={[0.04, 0.012, 0.012]} m={X.steel} />)}
-      <mesh geometry={G.cyl} material={X.plate} position={[2.62, ISL.h + 0.02, 0.0]} scale={[0.1, 0.03, 0.1]} />
-      {[0, 1, 2].map((i) => <mesh key={i} geometry={G.ball} material={X.fruta} position={[2.58 + i * 0.04, ISL.h + 0.07, -0.01 + (i % 2) * 0.03]} scale={[0.035, 0.035, 0.035]} />)}
-      <mesh geometry={G.ball} material={X.banana} position={[2.66, ISL.h + 0.08, 0.02]} rotation-z={0.5} scale={[0.07, 0.022, 0.025]} />
-      <Box K={K} p={[3.5, ISL.h + 0.08, -0.02]} s={[0.18, 0.14, 0.12]} m={X.steel} round />
       {[2.0, 2.55, 3.1, 3.65].map((x) => <Box key={x} K={K} p={[x, 1.9, -0.45]} s={[0.52, 0.55, 0.32]} m={X.cab} />)}
       <Box K={K} p={[4.05, 0.95, -0.35]} s={[0.6, 1.9, 0.55]} m={X.fridge} round />
       <Box K={K} p={[3.82, 1.2, -0.06]} s={[0.03, 0.4, 0.03]} m={X.steel} />
@@ -1058,10 +1104,6 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
         <mesh geometry={K.G.torus} material={X.glaze} position={[0, 0, 0.012]} scale={[0.6, 0.6, 0.4]} />
       </group>}
       {/* banheiro */}
-      <Box K={K} p={[SHW.x1 + 0.02, 2.08, -0.3]} s={[0.015, 0.015, 0.7]} m={X.steel} />
-      <mesh geometry={G.plane} material={X.cortina} position={[SHW.x1 + 0.02, 1.25, -0.1]} rotation-y={Math.PI / 2} scale={[0.32, 1.65, 1]} />
-      <Box K={K} p={[7.45, 1.2, -0.58]} s={[0.36, 0.02, 0.03]} m={X.steel} />
-      <Box K={K} p={[7.45, 1.0, -0.57]} s={[0.3, 0.4, 0.03]} m={X.towel} />
       <Box K={K} p={[SHW.x0, 1.05, -0.33]} s={[0.02, 2.1, 0.6]} m={X.glass} />
       <Box K={K} p={[SHW.c, 0.02, -0.33]} s={[0.9, 0.04, 0.6]} m={X.sink} />
       <Box K={K} p={[SHW.c + 0.2, 1.6, -0.56]} s={[0.03, 0.9, 0.03]} m={X.steel} />
@@ -1074,8 +1116,6 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
       <Box K={K} p={[7.0, 0.86, -0.42]} s={[0.5, 0.08, 0.34]} m={X.sink} round />
       <Box K={K} p={[7.0, 1.45, -0.59]} s={[0.46, 0.6, 0.02]} m={X.mirror} />
       {/* entrada */}
-      <Box K={K} p={[7.95, 1.62, -0.59]} s={[0.46, 0.36, 0.03]} m={X.trim} />
-      <mesh geometry={G.plane} material={X.quadro} position={[7.95, 1.62, -0.57]} scale={[0.4, 0.3, 1]} />
       <mesh geometry={G.plane} material={X.hall} position={[DOOR.c, 1.0, -1.8]} scale={[0.9, 2.2, 1]} />
       {[DOOR.x0 - 0.03, DOOR.x1 + 0.03].map((x) => <Box key={x} K={K} p={[x, 0.97, -0.6]} s={[0.06, 1.95, 0.1]} m={X.trim} />)}
       <Box K={K} p={[DOOR.c, 1.93, -0.6]} s={[DOOR.x1 - DOOR.x0 + 0.12, 0.06, 0.1]} m={X.trim} />
@@ -1085,12 +1125,9 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
       </group>
       <Box K={K} p={[HOOK[0], HOOK[1] + 0.3, -0.58]} s={[0.4, 0.04, 0.05]} m={X.trim} />
       {top && !caseK(t) && t < T_PORTA && <group position={HOOK}>
-        <Box K={K} p={[0, -0.2, 0.06]} s={[0.26, 0.32, 0.12]} m={X.mochila} round />
-        <Box K={K} p={[0, -0.26, 0.13]} s={[0.18, 0.12, 0.04]} m={X.mochila} round />
-        <Box K={K} p={[0, -0.03, 0.03]} s={[0.08, 0.04, 0.02]} m={X.mochila} />
+        <Box K={K} p={[0, -0.16, 0.02]} s={[0.28, 0.2, 0.06]} m={X.leather} round />
+        <Box K={K} p={[0, -0.04, 0.02]} s={[0.08, 0.03, 0.015]} m={X.leather} />
       </group>}
-      <mesh geometry={G.cyl} material={X.pot} position={[8.0, 0.15, -0.4]} scale={[0.12, 0.3, 0.12]} />
-      <mesh geometry={G.ball} material={X.plant} position={[8.0, 0.45, -0.4]} scale={[0.2, 0.25, 0.2]} />
       <mesh geometry={G.plane} material={X.rug} position={[DOOR.c, 0.004, 0.1]} rotation-x={-Math.PI / 2} scale={[0.9, 0.6, 1]} />
       {/* boneco */}
       <FigA K={K} X={X} a={a} v={vesteAt(t, top)} />
@@ -1116,8 +1153,8 @@ const Painel: React.FC<{ t: number; top: boolean; y: number }> = ({ t, top, y })
   const spark = top ? bell(t, T_DONE - 0.05, T_DONE + 0.4, 0.1) : 0;
   return (
     <div style={{ position: "absolute", left: 40, top: y, width: PW, height: PH, borderRadius: 26, overflow: "hidden", boxShadow: "0 12px 40px rgba(0,0,0,.55)", border: `2px solid ${top ? "rgba(232,176,75,.55)" : "rgba(120,140,220,.25)"}` }}>
-      <AbsoluteFill>
-        <ThreeCanvas width={PW} height={PH} camera={{ fov: 27, position: [0, 1.15, 4.6] }} gl={{ antialias: true, preserveDrawingBuffer: true }}>
+      <AbsoluteFill style={{ filter: top ? "brightness(.84) contrast(1.06) saturate(.9)" : undefined }}>
+        <ThreeCanvas width={PW} height={PH} camera={{ fov: 52, position: [0, 1.25, 2.75] }} gl={{ antialias: true, preserveDrawingBuffer: true }}>
           <Casa t={t} top={top} />
         </ThreeCanvas>
       </AbsoluteFill>
@@ -1135,11 +1172,11 @@ const Painel: React.FC<{ t: number; top: boolean; y: number }> = ({ t, top, y })
       </div>}
       {/* rótulo */}
       <div style={{ position: "absolute", left: 30, top: 22 }}>
-        <div style={{ position: "relative", display: "inline-block", fontFamily: BAR, fontWeight: 700, fontSize: 50, letterSpacing: 3, color: top ? WHITE : "#b9c6f2", textShadow: "0 3px 12px rgba(0,0,0,.6)" }}>
+        <div style={{ position: "relative", display: "inline-block", fontFamily: "MonoCM", fontSize: 44, letterSpacing: 5, color: WHITE, textShadow: "0 2px 8px rgba(0,0,0,.6)" }}>
           {top ? "5 MINUTOS" : "SEM TEMPO"}
           {strike > 0 && <div style={{ position: "absolute", left: -4, top: "52%", height: 6, width: `${strike * 104}%`, background: "#ff3b30", borderRadius: 3, boxShadow: "0 0 10px rgba(255,59,48,.7)" }} />}
         </div>
-        {lab.s && <div style={{ fontFamily: INTER, fontWeight: 800, fontSize: 24, letterSpacing: 3, color: top ? GOLD : "#ff8a7a", opacity: labIn, transform: `translateX(${(1 - labIn) * -16}px)`, textShadow: "0 2px 8px rgba(0,0,0,.7)" }}>{lab.s}</div>}
+        {lab.s && <div style={{ fontFamily: "MonoCM", fontSize: 24, letterSpacing: 4, color: "#c9c9d2", opacity: labIn, transform: `translateX(${(1 - labIn) * -16}px)`, textShadow: "0 2px 8px rgba(0,0,0,.7)" }}>{lab.s}</div>}
       </div>
     </div>
   );
@@ -1147,7 +1184,7 @@ const Painel: React.FC<{ t: number; top: boolean; y: number }> = ({ t, top, y })
 
 // ------------------------------------------------------------------ rua (final)
 const RW = 1080, RH = 1920;
-const RCAM: Cam = { p: [0, 1.05, 9.0], l: [0, 0.95, 0], fov: 30 };
+const RCAM: Cam = { p: [0, 1.4, 12], l: [0, 1.7, 0], fov: 30 };
 const Rua: React.FC<{ t: number }> = ({ t }) => {
   const { camera } = useThree();
   const K = useKit(); const { G } = K;
@@ -1178,7 +1215,7 @@ const Rua: React.FC<{ t: number }> = ({ t }) => {
         <mesh geometry={G.ball} material={X.lampG} position={[0.36, 2.72, 0]} scale={[0.07, 0.05, 0.07]} />
         <pointLight position={[0.36, 2.6, 0.3]} intensity={2.2} distance={3.5} decay={1.3} color="#ffc878" />
       </group>; })}
-      <FigA K={K} X={X} a={B} v="pijama" />
+      <FigA K={K} X={{ ...X, __bot: true, stG: X.stGr }} a={B} v="pijama" />
       <Item K={K} X={X} a={B} t={t} />
       <FigA K={K} X={X} a={A} v="rua" />
       <Item K={K} X={X} a={A} t={t} />
@@ -1190,13 +1227,14 @@ const Rua: React.FC<{ t: number }> = ({ t }) => {
 export const CincoMinutos: React.FC = () => {
   const ok = useFonts();
   const f = useCurrentFrame();
-  const t = f / FPS;
+  const to = f / FPS;
+  const t = to < 7.7 ? to * (T_FLASH / 7.7) : T_FLASH + (to - 7.7);
   const rua = t >= T_RUA;
-  const black = Math.max(1 - er(t, 0, 0.4), er(t, CARD_T - 0.4, CARD_T));
+  const black = Math.max(1 - er(to, 0, 0.3), er(to, CARD_T - 0.35, CARD_T));
   const flash = bell(t, T_FLASH - 0.05, T_RUA + 0.25, 0.12);
   const sec = clockSec(t);
   const done = er(t, T_DONE - 0.05, T_DONE + 0.2);
-  const frase = er(t, T_FRASE, T_FRASE + 0.5), frase2 = er(t, T_FRASE + 0.6, T_FRASE + 1.1);
+  const frase = clamp01((t - (T_RUA + 0.15)) / 0.9), frase2 = clamp01((t - (T_RUA + 1.15)) / 0.8);
   const tt = t - T_RUA;
   const stinkB = rua ? proj(RCAM, [-0.5 + 0.1, 1.85, -0.15], RW, RH) : null;
   return (
@@ -1206,12 +1244,12 @@ export const CincoMinutos: React.FC = () => {
         <Painel t={t} top y={440} />
         <Painel t={t} top={false} y={990} />
         {/* relógio dos 5 minutos */}
-        <div style={{ position: "absolute", left: 540 - 66, top: 980 - 66, width: 132, height: 132, borderRadius: "50%", background: "#0b0b10", boxShadow: `0 0 ${18 + 30 * done}px ${done > 0 ? GOLD : "rgba(0,0,0,.8)"}` }}>
-          <svg width={132} height={132} style={{ position: "absolute", left: 0, top: 0 }}>
-            <circle cx={66} cy={66} r={54} stroke="rgba(255,255,255,.15)" strokeWidth={8} fill="none" />
-            <circle cx={66} cy={66} r={54} stroke={GOLD} strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${(sec / 300) * 339.3} 339.3`} transform="rotate(-90 66 66)" />
+        <div style={{ position: "absolute", left: 540 - 56, top: 980 - 56, width: 112, height: 112, borderRadius: "50%", background: "#050507" }}>
+          <svg width={112} height={112} style={{ position: "absolute", left: 0, top: 0 }}>
+            <circle cx={56} cy={56} r={48} stroke="rgba(255,255,255,.18)" strokeWidth={4} fill="none" />
+            <circle cx={56} cy={56} r={48} stroke={done > 0 ? GOLD : WHITE} strokeWidth={4} fill="none" strokeDasharray={`${(sec / 300) * 301.6} 301.6`} transform="rotate(-90 56 56)" />
           </svg>
-          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: BAR, fontWeight: 700, fontSize: 44, color: done > 0 ? GOLD : WHITE, transform: `scale(${1 + 0.15 * bell(t, T_DONE - 0.05, T_DONE + 0.5, 0.15)})` }}>{fmtMS(sec)}</div>
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "MonoCM", fontSize: 32, letterSpacing: 1, color: done > 0 ? GOLD : WHITE, transform: `scale(${1 + 0.12 * bell(t, T_DONE - 0.05, T_DONE + 0.5, 0.15)})` }}>{fmtMS(sec)}</div>
         </div>
       </>}
       {ok && rua && <>
@@ -1222,13 +1260,13 @@ export const CincoMinutos: React.FC = () => {
         </AbsoluteFill>
         <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(6,7,11,.85) 0%, rgba(6,7,11,0) 30%, rgba(6,7,11,0) 82%, rgba(6,7,11,.8) 100%)" }} />
         {stinkB && [0, 1, 2].map((i) => { const ph = (tt * 1.2 + i / 3) % 1; return <svg key={i} width={36} height={90} style={{ position: "absolute", left: stinkB[0] - 50 + i * 34, top: stinkB[1] - 30 - ph * 50, opacity: Math.sin(ph * Math.PI) * 0.85 }}><path d="M18 88 C 4 70, 32 58, 18 44 C 4 30, 32 18, 18 2" stroke="#9fd18a" strokeWidth={4} fill="none" strokeLinecap="round" /></svg>; })}
-        <div style={{ position: "absolute", left: 120, width: 840, top: 300, textAlign: "center", fontFamily: BAR, fontWeight: 700, lineHeight: 1.05 }}>
-          <div style={{ fontSize: 84, color: WHITE, opacity: frase, transform: `translateY(${(1 - frase) * 16}px)`, textShadow: "0 4px 18px rgba(0,0,0,.7)" }}>Mesmos 5 minutos.</div>
-          <div style={{ fontSize: 84, color: GOLD, opacity: frase2, transform: `translateY(${(1 - frase2) * 16}px)`, textShadow: `0 0 26px ${GOLD}77, 0 4px 18px rgba(0,0,0,.7)` }}>Dia diferente.</div>
+        <div style={{ position: "absolute", left: 120, width: 840, top: 330, textAlign: "center", fontFamily: "MonoCM", fontSize: 54, letterSpacing: 6, lineHeight: 1.35, color: WHITE, textShadow: "0 3px 12px rgba(0,0,0,.6)" }}>
+          <div>{"MESMOS 5 MINUTOS.".slice(0, Math.round(frase * 17))}</div>
+          <div style={{ color: GOLD }}>{"DIA DIFERENTE.".slice(0, Math.round(frase2 * 14))}</div>
         </div>
       </>}
       <Img src={staticFile(`${D}/aguia_branca.png`)} style={{ position: "absolute", top: 222, left: 512, width: 56, opacity: 0.65 }} />
-      <AbsoluteFill style={{ background: "#fff6e6", opacity: flash }} />
+      <AbsoluteFill style={{ background: "#e8e2dc", opacity: Math.max(flash, rua ? 0.75 * (1 - er(t, T_RUA, T_RUA + 1.0)) : 0) }} />
       <AbsoluteFill style={{ background: "#000", opacity: black }} />
       <Sequence from={Math.round(CARD_T * FPS)}><CartaoFoco fundo={BG} /></Sequence>
       <Audio src={staticFile(`${D}/audio.wav`)} />
