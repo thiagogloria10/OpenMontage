@@ -595,7 +595,7 @@ FACE.confuso = { brow: -0.6, browUp: 0.02, smile: -0.25, open: 0.15, eye: 0.85, 
 FACE.abre = { brow: -0.3, browUp: 0.018, smile: 1, open: 0.35, eye: 1.1, lid: 0, look: 0.1, blush: 0.8 };
 type Hold = "case" | "donut";
 type Act = { pose: Pose; pos: V3; yaw: number; rz: number; hold?: Hold; plank?: number; sleepZ?: boolean; blanket?: number };
-const REACH: V3 = [-0.38, 1.25, -0.22];
+const REACH: V3 = [-0.42, 1.22, -0.12];
 const lieBed = (face: Face): Act => ({ pose: { lean: 0, turn: 0, tilt: 0, roll: 0, face, hands: [[0.12, -0.02, 0.14], [-0.12, -0.02, 0.14]], feet: standFeet }, pos: LIE_POS, yaw: 0, rz: -Math.PI / 2, blanket: 1 });
 const sitBed = (face: Face): Act => ({ pose: { lean: 0.08, turn: 0.05, tilt: 0.1, roll: 0, face, hands: [[0.12, 0.2, 0.3], [-0.12, 0.2, 0.3]], feet: SIT_FEET }, pos: [-0.05, BED.L + 0.08, 0.2], yaw: 0.2, rz: 0 });
 const standA = (x: number, z: number, yaw: number, face: Face, extra?: Partial<Pose>): Act => ({ pose: { lean: 0.03, turn: 0, tilt: -0.02, roll: 0, face, hands: hang, feet: standFeet, ...extra }, pos: [x, STAND_HIP, z], yaw, rz: 0 });
@@ -943,42 +943,41 @@ const TBall: React.FC<{ p: THREE.Vector3 | V3; r: number; X: any; G: any; m: THR
   <mesh geometry={G.ball} material={X.stOut} position={p} scale={[r * 1.7, r * 1.7, r * 1.7]} />
   <mesh geometry={G.ball} material={m} position={p} scale={[r, r, r]} />
 </>);
+const TOval: React.FC<{ p: V3 | THREE.Vector3; s: V3; rx: number; X: any; G: any; m: THREE.Material; o?: number }> = ({ p, s, rx, X, G, m, o = 0.018 }) => (
+  <group position={p} rotation-x={rx}>
+    <mesh geometry={G.ball} material={X.stOut} scale={[s[0] + o, s[1] + o, s[2] + o]} />
+    <mesh geometry={G.ball} material={m} scale={s} />
+  </group>
+);
 const ToonStick: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; G: any; X: any; m: THREE.Material; M: any; blush?: THREE.Material }> = ({ p, pos, yaw, rz = 0, G, X, m, M, blush }) => {
   const cl = Math.cos(p.lean), sl = Math.sin(p.lean);
   const at = (h: number) => new THREE.Vector3(0, h * cl, h * sl);
-  const N = at(0.6), C = at(0.34), Hp = new THREE.Vector3(0, 0, 0);
-  const R0 = 0.03;
+  const N = at(0.6);
   const parts: React.ReactNode[] = [];
-  const Sh: THREE.Vector3[] = [];
   [0, 1].forEach((i) => {
     const sx = i === 0 ? 1 : -1;
-    const S = N.clone().add(new THREE.Vector3(sx * 0.07, -0.05 * cl, -0.05 * sl)); Sh.push(S);
+    const S = N.clone().add(new THREE.Vector3(sx * 0.085, -0.06 * cl, -0.06 * sl));
     const a = ik(S, vec(p.hands[i]), UA, FA, p.pole ? vec(p.pole[i]) : new THREE.Vector3(sx * 0.7, -1, -0.5));
-    parts.push(<TBone key={`u${i}`} a={S} b={a.E} r={R0 * 1.05} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`e${i}`} p={a.E} r={R0 * 0.98} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`f${i}`} a={a.E} b={a.T} r={R0 * 0.9} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`h${i}`} p={a.T} r={R0 * 1.45} X={X} G={G} m={m} />);
-    const Hj = new THREE.Vector3(sx * 0.045, -0.01, 0);
+    parts.push(<TBall key={`sh${i}`} p={S} r={0.046} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`u${i}`} a={S} b={a.E} r={0.04} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`e${i}`} p={a.E} r={0.035} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`f${i}`} a={a.E} b={a.T} r={0.032} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`h${i}`} p={a.T} r={0.05} X={X} G={G} m={m} />);
+    const Hj = new THREE.Vector3(sx * 0.06, -0.02, 0);
     const l = ik(Hj, vec(p.feet[i]), TH, SH, new THREE.Vector3(sx * 0.15, 0.2, 1));
-    parts.push(<TBone key={`t${i}`} a={Hj} b={l.E} r={R0 * 1.15} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`k${i}`} p={l.E} r={R0 * 1.05} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`s${i}`} a={l.E} b={l.T} r={R0 * 0.95} X={X} G={G} m={m} />);
-    const F = new THREE.Vector3(l.T.x, l.T.y - 0.012, l.T.z + 0.045);
-    parts.push(<mesh key={`po${i}`} geometry={G.ball} material={X.stOut} position={F} scale={[0.058, 0.04, 0.098]} />);
-    parts.push(<mesh key={`p${i}`} geometry={G.ball} material={m} position={F} scale={[0.042, 0.028, 0.082]} />);
+    parts.push(<TBone key={`t${i}`} a={Hj} b={l.E} r={0.047} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`k${i}`} p={l.E} r={0.04} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`s${i}`} a={l.E} b={l.T} r={0.036} X={X} G={G} m={m} />);
+    parts.push(<TOval key={`p${i}`} p={[l.T.x, l.T.y - 0.01, l.T.z + 0.05]} s={[0.05, 0.035, 0.1]} rx={0} X={X} G={G} m={m} />);
   });
   return (
     <group position={pos} rotation={[0, yaw, rz]}>
-      <TBone a={Hp} b={C} r={R0 * 1.25} X={X} G={G} m={m} />
-      <TBone a={C} b={N} r={R0 * 1.5} X={X} G={G} m={m} />
-      <TBall p={C} r={R0 * 1.4} X={X} G={G} m={m} />
-      <TBone a={Sh[0]} b={Sh[1]} r={R0 * 1.15} X={X} G={G} m={m} />
-      <TBall p={Hp} r={R0 * 1.45} X={X} G={G} m={m} />
-      {Sh.map((v, k) => <TBall key={k} p={v} r={R0 * 1.15} X={X} G={G} m={m} />)}
-      <TBone a={N} b={at(0.7)} r={R0 * 0.9} X={X} G={G} m={m} />
+      <TOval p={at(0.36)} s={[0.115, 0.26, 0.085]} rx={p.lean} X={X} G={G} m={m} />
+      <TOval p={at(0.02)} s={[0.1, 0.075, 0.075]} rx={p.lean} X={X} G={G} m={m} />
+      <TBone a={N} b={at(0.72)} r={0.035} X={X} G={G} m={m} />
       {parts}
-      <group position={at(0.86)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]} scale={0.7}>
-        <mesh geometry={G.ball} material={X.stOut} scale={[0.232, 0.232, 0.232]} />
+      <group position={at(0.88)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]} scale={0.78}>
+        <mesh geometry={G.ball} material={X.stOut} scale={[0.222, 0.222, 0.222]} />
         <mesh geometry={G.head} material={m} />
         <FaceMesh f={p.face} M={M} G={G} blush={blush} />
       </group>
@@ -1081,7 +1080,7 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
       <Box K={K} p={[(BED.x0 + BED.x1) / 2, BED.L - 0.24, -0.1]} s={[BED.x1 - BED.x0, 0.3, 0.95]} m={X.bed} />
       <Box K={K} p={[(BED.x0 + BED.x1) / 2, BED.L - 0.06, -0.1]} s={[BED.x1 - BED.x0 - 0.05, 0.12, 0.9]} m={X.mattress} round />
       <Box K={K} p={[(BED.x0 + BED.x1) / 2 - 0.25, BED.L + 0.005, -0.1]} s={[BED.x1 - BED.x0 - 0.6, 0.02, 0.92]} m={X.sheet} />
-      <Box K={K} p={[BED.x1 - 0.02, BED.L + 0.05, -0.1]} s={[0.06, 0.6, 0.95]} m={X.bed} />
+      <Box K={K} p={[BED.x1 - 0.02, BED.L - 0.05, -0.1]} s={[0.06, 0.4, 0.95]} m={X.bed} />
       <Box K={K} p={[0.22, BED.L + 0.06, -0.14]} s={[0.3, 0.12, 0.56]} m={X.pillow} round />
       <group position={bPos} rotation={bRot}><Box K={K} p={[0, 0, 0]} s={bScale} m={X.blanket} round /></group>
       <Box K={K} p={[0.82, 0.27, -0.32]} s={[0.34, 0.54, 0.36]} m={X.night} />
