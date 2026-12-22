@@ -161,17 +161,17 @@ const laughPose = (t: number, i: number, point: boolean): Pose => {
 
 const Scene1: React.FC<{ t: number }> = ({ t }) => {
   const k = er(t, 0.3, 1.2);
-  const heroX = lerp(760, 680, k);
+  const heroX = lerp(760, 640, k);
   const give = er(t, 0.4, 1.0), back = er(t, 1.3, 1.9);
   const reach = er(t, 0.55, 1.0) * (1 - back);
-  const hero = off(STAND, { eR: [50 * reach + 20 * back, -60 * reach - 30 * back], hR: [150 * reach + 60 * back, -110 * reach - 120 * back], eL: [-10, 0] });
+  const hero = off(STAND, { eR: [26 * reach + 14 * back, -30 * reach - 20 * back], hR: [88 * reach + 40 * back, -80 * reach - 90 * back], eL: [-10, 0] });
   return (
     <g>
       <Classroom board="DIA DO RESULTADO" t={t} />
       <Desk x={260} y={1000} w={300} />
       <rect x={170} y={960} width={70} height={40} fill="#e8e4da" stroke="#1a2130" strokeWidth={3} />
       <Chair x={240} y={1040} />
-      {(() => { const ext = give * (1 - er(t, 1.1, 1.5)); const tp = off(SITD, { eR: [20 + 60 * ext, 10 - 20 * ext], hR: [60 + 150 * ext, -10 - 40 * ext] }); const TH = handW([240, 1035], tp, 0.95, 1, "hR"); const HH = handW([heroX, FLOOR - 335], hero, 1, -1, "hR");
+      {(() => { const ext = give * (1 - er(t, 1.1, 1.5)); const tp = off(SITD, { eR: [20 + 20 * ext, 10 - 20 * ext], hR: [60 + 40 * ext, -10 - 40 * ext] }); const TH = handW([240, 1035], tp, 0.95, 1, "hR"); const HH = handW([heroX, FLOOR - 335], hero, 1, -1, "hR");
         const handed = t > 1.05; const P0 = handed ? HH : TH;
         return <>
           <Fig at={[240, 1035]} p={tp} c="teacher" s={0.95} f={give > 0.3 && back < 0.5 ? "feliz" : "neutro"} t={t} />
