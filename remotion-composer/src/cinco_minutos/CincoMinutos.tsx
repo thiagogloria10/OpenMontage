@@ -1019,7 +1019,7 @@ const ToonStick: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; G: any; 
     <group position={pos} rotation={[0, yaw, rz]}>
       <Cap a={Hp} b={Top} r={RT} X={X} G={G} m={m} />
       {parts}
-      <group position={at(0.58 + RT + HR - 0.03)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]}>
+      <group position={at(0.58 + RT + HR + 0.04)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]}>
         <mesh geometry={G.ball} material={X.stOut} scale={[HR + LINE, HR + LINE, HR + LINE]} />
         <mesh geometry={G.ball} material={m} scale={[HR, HR, HR]} />
         <group scale={HR / 0.2}><FaceMesh f={p.face} M={M} G={G} blush={blush} /></group>
