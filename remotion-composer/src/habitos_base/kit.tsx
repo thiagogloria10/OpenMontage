@@ -260,7 +260,7 @@ export const STAND = 0.36;
 export const FEET: [V3, V3] = [[0.13, -0.33, 0.02], [-0.13, -0.33, 0.02]];
 export const HANG: [V3, V3] = [[0.33, 0.12, 0.06], [-0.33, 0.12, 0.06]];
 export type Hold = (hands: THREE.Vector3[]) => React.ReactNode;
-export const Bob: React.FC<{ K: Kit; p: Pose; pos: V3; yaw?: number; m: THREE.Material; hold?: Hold; shoes?: boolean; shadow?: boolean; scale?: number; rx?: number }> = ({ K, p, pos, yaw = 0, m, hold, shoes, shadow, scale = 1, rx = 0 }) => {
+export const BobOld: React.FC<{ K: Kit; p: Pose; pos: V3; yaw?: number; m: THREE.Material; hold?: Hold; shoes?: boolean; shadow?: boolean; scale?: number; rx?: number }> = ({ K, p, pos, yaw = 0, m, hold, shoes, shadow, scale = 1, rx = 0 }) => {
   const { M } = K;
   const lean = p.lean ?? 0, side = p.side ?? 0;
   const e = new THREE.Euler(lean, 0, side);
@@ -309,6 +309,109 @@ export const Bob: React.FC<{ K: Kit; p: Pose; pos: V3; yaw?: number; m: THREE.Ma
         {(p.sweat ?? 0) > 0.5 && <mesh geometry={K.G.ball} material={M.sweat} position={[0.2, 0.36, 0.34]} scale={[0.02, 0.032, 0.02]} />}
       </group>
       {hold && hold(handsW)}
+    </group>
+  );
+};
+// ------------------------------------------------------------------ boneco palito 3D (o mesmo dos últimos vídeos)
+// cápsulas lisas de cor chapada, contorno preto só na silhueta, cabeça redonda separada do tronco, braços sem mão,
+// pé em "L" curto, rosto com expressões. As poses dos planos (feitas no corpo antigo) são convertidas:
+// mãos e pés continuam no mesmo ponto do cenário; o quadril sobe para a altura de uma pessoa.
+const OPEN_CYL = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true);
+const LINE = 0.016;
+const ST_OUT = new THREE.MeshBasicMaterial({ color: "#0a0a0c", side: THREE.BackSide });
+export const ST_GOLD = new THREE.MeshBasicMaterial({ color: "#e8b04b" });
+export const ST_GREY = new THREE.MeshBasicMaterial({ color: "#9b9b9e" });
+const ST_SOLE = new THREE.MeshBasicMaterial({ color: "#f4f4f4" });
+const ST_SHOE = new THREE.MeshBasicMaterial({ color: "#6f737c" });
+const Cap: React.FC<{ a: THREE.Vector3; b: THREE.Vector3; r: number; m: THREE.Material; K: Kit }> = ({ a, b, r, m, K }) => {
+  const d = b.clone().sub(a); const L = Math.max(d.length(), 1e-4);
+  const q = new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
+  const c = a.clone().add(b).multiplyScalar(0.5);
+  return (<>
+    <mesh geometry={OPEN_CYL} material={ST_OUT} position={c} quaternion={q} scale={[r + LINE, L, r + LINE]} />
+    <mesh geometry={K.G.ball} material={ST_OUT} position={a} scale={r + LINE} />
+    <mesh geometry={K.G.ball} material={ST_OUT} position={b} scale={r + LINE} />
+    <mesh geometry={K.G.cyl} material={m} position={c} quaternion={q} scale={[r, L, r]} />
+    <mesh geometry={K.G.ball} material={m} position={a} scale={r} />
+    <mesh geometry={K.G.ball} material={m} position={b} scale={r} />
+  </>);
+};
+export const S_UA = 0.31, S_FA = 0.29, S_TH = 0.425, S_SH = 0.425, S_HIP = 0.875, S_FOOT = -0.84;
+const RL = 0.05, RT = 0.066, HR = 0.142;
+// pose nativa do palito (origem no quadril, frente +z)
+export type SPose = { lean?: number; side?: number; hx?: number; hy?: number; hz?: number; hands: [V3, V3]; feet: [V3, V3]; face: Face; sweat?: number; poleA?: [V3, V3] };
+export const Stick: React.FC<{ K: Kit; p: SPose; pos: V3; yaw?: number; rx?: number; rz?: number; m: THREE.Material; shoes?: boolean; shadowY?: number; hold?: Hold; toBob?: THREE.Vector3 }> = ({ K, p, pos, yaw = 0, rx = 0, rz = 0, m, shoes, shadowY, hold, toBob }) => {
+  const e = new THREE.Euler(p.lean ?? 0, 0, p.side ?? 0);
+  const qi = new THREE.Quaternion().setFromEuler(e).invert();
+  const parts: React.ReactNode[] = [];
+  const handsOut: THREE.Vector3[] = [];
+  [0, 1].forEach((i) => {
+    const sx = i === 0 ? 1 : -1;
+    const S = new THREE.Vector3(sx * 0.012, 0.54, 0);
+    const T = v3(p.hands[i]).applyQuaternion(qi);
+    const pole = (p.poleA ? v3(p.poleA[i]) : new THREE.Vector3(sx * 0.7, -1, -0.5)).applyQuaternion(qi);
+    const a = ik(S, T, S_UA, S_FA, pole);
+    parts.push(<Cap key={`ua${i}`} a={S} b={a.E} r={RL} m={m} K={K} />);
+    parts.push(<Cap key={`fa${i}`} a={a.E} b={a.T} r={RL} m={m} K={K} />);
+    handsOut.push(a.T.clone().applyEuler(e));
+  });
+  const legs: React.ReactNode[] = [];
+  [0, 1].forEach((i) => {
+    const sx = i === 0 ? 1 : -1;
+    const Hj = new THREE.Vector3(sx * 0.03, 0, 0);
+    const l = ik(Hj, v3(p.feet[i]), S_TH, S_SH, new THREE.Vector3(sx * 0.15, 0.2, 1));
+    legs.push(<Cap key={`th${i}`} a={Hj} b={l.E} r={RL} m={m} K={K} />);
+    legs.push(<Cap key={`sh${i}`} a={l.E} b={l.T} r={RL} m={m} K={K} />);
+    const toe = new THREE.Vector3(l.T.x, l.T.y - 0.004, l.T.z + 0.085);
+    if (!shoes) legs.push(<Cap key={`ft${i}`} a={l.T} b={toe} r={RL} m={m} K={K} />);
+    else legs.push(<group key={`ft${i}`}><Cap a={l.T} b={toe} r={RL + 0.012} m={ST_SHOE} K={K} /><Cap a={l.T.clone().add(new THREE.Vector3(0, -0.04, 0))} b={toe.clone().add(new THREE.Vector3(0, -0.04, 0.01))} r={0.03} m={ST_SOLE} K={K} /></group>);
+  });
+  const hc = new THREE.Vector3(0, 0.58 + RT + HR + 0.04, 0);
+  return (
+    <><group position={pos} rotation={[rx, yaw, rz]}>
+      {shadowY !== undefined && <mesh geometry={K.G.plane} material={K.M.shadow} position={[0, shadowY, 0.04]} rotation-x={-Math.PI / 2} scale={[0.5, 0.34, 1]} />}
+      {legs}
+      <group rotation={[p.lean ?? 0, 0, p.side ?? 0]}>
+        <Cap a={new THREE.Vector3(0, 0.02, 0)} b={new THREE.Vector3(0, 0.58, 0)} r={RT} m={m} K={K} />
+        {parts}
+        <group position={hc} rotation={[p.hx ?? 0, p.hy ?? 0, p.hz ?? 0, "YXZ"]}>
+          <mesh geometry={K.G.ball} material={ST_OUT} scale={HR + LINE} />
+          <mesh geometry={K.G.ball} material={m} scale={HR} />
+          <group scale={HR / 0.5}><FaceBlob f={p.face} K={K} body={m} /></group>
+          {(p.sweat ?? 0) > 0.02 && <mesh geometry={K.G.ball} material={K.M.sweat} position={[0.09, 0.1, 0.11]} scale={[0.014, 0.022, 0.014]} />}
+          {(p.sweat ?? 0) > 0.5 && <mesh geometry={K.G.ball} material={K.M.sweat} position={[0.06, 0.13, 0.11]} scale={[0.01, 0.016, 0.01]} />}
+        </group>
+      </group>
+    </group>
+    {hold && hold(handsOut.map((h) => h.clone().applyEuler(new THREE.Euler(rx, yaw, rz)).add(v3(pos))))}
+    </>
+  );
+};
+// conversão do corpo antigo para o palito
+export const Bob: React.FC<{ K: Kit; p: Pose; pos: V3; yaw?: number; m: THREE.Material; hold?: Hold; shoes?: boolean; shadow?: boolean; scale?: number; rx?: number; hip?: number; feetS?: [V3, V3]; handsS?: [V3, V3] }> = ({ K, p, pos, yaw = 0, m, hold, shoes, shadow, rx = 0, hip, feetS, handsS }) => {
+  const flat = m === K.M.gold ? ST_GOLD : m === K.M.grey ? ST_GREY : m;
+  const f = p.feet ?? FEET;
+  const fy = (f[0][1] + f[1][1]) / 2, fz = (f[0][2] + f[1][2]) / 2;
+  let mode: "stand" | "chair" | "legs" | "lie";
+  if (Math.abs(rx) > 0.8) mode = "lie";
+  else if (fz < 0.2) mode = "stand";
+  else if (fy < -0.4) mode = "chair";
+  else mode = "legs";
+  const bobY = pos[1];
+  let hipW = mode === "stand" ? bobY + (S_HIP - STAND) : mode === "chair" ? 0.53 : mode === "lie" ? 0.64 : bobY - 0.04;
+  if (hip !== undefined) hipW = hip;
+  const dy = bobY - hipW;
+  let feet: [V3, V3];
+  if (feetS) feet = feetS;
+  else if (mode === "stand") feet = [0, 1].map((i) => [f[i][0] * 0.55, S_FOOT + (f[i][1] - FEET[i][1]) * 1.6, f[i][2] * 2.2]) as [V3, V3];
+  else if (mode === "chair") feet = [[0.11, 0.035 - hipW, 0.46], [-0.11, 0.035 - hipW, 0.44]];
+  else if (mode === "lie") feet = [[0.07, S_FOOT, 0.04], [-0.07, S_FOOT, 0.0]];
+  else feet = [[0.08, -0.01, 0.84], [-0.08, -0.01, 0.84]];
+  const hands = handsS ?? (p.hands.map((h) => [h[0], h[1] + dy, h[2]]) as [V3, V3]);
+  const sp: SPose = { lean: p.lean, side: p.side, hx: p.hx, hy: p.hy, hz: p.hz, hands, feet, face: p.face, sweat: p.sweat, poleA: p.poleA };
+  return (
+    <group position={pos} rotation={[rx, yaw, 0]}>
+      <Stick K={K} p={sp} pos={[0, -dy, 0]} m={flat} shoes={shoes} shadowY={shadow && mode === "stand" ? -hipW + 0.006 : undefined} hold={hold} />
     </group>
   );
 };

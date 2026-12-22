@@ -4,7 +4,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { CartaoFoco, CARTAO_DUR } from "../cartao_foco/CartaoFoco";
-import { useKit, Kit, Bob, Pose, F, Face, mixF, blink, STAND, HANG, FEET, walk, V3, lerp, er, bell, clamp01, mat, basic, B, Ball, Cyl, hash } from "./kit";
+import { useKit, Kit, Bob, Stick, ST_GOLD, Pose, F, Face, mixF, blink, STAND, HANG, FEET, walk, V3, lerp, er, bell, clamp01, mat, basic, B, Ball, Cyl, hash } from "./kit";
 import {
   Bedroom, Blanket, Phone, Mug, Book, Papers, Laptop, Keyboard, Plant, Bag, Bottle, SaladBox, Remote, Kitchen, Pan, Juice, Toast, Plate,
   Fridge, Desk, Chair, Office, BreakRoom, VendingMachine, Garden, Bench, SunsetHall, LivingRoom, Gym, GlowS, Beam, RoundTable, Mood,
@@ -146,16 +146,22 @@ const HallHouse: React.FC<{ K: Kit; t: number; morning?: boolean }> = ({ K, t, m
 };
 const OfficeDay: React.FC<{ K: Kit; win?: number }> = ({ K, win }) => (<><LDay /><Office K={K} win={win} /></>);
 // boneco sentado à mesa (mesa no ponto dx,dz; boneco atrás dela olhando para a câmera)
-const SeatAtDesk: React.FC<{ K: Kit; dx: number; dz: number; m: THREE.Material; p: Pose; hold?: (h: THREE.Vector3[]) => React.ReactNode; mess?: number; laptop?: boolean; mug?: boolean; seed?: number; monitor?: boolean; back?: number; extra?: React.ReactNode }> = ({ K, dx, dz, m, p, hold, mess = 0, laptop = true, mug = true, seed = 3, monitor, back = 0, extra }) => (
+const SeatAtDesk: React.FC<{ K: Kit; dx: number; dz: number; m: THREE.Material; p: Pose; handsS?: [V3, V3]; hold?: (h: THREE.Vector3[]) => React.ReactNode; mess?: number; laptop?: boolean; mug?: boolean; seed?: number; monitor?: boolean; back?: number; extra?: React.ReactNode }> = ({ K, dx, dz, m, p, handsS, hold, mess = 0, laptop = true, mug = true, seed = 3, monitor, back = 0, extra }) => (
   <group>
     <Desk K={K} p={[dx, 0, dz]} mess={mess} laptop={laptop} mug={mug} seed={seed} monitor={monitor} />
     <Chair K={K} p={[dx, 0, dz - 0.66]} back={back} />
-    <Bob K={K} m={m} pos={[dx, 0.66, dz - 0.62]} p={{ feet: seatFeet, ...p }} hold={hold} />
+    <Bob K={K} m={m} pos={[dx, 0.66, dz - 0.62]} p={{ ...p, feet: seatFeet }} hold={hold} handsS={handsS} />
     {extra}
   </group>
 );
 const typing = (t: number, z = 0.36): [V3, V3] => [[0.2, 0.2 + Math.max(0, Math.sin(t * 18)) * 0.03, z], [-0.2, 0.2 + Math.max(0, Math.sin(t * 18 + 2)) * 0.03, z]];
 
+// flexão: mãos no chão embaixo dos ombros (boneco deitado com rotation-x 1.45 em volta do quadril)
+const plankHands = (y: number): [V3, V3] => {
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.45, 0, 0)).invert();
+  const sh = new THREE.Vector3(0, 0.54, 0).applyEuler(new THREE.Euler(1.45, 0, 0));
+  return [1, -1].map((k) => { const w = new THREE.Vector3(k * 0.17, -y + 0.07, sh.z); const l = w.applyQuaternion(q); return [l.x, l.y, l.z]; }) as [V3, V3];
+};
 // ------------------------------------------------------------------ planos (mesmos cortes do vídeo)
 const SHOTS: Shot[] = [
   // 0 — casa à noite, os dois quartos
@@ -201,8 +207,8 @@ const SHOTS: Shot[] = [
     node: <group>
       <LNight />
       <Bedroom K={K} mood="dark" tea />
-      <Bob K={K} m={K.M.gold} pos={[0, 0.92, -0.2]} rx={-1.25} p={P(F.sono, [[0.3, 0.2, 0.25], [-0.3, 0.2, 0.25]], { feet: bedFeet, hx: 0.35 })} />
-      <Blanket K={K} mood="dark" h={1.0} up={1} z={0.25} />
+      <Bob K={K} m={K.M.gold} pos={[0, 0.92, -0.2]} rx={-1.25} handsS={[[0.14, 0.22, 0.06], [-0.14, 0.22, 0.06]]} p={P(F.sono, [[0.3, 0.2, 0.25], [-0.3, 0.2, 0.25]], { feet: bedFeet, hx: 0.35 })} />
+      <Blanket K={K} mood="dark" h={0.72} up={1} z={0.3} />
       <Book K={K} p={[0.5, 1.12, 0.35]} r={[0, 0.4, 0]} color="#2a5a3a" />
     </group>, bg: "#05070f",
   }) },
@@ -241,7 +247,7 @@ const SHOTS: Shot[] = [
     const drink = er(lt, 1.15, 1.45) * (1 - er(lt, 2.0, 2.2));
     const stir = Math.sin(lt * 7) * 0.04;
     return {
-      cam: camLerp(cm([0.15, 1.35, 1.95], [0, 1.05, 0], 42), cm([0.12, 1.33, 1.8], [0, 1.05, 0], 42), lt / 2.2),
+      cam: camLerp(cm([0.15, 1.55, 1.95], [0, 1.3, 0], 42), cm([0.12, 1.53, 1.8], [0, 1.3, 0], 42), lt / 2.2),
       node: <group>
         <LSun />
         <Kitchen K={K} />
@@ -283,6 +289,7 @@ const SHOTS: Shot[] = [
         <Bob K={K} m={K.M.grey} pos={[0.95, STAND, -2.0]} p={P(F.cansado, HANG)} scale={1} />
         <B K={K} p={[0, 0.72, 0.15]} s={[1.6, 0.05, 0.9]} m={K.M.woodLight} />
         <B K={K} p={[0, 0.35, 0.15]} s={[0.08, 0.7, 0.08]} m={K.M.woodLight} />
+        <Chair K={K} p={[0, 0, -0.62]} />
         <Bob K={K} m={K.M.gold} pos={[0, 0.6, -0.52]} p={P(bite > 0.5 ? F.sorriso : blink(F.feliz, lt, 1), [[0.3, 0.22, 0.5], [-0.16, 0.26 + bite * 0.36, lerp(0.5, 0.32, bite)]], { feet: seatFeet, lean: 0.1 })}
           hold={(h) => <B K={K} p={[h[1].x, h[1].y, h[1].z + 0.06]} s={[0.02, 0.012, 0.2]} r={[0.6 - bite, 0, 0]} m={K.M.metal} />} />
         <Plate K={K} p={[0, 0.745, 0.28]} />
@@ -317,8 +324,8 @@ const SHOTS: Shot[] = [
       cam: camLerp(cm([-0.05, 1.5, 1.4], [0, 1.28, -0.4], 42), cm([-0.05, 1.5, 1.25], [0, 1.28, -0.4], 42), lt / 3),
       node: <group>
         <OfficeDay K={K} />
-        <SeatAtDesk K={K} dx={0} dz={0.3} m={K.M.gold} seed={5} p={P({ ...blink(F.sorriso, lt, 2), mouth: 0.15 + talk }, [[0.38, 0.85, 0.12], typing(lt)[1]], { hz: 0.12, hy: -0.15, poleA: [[1, -1, -0.2], [-0.6, -1, -0.6]] })}
-          hold={(h) => <Phone K={K} p={[h[0].x - 0.02, h[0].y + 0.08, h[0].z - 0.02]} r={[0, 0, Math.PI / 2]} s={0.9} on={0} />} />
+        <SeatAtDesk K={K} dx={0} dz={0.3} m={K.M.gold} seed={5} handsS={[[0.15, 0.8, 0.06], [-0.2, 0.33, 0.36]]} p={P({ ...blink(F.sorriso, lt, 2), mouth: 0.15 + talk }, [[0.38, 0.85, 0.12], typing(lt)[1]], { hz: 0.12, hy: -0.15, poleA: [[1, -1, -0.2], [-0.6, -1, -0.6]] })}
+          hold={(h) => <Phone K={K} p={[h[0].x + 0.03, h[0].y + 0.02, h[0].z + 0.02]} r={[0, -0.4, 0.2]} s={0.9} on={0} />} />
       </group>, bg: "#cfd8e4",
     };
   } },
@@ -399,7 +406,7 @@ const SHOTS: Shot[] = [
       cam: camLerp(cm([0.0, 1.45, 1.3], [0, 1.25, -0.4], 42), cm([0.0, 1.45, 1.15], [0, 1.25, -0.4], 42), lt / 1.67),
       node: <group>
         <OfficeDay K={K} />
-        <SeatAtDesk K={K} dx={0} dz={0.3} m={K.M.grey} mess={1} mug={false} seed={11} p={P(F.triste, [[lerp(0.22, 0.16, cover), lerp(0.22, 0.86, cover), lerp(0.42, 0.62, cover)], [lerp(-0.22, -0.16, cover), lerp(0.22, 0.86, cover), lerp(0.42, 0.62, cover)]], { lean: 0.1 * cover, hx: 0.15 * cover, arm: lerp(1, 1.75, cover), poleA: [[1, -1, 0], [-1, -1, 0]] })} />
+        <SeatAtDesk K={K} dx={0} dz={0.3} m={K.M.grey} mess={1} mug={false} seed={11} handsS={[[lerp(0.2, 0.06, cover), lerp(0.35, 0.82, cover), lerp(0.4, 0.2, cover)], [lerp(-0.2, -0.06, cover), lerp(0.35, 0.82, cover), lerp(0.4, 0.2, cover)]]} p={P(F.triste, [[lerp(0.22, 0.16, cover), lerp(0.22, 0.86, cover), lerp(0.42, 0.62, cover)], [lerp(-0.22, -0.16, cover), lerp(0.22, 0.86, cover), lerp(0.42, 0.62, cover)]], { lean: 0.1 * cover, hx: 0.15 * cover, arm: lerp(1, 1.75, cover), poleA: [[1, -1, 0], [-1, -1, 0]] })} />
         <group position={[-0.3, 0.765, 0.5]} rotation-z={1.45}><Mug K={K} p={[0, 0, 0]} coffee={false} /></group>
         <mesh position={[-0.1, 0.768, 0.5]} rotation-x={-Math.PI / 2} scale={[0.35, 0.22, 1]} material={mat("#3a1e0c", 0.15)}><circleGeometry args={[1, 28]} /></mesh>
       </group>, bg: "#cfd8e4",
@@ -410,7 +417,7 @@ const SHOTS: Shot[] = [
     cam: camLerp(cm([0.1, 1.42, 1.45], [0, 1.25, -0.4], 42), cm([0.1, 1.42, 1.3], [0, 1.25, -0.4], 42), lt / 1.17),
     node: <group>
       <OfficeDay K={K} />
-      <SeatAtDesk K={K} dx={0} dz={0.3} m={K.M.gold} laptop={false} seed={9} back={0.15}
+      <SeatAtDesk K={K} dx={0} dz={0.3} m={K.M.gold} laptop={false} seed={9} back={0.15} handsS={[[0.07, 0.86, -0.1], [-0.07, 0.86, -0.1]]}
         p={P(lt < 0.6 ? F.sorriso : F.feliz, [[0.22, 1.0, -0.3], [-0.22, 1.0, -0.3]], { lean: -0.18, hx: -0.12, arm: 1.7, poleA: [[1, 0.6, 0.4], [-1, 0.6, 0.4]] })}
         extra={<Laptop K={K} p={[0.2, 0.765, 0.45]} open={0} r={[0, 0.2, 0]} />} />
     </group>, bg: "#cfd8e4",
@@ -446,7 +453,7 @@ const SHOTS: Shot[] = [
   { a: 34.57, b: 36.1, far: 1, draw: (K, lt) => {
     const w = walk(lt * 1.5, 0.8);
     return {
-      cam: camLerp(cm([0, 1.3, 2.6], [0, 1.0, -1.0], 44), cm([0, 1.28, 2.4], [0, 1.0, -0.8], 44), lt / 1.53),
+      cam: camLerp(cm([0, 1.55, 2.6], [0, 1.3, -1.0], 44), cm([0, 1.53, 2.4], [0, 1.3, -0.8], 44), lt / 1.53),
       node: <group>
         <LSun />
         <Garden K={K} />
@@ -486,7 +493,7 @@ const SHOTS: Shot[] = [
         <LSun /><pointLight position={[1.5, 2.5, -2]} intensity={5} distance={8} decay={1.2} color="#fff0c0" />
         <Garden K={K} />
         <Bench K={K} p={[0, 0, -0.35]} />
-        <Bob K={K} m={K.M.gold} pos={[0, 0.82, -0.4]} p={P(bite > 0.4 ? { ...F.feliz, mouth: 0.3 } : blink(F.feliz, lt, 1), [[0.2, 0.18, 0.42], [-0.15, lerp(0.25, 0.82, bite), lerp(0.42, 0.36, bite)]], { feet: [[0.14, -0.6, 0.3], [-0.14, -0.6, 0.3]], lean: -0.05 })}
+        <Bob K={K} m={K.M.gold} pos={[0, 0.82, -0.4]} handsS={[[0.16, 0.36, 0.36], [-0.12, lerp(0.38, 0.74, bite), lerp(0.4, 0.22, bite)]]} p={P(bite > 0.4 ? { ...F.feliz, mouth: 0.3 } : blink(F.feliz, lt, 1), [[0.2, 0.18, 0.42], [-0.15, lerp(0.25, 0.82, bite), lerp(0.42, 0.36, bite)]], { feet: [[0.14, -0.6, 0.3], [-0.14, -0.6, 0.3]], lean: -0.05 })}
           hold={(h) => <>
             <SaladBox K={K} p={[h[0].x - 0.12, h[0].y - 0.06, h[0].z + 0.02]} open />
             <B K={K} p={[h[1].x, h[1].y, h[1].z + 0.05]} s={[0.015, 0.012, 0.18]} r={[0.6 - bite * 1.2, 0, 0]} m={K.M.metal} />
@@ -531,7 +538,7 @@ const SHOTS: Shot[] = [
   } },
   // 27 — cinza parado na entrada, exausto
   { a: 43.87, b: 45.6, draw: (K, lt) => ({
-    cam: camLerp(cm([0, 1.45, 1.3], [0, 1.1, -0.6], 44), cm([0, 1.45, 1.15], [0, 1.1, -0.6], 44), lt / 1.73),
+    cam: camLerp(cm([0, 1.6, 1.3], [0, 1.35, -0.6], 44), cm([0, 1.6, 1.15], [0, 1.35, -0.6], 44), lt / 1.73),
     node: <group>
       <LSunset />
       <SunsetHall K={K} />
@@ -543,7 +550,7 @@ const SHOTS: Shot[] = [
   { a: 45.6, b: 46.93, draw: (K, lt) => {
     const put = er(lt, 0.3, 0.9);
     return {
-      cam: camLerp(cm([0.2, 1.4, 1.55], [0, 1.0, -0.4], 44), cm([0.18, 1.4, 1.4], [0, 1.0, -0.4], 44), lt / 1.33),
+      cam: camLerp(cm([0.2, 1.6, 1.55], [0, 1.38, -0.4], 44), cm([0.18, 1.6, 1.4], [0, 1.38, -0.4], 44), lt / 1.33),
       node: <group>
         <LWarm lamp={[-1.0, 1.6, 0.5]} k={0.7} /><LSunset />
         <B K={K} p={[0, 1.6, -1.2]} s={[6, 3.2, 0.1]} m={mat("#b89070", 0.9)} />
@@ -564,21 +571,25 @@ const SHOTS: Shot[] = [
       <ambientLight intensity={0.3} color="#8aa0d8" /><hemisphereLight args={["#7a90c8", "#1a1c24", 0.5]} />
       <pointLight position={[0.2, 1.1, 1.0]} intensity={4} distance={4} decay={1.4} color="#9cc0ff" />
       <LivingRoom K={K} />
-      <Bob K={K} m={K.M.grey} pos={[0, 0.78, -0.62]} rx={-0.35} p={P(blink({ ...F.cansado, smile: -0.5 }, lt, 2), [[0.25, 0.1, 0.38], [-0.35, 0.05, 0.1]], { feet: [[0.14, -0.3, 0.55], [-0.14, -0.3, 0.55]], side: 0.12, hz: 0.1 })}
+      <Bob K={K} m={K.M.grey} pos={[0, 0.78, -0.62]} hip={0.72} feetS={[[0.13, -0.68, 0.5], [-0.13, -0.68, 0.47]]} handsS={[[0.16, 0.3, 0.34], [-0.33, 0.18, 0.05]]} p={P(blink({ ...F.cansado, smile: -0.5 }, lt, 2), [[0.25, 0.1, 0.38], [-0.35, 0.05, 0.1]], { feet: [[0.14, -0.5, 0.55], [-0.14, -0.5, 0.55]], lean: -0.38, side: 0.1, hz: 0.1 })}
         hold={(h) => <Remote K={K} p={[h[0].x, h[0].y + 0.04, h[0].z + 0.06]} r={[0, 0.3, 0]} />} />
       <Remote K={K} p={[-0.45, 0.67, -0.3]} r={[0, 0.6, 0]} />
     </group>, bg: "#121420",
   }) },
   // 30 — tênis: dourado amarra o cadarço
-  { a: 48.9, b: 51.4, far: 1, draw: (K, lt) => {
+  { a: 48.9, b: 51.4, far: 2.4, draw: (K, lt) => {
     const pull = Math.sin(lt * 5) * 0.04;
     return {
-      cam: camLerp(cm([0.45, 0.6, 1.6], [0, 0.28, -0.05], 40), cm([0.42, 0.58, 1.45], [0, 0.27, -0.05], 40), lt / 2.5),
+      cam: camLerp(cm([0.5, 0.42, 0.95], [0.02, 0.3, 0.02], 40), cm([0.46, 0.41, 0.88], [0.02, 0.3, 0.02], 40), lt / 2.5),
       node: <group>
         <LGym />
         <mesh geometry={K.G.plane} material={mat("#232428", 0.9)} rotation-x={-Math.PI / 2} scale={[8, 8, 1]} />
         <B K={K} p={[0, 1.5, -2.5]} s={[8, 3, 0.1]} m={mat("#2a2b2e", 0.9)} />
-        <Bob K={K} m={K.M.gold} pos={[0, 0.62, -0.25]} shoes p={P(F.foco, [[0.17 + pull, -0.38, 0.36], [0.06 - pull, -0.36, 0.34]], { lean: 0.65, arm: 1.6, feet: [[0.15, -0.6, 0.22], [-0.15, -0.6, 0.1]] })} />
+        <B K={K} p={[0, 0.22, -0.35]} s={[1.4, 0.06, 0.36]} m={mat("#1c1d21", 0.6)} g="rbox2" />
+        {[-0.55, 0.55].map((x) => <B key={x} K={K} p={[x, 0.1, -0.35]} s={[0.06, 0.2, 0.3]} m={mat("#2a2b30", 0.3, 0.7)} />)}
+        <Bob K={K} m={K.M.gold} pos={[0, 0.62, -0.32]} shoes hip={0.3} feetS={[[0.12, -0.265, 0.38], [-0.14, -0.265, 0.2]]} handsS={[[0.16 + pull, -0.12, 0.5], [0.06 - pull, -0.1, 0.46]]}
+          p={P(F.foco, [[0, 0, 0], [0, 0, 0]], { lean: 0.95, hx: -0.3, feet: [[0.15, -0.6, 0.22], [-0.15, -0.6, 0.1]] })} />
+        <mesh position={[0.11, 0.075, 0.12]} rotation-x={-0.4} material={mat("#f4f4f4", 0.8)}><torusGeometry args={[0.03, 0.006, 6, 16]} /></mesh>
       </group>, bg: "#141518",
     };
   } },
@@ -599,7 +610,7 @@ const SHOTS: Shot[] = [
   { a: 53.23, b: 54.93, far: 1, draw: (K, lt) => {
     const w = walk(lt * 1.4, 0.8);
     return {
-      cam: camLerp(cm([0, 1.3, 2.2], [0, 1.0, -1.0], 44), cm([0, 1.28, 2.0], [0, 1.0, -0.8], 44), lt / 1.7),
+      cam: camLerp(cm([0, 1.5, 2.2], [0, 1.2, -1.0], 44), cm([0, 1.48, 2.0], [0, 1.2, -0.8], 44), lt / 1.7),
       node: <group>
         <LGym />
         <Gym K={K} />
@@ -628,16 +639,15 @@ const SHOTS: Shot[] = [
   // 34 — dourado faz flexão no tapete azul
   { a: 56.53, b: END_T, draw: (K, lt) => {
     const dn = 0.5 - 0.5 * Math.cos(lt * 4.2);
-    const y = lerp(0.55, 0.38, dn);
+    const y = lerp(0.42, 0.24, dn);
     return {
-      cam: camLerp(cm([1.5, 0.7, 0.9], [0, 0.48, 0.15], 40), cm([1.4, 0.68, 0.85], [0, 0.48, 0.15], 40), lt / 1.42),
+      cam: camLerp(cm([1.6, 0.55, 0.7], [0, 0.3, 0.2], 40), cm([1.5, 0.53, 0.65], [0, 0.3, 0.2], 40), lt / 1.42),
       node: <group>
         <LGym />
         <Gym K={K} />
         <B K={K} p={[0, 0.01, -0.2]} s={[0.8, 0.02, 1.9]} m={mat("#2f62c8", 0.7)} g="rbox" />
-        <group position={[0, y, -0.25]} rotation-x={1.35}>
-          <Bob K={K} m={K.M.gold} shoes pos={[0, 0, 0]} p={P({ ...F.firme, eye: 0.8 }, [[0.3, 0.45 + 0, 0.15 + dn * 0.2], [-0.3, 0.45, 0.15 + dn * 0.2]], { feet: [[0.12, -0.75, 0.02], [-0.12, -0.75, 0.02]], hx: -0.9, sweat: 1, poleA: [[1, 0, -0.5], [-1, 0, -0.5]] })} />
-        </group>
+        <Stick K={K} m={ST_GOLD} shoes pos={[0, y, -0.2]} rx={1.45}
+          p={{ face: { ...F.firme, eye: 0.8 }, sweat: 1, hx: -1.1, hands: plankHands(y), feet: [[0.08, -0.86, -0.13 + y * 0.15], [-0.08, -0.86, -0.13 + y * 0.15]], poleA: [[1, 0, 0.6], [-1, 0, 0.6]] }} />
       </group>, bg: "#141518",
     };
   } },

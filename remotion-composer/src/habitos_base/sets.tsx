@@ -270,7 +270,7 @@ export const Desk: React.FC<{ K: Kit; p: V3; r?: number; laptop?: boolean; mess?
   <group position={p} rotation-y={r}>
     <B K={K} p={[0, 0.74, 0]} s={[1.5, 0.05, 0.75]} m={K.M.woodLight} />
     {[[-0.7, -0.32], [0.7, -0.32], [-0.7, 0.32], [0.7, 0.32]].map(([x, z], i) => <B key={i} K={K} p={[x, 0.36, z]} s={[0.04, 0.72, 0.04]} m={mat("#2a2b30", 0.4, 0.5)} />)}
-    <B K={K} p={[0, 1.0, -0.4]} s={[1.6, 0.5, 0.04]} m={mat("#5a5e68", 0.8)} />
+    <B K={K} p={[0, 0.95, -1.12]} s={[1.6, 0.6, 0.04]} m={mat("#5a5e68", 0.8)} />
     {laptop && <Laptop K={K} p={[0, 0.765, 0.02]} r={[0, Math.PI, 0]} />}
     {monitor && <group position={[0.35, 0.77, -0.15]} rotation-y={Math.PI + 0.3}>
       <B K={K} p={[0, 0.3, 0]} s={[0.55, 0.34, 0.03]} m={mat("#111216", 0.3)} />
