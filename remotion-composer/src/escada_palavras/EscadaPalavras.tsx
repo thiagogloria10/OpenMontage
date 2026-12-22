@@ -83,18 +83,43 @@ const heroAt = (t: number) => {
 const M = {
   hero: new THREE.MeshBasicMaterial({ color: "#f3efe6" }),
   crowd: new THREE.MeshBasicMaterial({ color: "#8c8a88" }),
-  crate: new THREE.MeshBasicMaterial({ color: "#121110" }),
-  wall: new THREE.MeshBasicMaterial({ color: "#0a0a0b" }),
+  crate: new THREE.MeshBasicMaterial({ color: "#1d1c1a" }),
+  crateSide: new THREE.MeshBasicMaterial({ color: "#121110" }),
+  wall: new THREE.MeshBasicMaterial({ color: "#1e1e21" }),
+  wallIn: new THREE.MeshBasicMaterial({ color: "#121215" }),
+  rim: new THREE.MeshBasicMaterial({ color: "#9d978c" }),
+  rimHi: new THREE.MeshBasicMaterial({ color: "#d8d1c4" }),
+  frame: new THREE.MeshBasicMaterial({ color: "#b8b1a4" }),
+  frameG: new THREE.MeshBasicMaterial({ color: "#d9a43a" }),
   edge: new THREE.LineBasicMaterial({ color: "#77736b" }),
   edgeW: new THREE.LineBasicMaterial({ color: "#4a4844" }),
-  rock: new THREE.MeshBasicMaterial({ color: "#2a2927" }),
+  rock: new THREE.MeshBasicMaterial({ color: "#3a3835" }),
+  edgeM: new THREE.MeshBasicMaterial({ color: "#6d685f" }),
 };
 const EDGES = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const PLANE = new THREE.PlaneGeometry(1, 1);
 const DOT = new THREE.CircleGeometry(0.5, 16);
+const Rect: React.FC<{ c: V3; w: number; h: number; th: number; m: THREE.Material }> = ({ c, w, h, th, m }) => (
+  <group position={c}>
+    <mesh geometry={BOX} material={m} position={[0, h / 2 - th / 2, 0]} scale={[w, th, th]} />
+    <mesh geometry={BOX} material={m} position={[0, -h / 2 + th / 2, 0]} scale={[w, th, th]} />
+    <mesh geometry={BOX} material={m} position={[-w / 2 + th / 2, 0, 0]} scale={[th, h, th]} />
+    <mesh geometry={BOX} material={m} position={[w / 2 - th / 2, 0, 0]} scale={[th, h, th]} />
+  </group>
+);
+// bloco de parede com contorno grosso na frente e aresta de cima ao fundo
+const Block: React.FC<{ c: V3; s: V3; top?: boolean }> = ({ c, s, top = true }) => (
+  <group>
+    <mesh geometry={BOX} material={M.wall} position={c} scale={s} />
+    <Rect c={[c[0], c[1], c[2] + s[2] / 2 + 0.01]} w={s[0]} h={s[1]} th={0.045} m={M.rim} />
+    {top && <mesh geometry={BOX} material={M.rimHi} position={[c[0], c[1] + s[1] / 2 - 0.0, c[2] + s[2] / 2 + 0.012]} scale={[s[0], 0.05, 0.05]} />}
+    {top && <mesh geometry={BOX} material={M.rim} position={[c[0], c[1] + s[1] / 2, c[2] - s[2] / 2]} scale={[s[0], 0.035, 0.035]} />}
+    {top && [-1, 1].map((k) => <mesh key={k} geometry={BOX} material={M.rim} position={[c[0] + k * s[0] / 2, c[1] + s[1] / 2, c[2]]} scale={[0.035, 0.035, s[2]]} />)}
+  </group>
+);
 const labelTex = (w: string, gold: boolean) => tex(`ep_${w}_${gold ? 1 : 0}`, 512, 256, (x) => {
-  x.fillStyle = "#121110"; x.fillRect(0, 0, 512, 256);
+  x.fillStyle = "#1d1c1a"; x.fillRect(0, 0, 512, 256);
   let fs = 150; x.font = `700 ${fs}px ${BAR}`;
   while (x.measureText(w).width > 440 && fs > 40) { fs -= 4; x.font = `700 ${fs}px ${BAR}`; }
   x.textAlign = "center"; x.textBaseline = "middle";
@@ -105,8 +130,10 @@ const Crate: React.FC<{ c: Cr; pos: V3; rz: number; ry?: number; gold: boolean; 
   const lm = useMemo(() => new THREE.MeshBasicMaterial({ map: labelTex(c.w, gold), toneMapped: false }), [c.w, gold]);
   return (
     <group position={pos} rotation={[0, ry, rz]} scale={s}>
-      <mesh geometry={BOX} material={M.crate} scale={[CW, CH - 0.02, 0.5]} />
-      <lineSegments geometry={EDGES} material={M.edge} scale={[CW, CH - 0.02, 0.5]} />
+      <mesh geometry={BOX} material={M.crateSide} scale={[CW, CH - 0.02, 0.5]} />
+      <Rect c={[0, 0, 0.255]} w={CW} h={CH - 0.02} th={0.03} m={gold ? M.frameG : M.frame} />
+      <Rect c={[0, 0, -0.25]} w={CW} h={CH - 0.02} th={0.022} m={M.edgeM} />
+      {[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b], i) => <mesh key={i} geometry={BOX} material={M.edgeM} position={[a * (CW / 2 - 0.011), b * ((CH - 0.02) / 2 - 0.011), 0]} scale={[0.022, 0.022, 0.5]} />)}
       <mesh geometry={PLANE} material={lm} position={[0, 0, 0.252]} scale={[CW - 0.06, CH - 0.07, 1]} />
     </group>
   );
@@ -219,13 +246,14 @@ const World: React.FC<{ t: number }> = ({ t }) => {
       {/* estrelas */}
       {STARS.map((s, i) => <mesh key={i} geometry={DOT} position={[s.x, s.y, s.z]} scale={s.s * 2} material={basic(s.g ? "#ffc65a" : "#ffffff", { transparent: true, opacity: 0.35 + 0.4 * Math.abs(Math.sin(t * 1.3 + s.ph)), depthWrite: false }, `st${s.g ? 1 : 0}${Math.round(Math.abs(Math.sin(t * 1.3 + s.ph)) * 5)}`)} />)}
       {/* buraco: paredes, chão e beirada */}
-      <mesh geometry={BOX} material={M.wall} position={[-4.15, LEDGE / 2 - 1, -0.2]} scale={[6.3, LEDGE + 2, 1.2]} />
-      <lineSegments geometry={EDGES} material={M.edgeW} position={[-4.15, LEDGE / 2 - 1, -0.2]} scale={[6.3, LEDGE + 2, 1.2]} />
-      <mesh geometry={BOX} material={M.wall} position={[3.65, (LEDGE + 0.6) / 2 - 1, -0.2]} scale={[5.3, LEDGE + 2.6, 1.2]} />
-      <lineSegments geometry={EDGES} material={M.edgeW} position={[3.65, (LEDGE + 0.6) / 2 - 1, -0.2]} scale={[5.3, LEDGE + 2.6, 1.2]} />
-      <mesh geometry={BOX} material={M.wall} position={[0, -0.5, -0.2]} scale={[2.0, 1, 1.2]} />
-      <mesh geometry={BOX} material={basic("#070707", {}, "pitback")} position={[0, LEDGE / 2, -0.75]} scale={[2.0, LEDGE + 2, 0.1]} />
-      <lineSegments geometry={EDGES} material={M.edgeW} position={[0, LEDGE / 2 - 0.5, -0.2]} scale={[2.0, LEDGE + 1, 1.2]} />
+      <Block c={[-4.15, LEDGE / 2 - 1, -0.2]} s={[6.3, LEDGE + 2, 1.2]} />
+      <Block c={[3.65, (LEDGE + 0.6) / 2 - 1, -0.2]} s={[5.3, LEDGE + 2.6, 1.2]} />
+      <Block c={[0, -0.5, -0.2]} s={[2.0, 1, 1.2]} top={false} />
+      {/* fundo do buraco com faixas de tijolo e cantos internos marcados */}
+      <mesh geometry={BOX} material={M.wallIn} position={[0, LEDGE / 2, -0.78]} scale={[2.0, LEDGE + 2, 0.06]} />
+      {Array.from({ length: 16 }, (_, i) => <mesh key={`bk${i}`} geometry={BOX} material={basic("#26262a", {}, "brick")} position={[0, i * 0.5 + 0.25, -0.745]} scale={[2.0, 0.018, 0.01]} />)}
+      {[-1, 1].map((k) => <mesh key={`ck${k}`} geometry={BOX} material={M.rim} position={[k * 0.99, LEDGE / 2, -0.76]} scale={[0.03, LEDGE + 2, 0.03]} />)}
+      <mesh geometry={BOX} material={M.rim} position={[0, 0.0, -0.2]} scale={[2.0, 0.04, 1.2]} />
       {/* multidão */}
       {CROWD_X.map((x, i) => { const { p, dy } = crowdPose(i, t); return <Fig key={i} K={K} p={p} at={[x, LEDGE + dy, 0]} yaw={R * 0.55} m={M.crowd} />; })}
       {/* caixas */}
