@@ -651,7 +651,7 @@ const plankA = (t: number): Act => {
   const rep = 0.5 - 0.5 * Math.cos((t - T_S2) * Math.PI * 2 * 1.15);
   const Py = lerp(0.4, 0.24, rep);
   const face = { ...FACE.firme, open: 0.3 * rep, brow: 0.6, smile: 0.1 - 0.3 * rep };
-  return { pose: { lean: 0, turn: 0, tilt: 0.2, roll: -0.2, face, hands: [[Py - 0.07, 0.5, 0.08], [Py - 0.07, 0.52, -0.08]], feet: [[Py - 0.075, -0.74, 0.07], [Py - 0.075, -0.74, -0.07]], pole: [[0.2, -1, 0.3], [0.2, -1, -0.3]] }, pos: [-0.55, Py, 0.62], yaw: 0, rz: -Math.PI / 2 };
+  return { pose: { lean: 0, turn: 0, tilt: 0.2, roll: -0.2, face, hands: [[Py - 0.066, 0.5, 0.08], [Py - 0.066, 0.52, -0.08]], feet: [[Py - 0.066, -0.74, 0.07], [Py - 0.066, -0.74, -0.07]], pole: [[0.2, -1, 0.3], [0.2, -1, -0.3]] }, pos: [-0.55, Py, 0.62], yaw: 0, rz: -Math.PI / 2 };
 };
 
 // ---- em cima: levanta e usa os 5 minutos
@@ -857,10 +857,10 @@ const useMats = () => useMemo(() => {
     leather: std("#7a4a22", 0.55), plant: std("#2f7a4a", 0.8), pot: std("#b8693e", 0.8),
     skin: new THREE.MeshPhysicalMaterial({ color: "#e8b48c", roughness: 0.52, sheen: 0.6, sheenColor: new THREE.Color("#ffcfb0"), clearcoat: 0.15, envMapIntensity: 0.45 }),
     hair: new THREE.MeshPhysicalMaterial({ color: "#2e1c12", roughness: 0.45, sheen: 1, sheenColor: new THREE.Color("#8a5a3a"), envMapIntensity: 0.5 }),
-    stW: new THREE.MeshLambertMaterial({ color: "#f4f4f6", emissive: "#9a9aa2" }),
-    stG: new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#d8dae2" }),
+    stW: new THREE.MeshBasicMaterial({ color: "#ffffff" }),
+    stG: new THREE.MeshBasicMaterial({ color: "#ffffff" }),
     stOut: new THREE.MeshBasicMaterial({ color: "#0a0a0c", side: THREE.BackSide }),
-    stGr: new THREE.MeshLambertMaterial({ color: "#a4a7b0", emissive: "#4a4c54" }),
+    stGr: new THREE.MeshBasicMaterial({ color: "#9b9b9e" }),
     pijTop: new THREE.MeshPhysicalMaterial({ map: tex(128, 128, drawListra("#b9d0f2", "#6f8fd0"), 1, 1), roughness: 0.8, sheen: 0.6, sheenColor: new THREE.Color("#dbe8ff"), envMapIntensity: 0.4 }),
     pijBot: new THREE.MeshPhysicalMaterial({ map: tex(128, 128, drawListra("#5a78c0", "#3d5598"), 1, 2), roughness: 0.85, sheen: 0.5, sheenColor: new THREE.Color("#a8bce8"), envMapIntensity: 0.4 }),
     pijDet: new THREE.MeshStandardMaterial({ color: "#2e4a8e", roughness: 0.7 }),
@@ -980,40 +980,49 @@ const TOval: React.FC<{ p: V3 | THREE.Vector3; s: V3; rx: number; X: any; G: any
     <mesh geometry={G.ball} material={m} scale={s} />
   </group>
 );
-// corpo igual ao do vídeo: traço único e uniforme (tronco, braços e pernas), sem mãos nem ombros, cabeça redonda grande
+// corpo copiado do vídeo: cápsulas lisas de cor chapada (sem sombra), tronco um pouco mais grosso que braços e pernas,
+// cabeça redonda encostada no tronco (sem pescoço), braços longos sem mão, pé em "L" curto, contorno preto fino só na silhueta
+const OPEN_CYL = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true);
+const LINE = 0.016;
+const Cap: React.FC<{ a: THREE.Vector3; b: THREE.Vector3; r: number; X: any; G: any; m: THREE.Material }> = ({ a, b, r, X, G, m }) => {
+  const d = b.clone().sub(a); const L = Math.max(d.length(), 1e-4);
+  const q = new THREE.Quaternion().setFromUnitVectors(UP, d.clone().normalize());
+  const c = a.clone().add(b).multiplyScalar(0.5);
+  return (<>
+    <mesh geometry={OPEN_CYL} material={X.stOut} position={c} quaternion={q} scale={[r + LINE, L, r + LINE]} />
+    <mesh geometry={G.ball} material={X.stOut} position={a} scale={[r + LINE, r + LINE, r + LINE]} />
+    <mesh geometry={G.ball} material={X.stOut} position={b} scale={[r + LINE, r + LINE, r + LINE]} />
+    <mesh geometry={G.cyl} material={m} position={c} quaternion={q} scale={[r, L, r]} />
+    <mesh geometry={G.ball} material={m} position={a} scale={[r, r, r]} />
+    <mesh geometry={G.ball} material={m} position={b} scale={[r, r, r]} />
+  </>);
+};
 const ToonStick: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; G: any; X: any; m: THREE.Material; M: any; blush?: THREE.Material }> = ({ p, pos, yaw, rz = 0, G, X, m, M, blush }) => {
   const cl = Math.cos(p.lean), sl = Math.sin(p.lean);
   const at = (h: number) => new THREE.Vector3(0, h * cl, h * sl);
-  const N = at(0.62), Hp = new THREE.Vector3(0, 0, 0);
-  const R0 = 0.058;
+  const RL = 0.05, RT = 0.066, HR = 0.142;
+  const Hp = at(0.02), Top = at(0.58);
   const parts: React.ReactNode[] = [];
   [0, 1].forEach((i) => {
     const sx = i === 0 ? 1 : -1;
-    const S = N.clone().add(new THREE.Vector3(sx * 0.01, -0.04 * cl, -0.04 * sl));
+    const S = at(0.54).add(new THREE.Vector3(sx * 0.012, 0, 0));
     const a = ik(S, vec(p.hands[i]), UA, FA, p.pole ? vec(p.pole[i]) : new THREE.Vector3(sx * 0.7, -1, -0.5));
-    parts.push(<TBone key={`u${i}`} a={S} b={a.E} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`e${i}`} p={a.E} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`f${i}`} a={a.E} b={a.T} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`h${i}`} p={a.T} r={R0} X={X} G={G} m={m} />);
-    const Hj = new THREE.Vector3(sx * 0.01, 0, 0);
+    parts.push(<Cap key={`ua${i}`} a={S} b={a.E} r={RL} X={X} G={G} m={m} />);
+    parts.push(<Cap key={`fa${i}`} a={a.E} b={a.T} r={RL} X={X} G={G} m={m} />);
+    const Hj = new THREE.Vector3(sx * 0.03, 0, 0);
     const l = ik(Hj, vec(p.feet[i]), TH, SH, new THREE.Vector3(sx * 0.15, 0.2, 1));
-    parts.push(<TBone key={`t${i}`} a={Hj} b={l.E} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`k${i}`} p={l.E} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`s${i}`} a={l.E} b={l.T} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`a${i}`} p={l.T} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`p${i}`} a={l.T} b={new THREE.Vector3(l.T.x, l.T.y - 0.005, l.T.z + 0.07)} r={R0} X={X} G={G} m={m} />);
+    parts.push(<Cap key={`th${i}`} a={Hj} b={l.E} r={RL} X={X} G={G} m={m} />);
+    parts.push(<Cap key={`sh${i}`} a={l.E} b={l.T} r={RL} X={X} G={G} m={m} />);
+    parts.push(<Cap key={`ft${i}`} a={l.T} b={new THREE.Vector3(l.T.x, l.T.y - 0.004, l.T.z + 0.085)} r={RL} X={X} G={G} m={m} />);
   });
   return (
     <group position={pos} rotation={[0, yaw, rz]}>
-      <TBone a={Hp} b={N} r={R0} X={X} G={G} m={m} />
-      <TBall p={Hp} r={R0} X={X} G={G} m={m} />
-      <TBall p={N} r={R0} X={X} G={G} m={m} />
-      <TBone a={N} b={at(0.7)} r={R0} X={X} G={G} m={m} />
+      <Cap a={Hp} b={Top} r={RT} X={X} G={G} m={m} />
       {parts}
-      <group position={at(0.84)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]} scale={0.7}>
-        <mesh geometry={G.ball} material={X.stOut} scale={[0.222, 0.222, 0.222]} />
-        <mesh geometry={G.head} material={m} />
-        <FaceMesh f={p.face} M={M} G={G} blush={blush} />
+      <group position={at(0.58 + RT + HR - 0.03)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]}>
+        <mesh geometry={G.ball} material={X.stOut} scale={[HR + LINE, HR + LINE, HR + LINE]} />
+        <mesh geometry={G.ball} material={m} scale={[HR, HR, HR]} />
+        <group scale={HR / 0.2}><FaceMesh f={p.face} M={M} G={G} blush={blush} /></group>
       </group>
     </group>
   );
@@ -1206,7 +1215,7 @@ const Painel: React.FC<{ t: number; top: boolean; y: number }> = ({ t, top, y })
   const spark = top ? bell(t, T_DONE - 0.05, T_DONE + 0.4, 0.1) : 0;
   return (
     <div style={{ position: "absolute", left: 40, top: y, width: PW, height: PH, borderRadius: 26, overflow: "hidden", boxShadow: "0 12px 40px rgba(0,0,0,.55)", border: `2px solid ${top ? "rgba(232,176,75,.55)" : "rgba(120,140,220,.25)"}` }}>
-      <AbsoluteFill style={{ filter: top ? "brightness(.84) contrast(1.06) saturate(.9)" : undefined }}>
+      <AbsoluteFill style={{ filter: top ? "brightness(.9) contrast(1.05) saturate(.9)" : undefined }}>
         <ThreeCanvas width={PW} height={PH} camera={{ fov: 52, position: [0, 1.25, 2.75] }} gl={{ antialias: true, preserveDrawingBuffer: true }}>
           <Casa t={t} top={top} />
         </ThreeCanvas>
