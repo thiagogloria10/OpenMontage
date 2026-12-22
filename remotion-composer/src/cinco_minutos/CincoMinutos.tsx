@@ -589,11 +589,12 @@ const ROOMS = [0, 3, 6, 9];
 
 FACE.canta = { brow: -0.3, browUp: 0.012, smile: 0.7, open: 0.45, eye: 1, lid: 1, look: 0, blush: 0.6 };
 FACE.irrita = { brow: 0.55, browUp: -0.004, smile: -0.4, open: 0, eye: 0.9, lid: 1, look: 0, blush: 0 };
+FACE.exausto = { brow: -0.55, browUp: 0.012, smile: -0.5, open: 0.12, eye: 0.85, lid: 0.78, look: -0.4, blush: 0 };
 FACE.ofega = { brow: -0.5, browUp: 0.01, smile: -0.4, open: 0.55, eye: 0.95, lid: 0.45, look: -0.3, blush: 0 };
 
 FACE.confuso = { brow: -0.6, browUp: 0.02, smile: -0.25, open: 0.15, eye: 0.85, lid: 0.45, look: 0.5, blush: 0 };
 FACE.abre = { brow: -0.3, browUp: 0.018, smile: 1, open: 0.35, eye: 1.1, lid: 0, look: 0.1, blush: 0.8 };
-type Hold = "case" | "donut";
+type Hold = "case" | "donut" | "cafe";
 type Act = { pose: Pose; pos: V3; yaw: number; rz: number; hold?: Hold; plank?: number; sleepZ?: boolean; blanket?: number };
 const REACH: V3 = [-0.42, 1.22, -0.12];
 const lieBed = (face: Face): Act => ({ pose: { lean: 0, turn: 0, tilt: 0, roll: 0, face, hands: [[0.12, -0.02, 0.14], [-0.12, -0.02, 0.14]], feet: standFeet }, pos: LIE_POS, yaw: 0, rz: -Math.PI / 2, blanket: 1 });
@@ -989,9 +990,22 @@ const ToonStick: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; G: any; 
 };
 
 // itens na mão
+const CUP_W = new THREE.MeshLambertMaterial({ color: "#f3efe8", emissive: "#6a665e" });
+const CUP_SL = new THREE.MeshLambertMaterial({ color: "#8a5a36", emissive: "#3a2414" });
+const CUP_LID = new THREE.MeshLambertMaterial({ color: "#2a2a2e", emissive: "#111114" });
+const CUP_OUT = new THREE.MeshBasicMaterial({ color: "#0a0a0c", side: THREE.BackSide });
 const Item: React.FC<{ K: Kit; X: any; a: Act; t: number }> = ({ K, X, a, t }) => {
   if (!a.hold || a.plank) return null;
   const hi = a.hold === "case" ? 0 : 1;
+  if (a.hold === "cafe") { const hc = toW(a, a.pose.hands[1]); return (
+    <group position={hc} rotation-y={a.yaw} scale={1.3}>
+      <mesh geometry={K.G.cyl} material={CUP_OUT} position={[0, 0.06, 0.03]} scale={[0.058, 0.16, 0.058]} />
+      <mesh geometry={K.G.cyl} material={CUP_W} position={[0, 0.06, 0.03]} scale={[0.048, 0.15, 0.048]} />
+      <mesh geometry={K.G.cyl} material={CUP_SL} position={[0, 0.05, 0.03]} scale={[0.05, 0.06, 0.05]} />
+      <mesh geometry={K.G.cyl} material={CUP_OUT} position={[0, 0.145, 0.03]} scale={[0.06, 0.025, 0.06]} />
+      <mesh geometry={K.G.cyl} material={CUP_LID} position={[0, 0.145, 0.03]} scale={[0.052, 0.02, 0.052]} />
+    </group>
+  ); }
   if (a.hold === "donut") { const hd = toW(a, [0, 0.84, 0.13]); return (
     <group position={hd} rotation={[0.2, a.yaw, 0, "YXZ"]}>
       <mesh geometry={K.G.torus} material={X.dough} scale={[0.45, 0.45, 0.6]} />
@@ -1205,8 +1219,8 @@ const Rua: React.FC<{ t: number }> = ({ t }) => {
   const wa = walk(phA, 1.0), wb = walk(phB, 0.7);
   const A: Act = standA(0.5, STAND_HIP + wa.bob, Math.PI / 2, blink(FACE.orgulho, t, 1), { hands: [wa.hands[0], [-0.24, -0.02, 0.06]], feet: wa.feet });
   A.pos = [0.5, STAND_HIP + wa.bob, 0.15]; A.hold = "case";
-  const B: Act = standA(-0.5, STAND_HIP, Math.PI / 2, blink(FACE.cansado, t, 2), { hands: [wb.hands[0], MOUTH], feet: wb.feet, lean: 0.3, tilt: 0.25 });
-  B.pos = [-0.5, STAND_HIP - 0.04 + wb.bob, -0.15]; B.hold = "donut";
+  const B: Act = standA(-0.5, STAND_HIP, Math.PI / 2, blink(FACE.exausto, t, 1.6), { hands: [wb.hands[0], [-0.07, 0.42, 0.34]], feet: wb.feet, lean: 0.3, tilt: 0.3, turn: -0.85, roll: 0.08 * Math.sin(tt * 1.3) });
+  B.pos = [-0.5, STAND_HIP - 0.04 + wb.bob, -0.15]; B.hold = "cafe";
   return (
     <>
       <ambientLight intensity={0.45} color="#c9a8d8" />
