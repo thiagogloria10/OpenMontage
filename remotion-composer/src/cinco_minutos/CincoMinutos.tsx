@@ -510,6 +510,29 @@ const L2W = (pos: V3, yaw: number, l: V3): V3 => [pos[0] + l[0] * Math.cos(yaw) 
 
 const SIT_FEET: [V3, V3] = [[0.13, -0.5, 0.4], [-0.13, -0.5, 0.4]];
 const WALK_YAW = Math.PI / 2 - 0.3;
+const smoothAct = (fn: (t: number) => Act, t: number): Act => {
+  const c = fn(t);
+  if (c.plank) return c;
+  const K = [-3, -2, -1, 0, 1, 2, 3], sig = 0.055, dt = 0.03;
+  let W = 0, sy = 0, cy = 0, rz = 0, lean = 0, turn = 0, tilt = 0, roll = 0;
+  const pos: V3 = [0, 0, 0];
+  const hands: [V3, V3] = [[0, 0, 0], [0, 0, 0]], feet: [V3, V3] = [[0, 0, 0], [0, 0, 0]];
+  let face: Face | null = null, fw = 0;
+  const add = (o: V3, v: V3, w: number) => { o[0] += v[0] * w; o[1] += v[1] * w; o[2] += v[2] * w; };
+  for (const k of K) {
+    const tt = t + k * dt; if (tt < 0) continue;
+    const a = k === 0 ? c : fn(tt);
+    if (a.plank || Math.abs(a.rz - c.rz) > 0.5) continue;
+    const w = Math.exp(-((k * dt) ** 2) / (2 * sig * sig));
+    W += w; sy += Math.sin(a.yaw) * w; cy += Math.cos(a.yaw) * w; rz += a.rz * w;
+    lean += a.pose.lean * w; turn += a.pose.turn * w; tilt += a.pose.tilt * w; roll += a.pose.roll * w;
+    add(pos, a.pos, w); add(hands[0], a.pose.hands[0], w); add(hands[1], a.pose.hands[1], w); add(feet[0], a.pose.feet[0], w); add(feet[1], a.pose.feet[1], w);
+    face = face ? mixFace(face, a.pose.face, w / (fw + w)) : a.pose.face; fw += w;
+  }
+  const d = (v: V3): V3 => [v[0] / W, v[1] / W, v[2] / W];
+  return { ...c, yaw: Math.atan2(sy, cy), rz: rz / W, pos: d(pos),
+    pose: { ...c.pose, lean: lean / W, turn: turn / W, tilt: tilt / W, roll: roll / W, face: face!, hands: [d(hands[0]), d(hands[1])], feet: [d(feet[0]), d(feet[1])] } };
+};
 const blendPose = (a: Pose, b: Pose, k: number): Pose => ({
   lean: lerp(a.lean, b.lean, k), turn: lerp(a.turn, b.turn, k), tilt: lerp(a.tilt, b.tilt, k), roll: lerp(a.roll, b.roll, k), face: mixFace(a.face, b.face, k),
   hands: [mixV(a.hands[0], b.hands[0], k), mixV(a.hands[1], b.hands[1], k)], feet: [mixV(a.feet[0], b.feet[0], k), mixV(a.feet[1], b.feet[1], k)],
@@ -628,7 +651,7 @@ const plankA = (t: number): Act => {
   const rep = 0.5 - 0.5 * Math.cos((t - T_S2) * Math.PI * 2 * 1.15);
   const Py = lerp(0.4, 0.24, rep);
   const face = { ...FACE.firme, open: 0.3 * rep, brow: 0.6, smile: 0.1 - 0.3 * rep };
-  return { pose: { lean: 0, turn: 0, tilt: 0.2, roll: -0.2, face, hands: [[Py - 0.05, 0.5, 0.07], [Py - 0.05, 0.52, -0.07]], feet: [[Py - 0.06, -0.74, 0.06], [Py - 0.06, -0.74, -0.06]], pole: [[0.2, -1, 0.3], [0.2, -1, -0.3]] }, pos: [-0.55, Py, 0.62], yaw: 0, rz: -Math.PI / 2 };
+  return { pose: { lean: 0, turn: 0, tilt: 0.2, roll: -0.2, face, hands: [[Py - 0.07, 0.5, 0.08], [Py - 0.07, 0.52, -0.08]], feet: [[Py - 0.075, -0.74, 0.07], [Py - 0.075, -0.74, -0.07]], pole: [[0.2, -1, 0.3], [0.2, -1, -0.3]] }, pos: [-0.55, Py, 0.62], yaw: 0, rz: -Math.PI / 2 };
 };
 
 // ---- em cima: levanta e usa os 5 minutos
@@ -652,13 +675,20 @@ const topAt = (t: number): Act => {
     sit.pose.face = bl(FACE.feliz);
     return blendA(sit, standA(0.15, 0.65, 0, bl(FACE.feliz)), ease((k - 0.7) / 0.3));
   }
-  if (t < T_S3 - 0.4) return plankA(t);
+  const crouchA = (f: Face) => { const c = standA(-0.55, 0.55, 0.2, f, { lean: 0.45, hands: [[0.2, -0.25, 0.3], [-0.2, -0.25, 0.3]], feet: [[0.12, -0.45, 0.2], [-0.12, -0.45, 0.05]] }); c.pos = [-0.55, 0.42, 0.55]; return c; };
+  const DOWN = 0.5, UP0 = T_S3 - 0.55;
+  if (t < T_S2 + DOWN) {
+    const k = (t - T_S2) / DOWN;
+    const st = standA(0.15, 0.65, 0, bl(FACE.feliz));
+    if (k < 0.5) return blendA(st, crouchA(bl(FACE.firme)), ease(k / 0.5));
+    return blendA(crouchA(bl(FACE.firme)), plankA(T_S2 + DOWN), ease((k - 0.5) / 0.5));
+  }
+  if (t < UP0) return plankA(t);
   if (t < T_S3) {
-    const k = (t - (T_S3 - 0.4)) / 0.4;
-    const crouch = standA(-0.55, 0.55, 0.2, bl(FACE.orgulho), { lean: 0.45, hands: [[0.2, -0.25, 0.3], [-0.2, -0.25, 0.3]], feet: [[0.12, -0.45, 0.2], [-0.12, -0.45, 0.05]] });
-    crouch.pos = [-0.55, 0.42, 0.55];
+    const k = (t - UP0) / (T_S3 - UP0);
     const up = standA(-0.3, 0.6, 0.4, bl(FACE.orgulho), { hands: [[0.24, 0.0, 0.08], [-0.24, 0.0, 0.08]] });
-    return k < 0.45 ? crouch : blendA(crouch, up, ease((k - 0.45) / 0.55));
+    if (k < 0.45) return blendA(plankA(UP0), crouchA(bl(FACE.orgulho)), ease(k / 0.45));
+    return blendA(crouchA(bl(FACE.orgulho)), up, ease((k - 0.45) / 0.55));
   }
   if (t < T_OVO) return moveA(P_COZ, (t - T_S3) / (T_OVO - T_S3), bl(FACE.feliz));
   if (t < T_S4) {
@@ -730,7 +760,7 @@ const doorAt = (t: number, top: boolean) => er(t, top ? T_PORTA - 0.1 : T_CHEGA 
 // ------------------------------------------------------------------ câmera
 type Cam = { p: V3; l: V3; fov: number };
 const camAt = (t: number, top: boolean): Cam => {
-  const a = top ? topAt(t) : botAt(t);
+  const a = smoothAct(top ? topAt : botAt, t);
   const cx = Math.max(0, Math.min(9.25, a.pos[0] + (a.plank ? 0.5 : 0)));
   const z = er(t, (top ? T_PORTA : T_CHEGA) + 0.2, T_FLASH);
   const dr = Math.sin(t * 0.5) * 0.04;
@@ -937,11 +967,11 @@ const StickFig: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; skin: THR
 
 // boneco palito 3D: traço branco grosso com contorno preto, cabeça redonda lisa
 const TBone: React.FC<{ a: THREE.Vector3; b: THREE.Vector3; r: number; X: any; G: any; m: THREE.Material }> = ({ a, b, r, X, G, m }) => (<>
-  <Bone a={a} b={b} r={r * 1.7} mat={X.stOut} G={G} />
+  <Bone a={a} b={b} r={r + 0.018} mat={X.stOut} G={G} />
   <Bone a={a} b={b} r={r} mat={m} G={G} />
 </>);
 const TBall: React.FC<{ p: THREE.Vector3 | V3; r: number; X: any; G: any; m: THREE.Material }> = ({ p, r, X, G, m }) => (<>
-  <mesh geometry={G.ball} material={X.stOut} position={p} scale={[r * 1.7, r * 1.7, r * 1.7]} />
+  <mesh geometry={G.ball} material={X.stOut} position={p} scale={[r + 0.018, r + 0.018, r + 0.018]} />
   <mesh geometry={G.ball} material={m} position={p} scale={[r, r, r]} />
 </>);
 const TOval: React.FC<{ p: V3 | THREE.Vector3; s: V3; rx: number; X: any; G: any; m: THREE.Material; o?: number }> = ({ p, s, rx, X, G, m, o = 0.018 }) => (
@@ -955,7 +985,7 @@ const ToonStick: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; G: any; 
   const cl = Math.cos(p.lean), sl = Math.sin(p.lean);
   const at = (h: number) => new THREE.Vector3(0, h * cl, h * sl);
   const N = at(0.62), Hp = new THREE.Vector3(0, 0, 0);
-  const R0 = 0.034;
+  const R0 = 0.058;
   const parts: React.ReactNode[] = [];
   [0, 1].forEach((i) => {
     const sx = i === 0 ? 1 : -1;
@@ -1048,7 +1078,7 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
   const X = useMemo(() => ({ ...X0, __bot: !top }), [X0, top]);
   const c = camAt(t, top);
   setCam(camera as THREE.PerspectiveCamera, c);
-  const a = top ? topAt(t) : botAt(t);
+  const a = smoothAct(top ? topAt : botAt, t);
   const door = doorAt(t, top);
   const ring = top ? ringTop(t) : ringBot(t);
   const egg = top ? er(t, 6.3, 6.5) : 0;
@@ -1163,7 +1193,7 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
 const BAR = "BarlowPP";
 const Painel: React.FC<{ t: number; top: boolean; y: number }> = ({ t, top, y }) => {
   const c = camAt(t, top);
-  const a = top ? topAt(t) : botAt(t);
+  const a = smoothAct(top ? topAt : botAt, t);
   const lab = labAt(top ? LAB_TOP : LAB_BOT, t);
   const labIn = er(t, lab.t0, lab.t0 + 0.2);
   const ring = top ? ringTop(t) : ringBot(t);
