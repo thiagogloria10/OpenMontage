@@ -576,7 +576,7 @@ const labAt = (L: [number, string][], t: number) => { let s = ""; let t0 = 0; fo
 
 // ------------------------------------------------------------------ espaço: quarto | cozinha | banheiro | entrada
 const BED = { x0: -1.35, x1: 0.45, L: 0.48 };
-const LIE_POS: V3 = [-0.48, BED.L + 0.19, -0.05];
+const LIE_POS: V3 = [-0.66, BED.L + 0.19, -0.05];
 const ALARM: V3 = [0.82, 0.62, -0.32];
 const ISL = { x0: 2.4, x1: 3.6, z: 0.15, d: 0.54, h: 0.9 };
 const PAN: V3 = [2.95, ISL.h + 0.03, 0.02];
@@ -595,7 +595,7 @@ FACE.confuso = { brow: -0.6, browUp: 0.02, smile: -0.25, open: 0.15, eye: 0.85, 
 FACE.abre = { brow: -0.3, browUp: 0.018, smile: 1, open: 0.35, eye: 1.1, lid: 0, look: 0.1, blush: 0.8 };
 type Hold = "case" | "donut";
 type Act = { pose: Pose; pos: V3; yaw: number; rz: number; hold?: Hold; plank?: number; sleepZ?: boolean; blanket?: number };
-const REACH: V3 = [-0.05, 1.12, -0.18];
+const REACH: V3 = [-0.38, 1.25, -0.22];
 const lieBed = (face: Face): Act => ({ pose: { lean: 0, turn: 0, tilt: 0, roll: 0, face, hands: [[0.12, -0.02, 0.14], [-0.12, -0.02, 0.14]], feet: standFeet }, pos: LIE_POS, yaw: 0, rz: -Math.PI / 2, blanket: 1 });
 const sitBed = (face: Face): Act => ({ pose: { lean: 0.08, turn: 0.05, tilt: 0.1, roll: 0, face, hands: [[0.12, 0.2, 0.3], [-0.12, 0.2, 0.3]], feet: SIT_FEET }, pos: [-0.05, BED.L + 0.08, 0.2], yaw: 0.2, rz: 0 });
 const standA = (x: number, z: number, yaw: number, face: Face, extra?: Partial<Pose>): Act => ({ pose: { lean: 0.03, turn: 0, tilt: -0.02, roll: 0, face, hands: hang, feet: standFeet, ...extra }, pos: [x, STAND_HIP, z], yaw, rz: 0 });
@@ -943,36 +943,44 @@ const TBall: React.FC<{ p: THREE.Vector3 | V3; r: number; X: any; G: any; m: THR
   <mesh geometry={G.ball} material={X.stOut} position={p} scale={[r * 1.7, r * 1.7, r * 1.7]} />
   <mesh geometry={G.ball} material={m} position={p} scale={[r, r, r]} />
 </>);
-const ToonStick: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; G: any; X: any; m: THREE.Material }> = ({ p, pos, yaw, rz = 0, G, X, m }) => {
+const ToonStick: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; G: any; X: any; m: THREE.Material; M: any; blush?: THREE.Material }> = ({ p, pos, yaw, rz = 0, G, X, m, M, blush }) => {
   const cl = Math.cos(p.lean), sl = Math.sin(p.lean);
   const at = (h: number) => new THREE.Vector3(0, h * cl, h * sl);
-  const N = at(0.6), Hp = new THREE.Vector3(0, 0, 0);
-  const R0 = 0.032;
+  const N = at(0.6), C = at(0.34), Hp = new THREE.Vector3(0, 0, 0);
+  const R0 = 0.03;
   const parts: React.ReactNode[] = [];
+  const Sh: THREE.Vector3[] = [];
   [0, 1].forEach((i) => {
     const sx = i === 0 ? 1 : -1;
-    const S = N.clone().add(new THREE.Vector3(sx * 0.02, -0.03 * cl, -0.03 * sl));
+    const S = N.clone().add(new THREE.Vector3(sx * 0.07, -0.05 * cl, -0.05 * sl)); Sh.push(S);
     const a = ik(S, vec(p.hands[i]), UA, FA, p.pole ? vec(p.pole[i]) : new THREE.Vector3(sx * 0.7, -1, -0.5));
-    parts.push(<TBone key={`u${i}`} a={S} b={a.E} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`e${i}`} p={a.E} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`f${i}`} a={a.E} b={a.T} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`h${i}`} p={a.T} r={R0 * 1.1} X={X} G={G} m={m} />);
-    const Hj = new THREE.Vector3(sx * 0.02, 0, 0);
+    parts.push(<TBone key={`u${i}`} a={S} b={a.E} r={R0 * 1.05} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`e${i}`} p={a.E} r={R0 * 0.98} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`f${i}`} a={a.E} b={a.T} r={R0 * 0.9} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`h${i}`} p={a.T} r={R0 * 1.45} X={X} G={G} m={m} />);
+    const Hj = new THREE.Vector3(sx * 0.045, -0.01, 0);
     const l = ik(Hj, vec(p.feet[i]), TH, SH, new THREE.Vector3(sx * 0.15, 0.2, 1));
-    parts.push(<TBone key={`t${i}`} a={Hj} b={l.E} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`k${i}`} p={l.E} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`s${i}`} a={l.E} b={l.T} r={R0} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`p${i}`} a={l.T} b={new THREE.Vector3(l.T.x, l.T.y - 0.01, l.T.z + 0.08)} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`t${i}`} a={Hj} b={l.E} r={R0 * 1.15} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`k${i}`} p={l.E} r={R0 * 1.05} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`s${i}`} a={l.E} b={l.T} r={R0 * 0.95} X={X} G={G} m={m} />);
+    const F = new THREE.Vector3(l.T.x, l.T.y - 0.012, l.T.z + 0.045);
+    parts.push(<mesh key={`po${i}`} geometry={G.ball} material={X.stOut} position={F} scale={[0.058, 0.04, 0.098]} />);
+    parts.push(<mesh key={`p${i}`} geometry={G.ball} material={m} position={F} scale={[0.042, 0.028, 0.082]} />);
   });
   return (
     <group position={pos} rotation={[0, yaw, rz]}>
-      <TBone a={Hp} b={N} r={R0 * 1.15} X={X} G={G} m={m} />
-      <TBall p={Hp} r={R0 * 1.15} X={X} G={G} m={m} />
-      <TBone a={N} b={at(0.7)} r={R0} X={X} G={G} m={m} />
+      <TBone a={Hp} b={C} r={R0 * 1.25} X={X} G={G} m={m} />
+      <TBone a={C} b={N} r={R0 * 1.5} X={X} G={G} m={m} />
+      <TBall p={C} r={R0 * 1.4} X={X} G={G} m={m} />
+      <TBone a={Sh[0]} b={Sh[1]} r={R0 * 1.15} X={X} G={G} m={m} />
+      <TBall p={Hp} r={R0 * 1.45} X={X} G={G} m={m} />
+      {Sh.map((v, k) => <TBall key={k} p={v} r={R0 * 1.15} X={X} G={G} m={m} />)}
+      <TBone a={N} b={at(0.7)} r={R0 * 0.9} X={X} G={G} m={m} />
       {parts}
-      <group position={at(0.82)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]}>
-        <mesh geometry={G.ball} material={X.stOut} scale={[0.142, 0.142, 0.142]} />
-        <mesh geometry={G.ball} material={m} scale={[0.118, 0.118, 0.118]} />
+      <group position={at(0.86)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]} scale={0.7}>
+        <mesh geometry={G.ball} material={X.stOut} scale={[0.232, 0.232, 0.232]} />
+        <mesh geometry={G.head} material={m} />
+        <FaceMesh f={p.face} M={M} G={G} blush={blush} />
       </group>
     </group>
   );
@@ -1013,7 +1021,7 @@ const FigA: React.FC<{ K: Kit; X: any; a: Act; v: Veste }> = ({ K, X, a, v }) =>
   const sh = !a.plank && a.rz === 0 && a.pos[1] < STAND_HIP + 0.1 ? <Shadow K={K} x={a.pos[0]} z={a.pos[2] + 0.02} w={0.55} y={0.006} /> : null;
   void props;
   const m = v === "pijama" && X.cinzaMode ? X.stG : (X.__bot ? X.stG : X.stW);
-  return <>{sh}<ToonStick p={a.pose} pos={a.pos} yaw={a.yaw} rz={a.rz} G={K.G} X={X} m={m} /></>;
+  return <>{sh}<ToonStick p={a.pose} pos={a.pos} yaw={a.yaw} rz={a.rz} G={K.G} X={X} m={m} M={K.M} blush={K.M.blush} /></>;
 };
 
 // ------------------------------------------------------------------ casa 3D (uma por painel)
@@ -1032,11 +1040,11 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
   const water = top && t > T_BANHO - 0.1 && t < T_SAI - 0.05;
   const tFly = top ? T_S1 + 0.05 : T_S4 + 0.02;
   const fk = er(t, tFly, tFly + 0.45);
-  const B0: V3 = [-0.6, BED.L + 0.17, -0.06];
+  const B0: V3 = [-0.72, BED.L + 0.19, -0.06];
   const B1: V3 = top ? [-1.05, BED.L + 0.08, -0.1] : [-1.75, 0.12, 0.35];
   const bPos: V3 = [lerp(B0[0], B1[0], fk), lerp(B0[1], B1[1], fk) + Math.sin(fk * Math.PI) * 0.7, lerp(B0[2], B1[2], fk)];
   const bRot: V3 = top ? [0, 0, Math.sin(fk * Math.PI) * 1.2] : [fk * 0.3, 0, fk * 1.25];
-  const bScale: V3 = fk < 1 ? [lerp(1.5, top ? 0.5 : 0.9, fk), lerp(0.36, top ? 0.16 : 0.2, fk), 0.78] : (top ? [0.5, 0.16, 0.8] : [0.9, 0.2, 0.7]);
+  const bScale: V3 = fk < 1 ? [lerp(1.3, top ? 0.5 : 0.9, fk), lerp(0.42, top ? 0.16 : 0.2, fk), 0.8] : (top ? [0.5, 0.16, 0.8] : [0.9, 0.2, 0.7]);
   return (
     <>
       {top ? <>
@@ -1060,7 +1068,6 @@ const Casa: React.FC<{ t: number; top: boolean }> = ({ t, top }) => {
       <Box K={K} p={[4.6, 0.05, -0.59]} s={[14, 0.1, 0.03]} m={X.trim} />
       {PILLARS.map((x) => <group key={x}>
         <Box K={K} p={[x, 1.6, -0.38]} s={[0.12, 3.4, 0.56]} m={X.slab} />
-        <Box K={K} p={[x, 1.6, 1.45]} s={[0.12, 3.4, 0.9]} m={X.slab} />
         <Box K={K} p={[x, 2.45, 0.45]} s={[0.12, 1.4, 1.1]} m={X.slab} />
       </group>)}
       {[-1.6, 10.7].map((x) => <Box key={x} K={K} p={[x, 1.6, 0.4]} s={[0.12, 3.4, 2.2]} m={X.slab} />)}
