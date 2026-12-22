@@ -627,7 +627,7 @@ const plankA = (t: number): Act => {
   const rep = 0.5 - 0.5 * Math.cos((t - T_S2) * Math.PI * 2 * 1.15);
   const Py = lerp(0.4, 0.24, rep);
   const face = { ...FACE.firme, open: 0.3 * rep, brow: 0.6, smile: 0.1 - 0.3 * rep };
-  return { pose: { lean: 0, turn: 0, tilt: 0.2, roll: -0.2, face, hands: [[Py, 0.5, 0.07], [Py, 0.52, -0.07]], feet: [[Py + 0.02, -0.74, 0.06], [Py + 0.02, -0.74, -0.06]], pole: [[0.2, -1, 0.3], [0.2, -1, -0.3]] }, pos: [-0.55, Py, 0.62], yaw: 0, rz: -Math.PI / 2 };
+  return { pose: { lean: 0, turn: 0, tilt: 0.2, roll: -0.2, face, hands: [[Py - 0.05, 0.5, 0.07], [Py - 0.05, 0.52, -0.07]], feet: [[Py - 0.06, -0.74, 0.06], [Py - 0.06, -0.74, -0.06]], pole: [[0.2, -1, 0.3], [0.2, -1, -0.3]] }, pos: [-0.55, Py, 0.62], yaw: 0, rz: -Math.PI / 2 };
 };
 
 // ---- em cima: levanta e usa os 5 minutos
