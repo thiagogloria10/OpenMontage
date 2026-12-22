@@ -106,7 +106,7 @@ const FaceMesh: React.FC<{ f: Face; M: any; G: any; blush?: THREE.Material }> = 
 // ------------------------------------------------------------------ boneco (cinemática inversa simples)
 // coordenadas locais: origem no quadril, frente = +z, +x = lado 0.
 type Pose = { lean: number; turn: number; tilt: number; roll: number; hands: [V3, V3]; feet: [V3, V3]; face: Face; pole?: [V3, V3] };
-const UA = 0.31, FA = 0.29, TH = 0.38, SH = 0.38;
+const UA = 0.31, FA = 0.29, TH = 0.425, SH = 0.425;
 const UP = new THREE.Vector3(0, 1, 0);
 const vec = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
 const ik = (S: THREE.Vector3, T: THREE.Vector3, l1: number, l2: number, pole: THREE.Vector3) => {
@@ -284,18 +284,18 @@ FACE.tela = { brow: -0.1, browUp: 0.004, smile: 0.05, open: 0, eye: 1.05, lid: 0
 FACE.foco = { brow: 0.4, browUp: -0.004, smile: 0.08, open: 0, eye: 1, lid: 0.4, look: -0.7, blush: 0 };
 FACE.orgulho = { brow: -0.15, browUp: 0.012, smile: 1, open: 0, eye: 1, lid: 0.3, look: 0.1, blush: 0.7 };
 
-const STAND_HIP = 0.79;
-const standFeet: [V3, V3] = [[0.1, -0.755, 0.02], [-0.1, -0.755, 0.02]];
+const STAND_HIP = 0.875;
+const standFeet: [V3, V3] = [[0.07, -0.84, 0.02], [-0.07, -0.84, 0.02]];
 const hang: [V3, V3] = [[0.23, -0.04, 0.06], [-0.23, -0.04, 0.06]];
 // passo: fase em ciclos
 const walk = (ph: number, amp = 1) => {
   const s = Math.sin(ph * Math.PI * 2), c = Math.cos(ph * Math.PI * 2);
   const feet: [V3, V3] = [
-    [0.1, -0.755 + Math.max(0, c) * 0.09 * amp, s * 0.22 * amp],
-    [-0.1, -0.755 + Math.max(0, -c) * 0.09 * amp, -s * 0.22 * amp],
+    [0.05, -0.84 + Math.max(0, c) * 0.13 * amp, s * 0.34 * amp],
+    [-0.05, -0.84 + Math.max(0, -c) * 0.13 * amp, -s * 0.34 * amp],
   ];
   const hands: [V3, V3] = [[0.23, -0.02, 0.06 - s * 0.2 * amp], [-0.23, -0.02, 0.06 + s * 0.2 * amp]];
-  const bob = Math.abs(c) * 0.03 * amp;
+  const bob = -(1 - Math.abs(c)) * 0.05 * amp;
   return { feet, hands, bob };
 };
 const blink = (f: Face, t: number, seed: number) => (blinkAt(t, seed) ? { ...f, lid: 1 } : f);
