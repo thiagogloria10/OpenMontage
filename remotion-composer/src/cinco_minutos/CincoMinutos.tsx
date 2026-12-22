@@ -627,7 +627,7 @@ const plankA = (t: number): Act => {
   const rep = 0.5 - 0.5 * Math.cos((t - T_S2) * Math.PI * 2 * 1.15);
   const Py = lerp(0.4, 0.24, rep);
   const face = { ...FACE.firme, open: 0.3 * rep, brow: 0.6, smile: 0.1 - 0.3 * rep };
-  return { pose: { lean: 0, turn: 0, tilt: 0.2, roll: -0.2, face, hands: [[Py, 0.5, 0.07], [Py, 0.52, -0.07]], feet: [[Py + 0.02, -0.74, 0.06], [Py + 0.02, -0.74, -0.06]], pole: [[0.2, -1, 0.3], [0.2, -1, -0.3]] }, pos: [-1.25, Py, 0.5], yaw: 0, rz: -Math.PI / 2 };
+  return { pose: { lean: 0, turn: 0, tilt: 0.2, roll: -0.2, face, hands: [[Py, 0.5, 0.07], [Py, 0.52, -0.07]], feet: [[Py + 0.02, -0.74, 0.06], [Py + 0.02, -0.74, -0.06]], pole: [[0.2, -1, 0.3], [0.2, -1, -0.3]] }, pos: [-0.55, Py, 0.62], yaw: 0, rz: -Math.PI / 2 };
 };
 
 // ---- em cima: levanta e usa os 5 minutos
@@ -949,34 +949,37 @@ const TOval: React.FC<{ p: V3 | THREE.Vector3; s: V3; rx: number; X: any; G: any
     <mesh geometry={G.ball} material={m} scale={s} />
   </group>
 );
+// corpo igual ao do vídeo: traço único e uniforme (tronco, braços e pernas), sem mãos nem ombros, cabeça redonda grande
 const ToonStick: React.FC<{ p: Pose; pos: V3; yaw: number; rz?: number; G: any; X: any; m: THREE.Material; M: any; blush?: THREE.Material }> = ({ p, pos, yaw, rz = 0, G, X, m, M, blush }) => {
   const cl = Math.cos(p.lean), sl = Math.sin(p.lean);
   const at = (h: number) => new THREE.Vector3(0, h * cl, h * sl);
-  const N = at(0.6);
+  const N = at(0.62), Hp = new THREE.Vector3(0, 0, 0);
+  const R0 = 0.034;
   const parts: React.ReactNode[] = [];
   [0, 1].forEach((i) => {
     const sx = i === 0 ? 1 : -1;
-    const S = N.clone().add(new THREE.Vector3(sx * 0.085, -0.06 * cl, -0.06 * sl));
+    const S = N.clone().add(new THREE.Vector3(sx * 0.01, -0.04 * cl, -0.04 * sl));
     const a = ik(S, vec(p.hands[i]), UA, FA, p.pole ? vec(p.pole[i]) : new THREE.Vector3(sx * 0.7, -1, -0.5));
-    parts.push(<TBall key={`sh${i}`} p={S} r={0.046} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`u${i}`} a={S} b={a.E} r={0.04} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`e${i}`} p={a.E} r={0.035} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`f${i}`} a={a.E} b={a.T} r={0.032} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`h${i}`} p={a.T} r={0.05} X={X} G={G} m={m} />);
-    const Hj = new THREE.Vector3(sx * 0.06, -0.02, 0);
+    parts.push(<TBone key={`u${i}`} a={S} b={a.E} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`e${i}`} p={a.E} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`f${i}`} a={a.E} b={a.T} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`h${i}`} p={a.T} r={R0} X={X} G={G} m={m} />);
+    const Hj = new THREE.Vector3(sx * 0.01, 0, 0);
     const l = ik(Hj, vec(p.feet[i]), TH, SH, new THREE.Vector3(sx * 0.15, 0.2, 1));
-    parts.push(<TBone key={`t${i}`} a={Hj} b={l.E} r={0.047} X={X} G={G} m={m} />);
-    parts.push(<TBall key={`k${i}`} p={l.E} r={0.04} X={X} G={G} m={m} />);
-    parts.push(<TBone key={`s${i}`} a={l.E} b={l.T} r={0.036} X={X} G={G} m={m} />);
-    parts.push(<TOval key={`p${i}`} p={[l.T.x, l.T.y - 0.01, l.T.z + 0.05]} s={[0.05, 0.035, 0.1]} rx={0} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`t${i}`} a={Hj} b={l.E} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`k${i}`} p={l.E} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`s${i}`} a={l.E} b={l.T} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBall key={`a${i}`} p={l.T} r={R0} X={X} G={G} m={m} />);
+    parts.push(<TBone key={`p${i}`} a={l.T} b={new THREE.Vector3(l.T.x, l.T.y - 0.005, l.T.z + 0.07)} r={R0} X={X} G={G} m={m} />);
   });
   return (
     <group position={pos} rotation={[0, yaw, rz]}>
-      <TOval p={at(0.36)} s={[0.115, 0.26, 0.085]} rx={p.lean} X={X} G={G} m={m} />
-      <TOval p={at(0.02)} s={[0.1, 0.075, 0.075]} rx={p.lean} X={X} G={G} m={m} />
-      <TBone a={N} b={at(0.72)} r={0.035} X={X} G={G} m={m} />
+      <TBone a={Hp} b={N} r={R0} X={X} G={G} m={m} />
+      <TBall p={Hp} r={R0} X={X} G={G} m={m} />
+      <TBall p={N} r={R0} X={X} G={G} m={m} />
+      <TBone a={N} b={at(0.7)} r={R0} X={X} G={G} m={m} />
       {parts}
-      <group position={at(0.88)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]} scale={0.78}>
+      <group position={at(0.84)} rotation={[p.tilt, p.turn, p.roll, "YXZ"]} scale={0.7}>
         <mesh geometry={G.ball} material={X.stOut} scale={[0.222, 0.222, 0.222]} />
         <mesh geometry={G.head} material={m} />
         <FaceMesh f={p.face} M={M} G={G} blush={blush} />
