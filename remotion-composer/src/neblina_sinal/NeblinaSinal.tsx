@@ -39,7 +39,7 @@ export const NeblinaSinal: React.FC = () => {
       {ok && t < END_T && (
         <div style={{ position: "absolute", left: 120, width: 840, top: 330, textAlign: "center" }}>
           <div style={{ ...line, opacity: o1 }}>Você ainda não vê,<br />mas já está acontecendo.</div>
-          <div style={{ ...line, color: G, fontSize: 64, marginTop: 18, opacity: o2 }}>Continue mesmo assim.</div>
+          <div style={{ ...line, color: G, fontSize: 64, marginTop: 18, opacity: o2 }}>Continue fazendo.</div>
         </div>
       )}
       <AbsoluteFill style={{ background: "#000", opacity: fade }} />
