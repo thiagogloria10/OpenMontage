@@ -38,8 +38,8 @@ export const NeblinaSinal: React.FC = () => {
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%)" }} />
       {ok && t < END_T && (
         <div style={{ position: "absolute", left: 120, width: 840, top: 330, textAlign: "center" }}>
-          <div style={{ ...line, opacity: o1 }}>Não confunda invisibilidade<br />com <span style={{ color: G }}>inexistência.</span></div>
-          <div style={{ ...line, fontWeight: 600, fontSize: 46, marginTop: 22, opacity: o2 }}>O que você ainda não vê<br />pode <span style={{ color: G, fontWeight: 800 }}>já estar acontecendo.</span></div>
+          <div style={{ ...line, opacity: o1 }}>Você ainda não vê,<br />mas já está acontecendo.</div>
+          <div style={{ ...line, color: G, fontSize: 64, marginTop: 18, opacity: o2 }}>Continue mesmo assim.</div>
         </div>
       )}
       <AbsoluteFill style={{ background: "#000", opacity: fade }} />
